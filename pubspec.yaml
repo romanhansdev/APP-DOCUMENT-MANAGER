@@ -1,0 +1,38 @@
+name: document_manager
+description: "Proyecto Flutter para la gestión documental de trabajadores."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0' # ✅ Rango de SDK recomendado
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Íconos estilo iOS
+  cupertino_icons: ^1.0.8
+
+  # Permite abrir archivos como PDF, PNG, etc.
+  open_file: ^3.3.2
+
+  # Selector de archivos compatible con iOS/macOS
+  file_picker: ^5.2.2
+
+  # Captura firmas manuscritas en pantalla
+  signature: ^5.2.1
+
+  # Acceso a carpetas del sistema (Documentos, Temporales, etc.)
+  path_provider: ^2.1.1
+
+  # Solicita permisos como almacenamiento, galería, etc.
+  permission_handler: ^11.0.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
