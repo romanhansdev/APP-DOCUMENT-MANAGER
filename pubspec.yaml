@@ -1,11 +1,11 @@
 name: document_manager
-description: "Proyecto Flutter para la gestión documental de trabajadores."
+description: Proyecto Flutter para la gestión documental de trabajadores.
 publish_to: 'none'
 
 version: 1.0.0+1
 
 environment:
-  sdk: '>=3.0.0 <4.0.0' # ✅ Rango de SDK recomendado
+  sdk: '>=3.0.0 <4.0.0'
 
 dependencies:
   flutter:
@@ -14,24 +14,37 @@ dependencies:
   # Íconos estilo iOS
   cupertino_icons: ^1.0.8
 
-  # Permite abrir archivos como PDF, PNG, etc.
+  # Abrir archivos (PDF, imágenes, etc.)
   open_file: ^3.3.2
 
-  # Selector de archivos compatible con iOS/macOS
-  file_picker: ^5.2.2
+  # Selector de archivos (VERSIÓN ESTABLE PARA iOS)
+  file_picker: 8.0.5
 
-  # Captura firmas manuscritas en pantalla
+  # Firma manuscrita
   signature: ^5.2.1
 
-  # Acceso a carpetas del sistema (Documentos, Temporales, etc.)
+  # Acceso a carpetas del sistema
   path_provider: ^2.1.1
 
-  # Solicita permisos como almacenamiento, galería, etc.
-  permission_handler: ^11.0.1
+  # Permisos (VERSIÓN ESTABLE, 11.x CRASHEA)
+  permission_handler: ^10.4.5
+
+  # 📸 Cámara
+  image_picker: ^1.0.7
+
+  # 🔎 OCR (versión compatible con Flutter 3)
+  google_mlkit_text_recognition: ^0.10.0
+
+  # 📄 Generación de PDFs (contratos automáticos)
+  pdf: ^3.10.8
+
+  # 📅 Formateo de fechas legales
+  intl: ^0.19.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+
   flutter_lints: ^3.0.0
 
 flutter:

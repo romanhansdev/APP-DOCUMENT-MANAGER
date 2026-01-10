@@ -5,6 +5,9 @@ class LoginPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final usernameController = TextEditingController();
+    final passwordController = TextEditingController();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Document Manager'),
@@ -15,33 +18,30 @@ class LoginPage extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Campo de usuario
             TextField(
-              decoration: InputDecoration(
+              controller: usernameController,
+              decoration: const InputDecoration(
                 labelText: 'Username',
                 border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 20),
-
-            // Campo de contraseña
             TextField(
+              controller: passwordController,
               obscureText: true,
-              decoration: InputDecoration(
+              decoration: const InputDecoration(
                 labelText: 'Password',
                 border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 30),
-
-            // Botón Ingresar
             ElevatedButton(
               onPressed: () {
-                // ✅ Navegación corregida al menú principal
-                Navigator.pushReplacementNamed(context, '/');
+                // Puedes validar aquí si quieres (por ahora redirige directo)
+                Navigator.pushReplacementNamed(context, '/home');
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFD6C2F0), // Morado suave
+                backgroundColor: const Color(0xFFD6C2F0),
                 foregroundColor: Colors.black,
                 minimumSize: const Size(double.infinity, 50),
                 shape: RoundedRectangleBorder(

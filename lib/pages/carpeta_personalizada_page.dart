@@ -40,7 +40,7 @@ class _CarpetaPersonalizadaPageState extends State<CarpetaPersonalizadaPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(nombreCarpeta),
-        backgroundColor: Colors.deepPurple,
+        backgroundColor: const Color.fromARGB(255, 42, 120, 255),
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
