@@ -6,10 +6,29 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 /// =======================================================
-/// SERVICIO DE GENERACIÓN DE CONTRATO PDF (MÓVIL / DESKTOP)
-/// Compatible con iOS / Android / macOS
+/// SERVICIO DE GENERACIÓN DE CONTRATO PDF
+/// -------------------------------------------------------
+/// Responsabilidad:
+/// - Construir el documento PDF del contrato
+/// - Guardarlo en el directorio de la aplicación
+/// - Retornar el archivo generado para persistir su ruta
+///
+/// Compatible con:
+/// - iOS
+/// - Android
+/// - macOS
 /// =======================================================
 class ContratoPdfService {
+  /// -----------------------------------------------------
+  /// GENERAR CONTRATO DE CONSTRUCCIÓN EN PDF
+  /// -----------------------------------------------------
+  /// Retorna:
+  /// - File con path válido para ser almacenado en ContratosData
+  ///
+  /// Importante:
+  /// - El path retornado debe guardarse en archivoPath
+  ///   para permitir abrir el contrato posteriormente
+  /// -----------------------------------------------------
   static Future<File> generarContratoConstruccionPdf({
     required Map<String, dynamic> data,
   }) async {
@@ -18,8 +37,10 @@ class ContratoPdfService {
     final now = DateTime.now();
     final fechaFmt = DateFormat('yyyy-MM-dd').format(now);
 
+    // Construcción del contenido textual del contrato
     final bloques = _buildContratoBloques(data);
 
+    // Página principal del documento
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
@@ -34,6 +55,8 @@ class ContratoPdfService {
             ),
           ),
           pw.SizedBox(height: 16),
+
+          // Render dinámico de todos los bloques del contrato
           ...bloques.map(
             (texto) => pw.Padding(
               padding: const pw.EdgeInsets.only(bottom: 10),
@@ -50,17 +73,32 @@ class ContratoPdfService {
       ),
     );
 
+    // Directorio interno de la aplicación
     final dir = await getApplicationDocumentsDirectory();
-    final rut = (data['trab_rut'] ?? 'sin_rut').toString();
 
-    final file = File(
-      '${dir.path}/Contrato_${rut}_$fechaFmt.pdf',
-    );
+    // Normalización del RUT para nombre de archivo
+    final rut = (data['trab_rut'] ?? 'sin_rut')
+        .toString()
+        .replaceAll('.', '')
+        .replaceAll('-', '');
 
+    // Path final del contrato
+    final filePath = '${dir.path}/Contrato_${rut}_$fechaFmt.pdf';
+
+    final file = File(filePath);
+
+    // Escritura física del PDF
     await file.writeAsBytes(await pdf.save());
+
+    // Retorno explícito del archivo generado
     return file;
   }
 
+  /// =====================================================
+  /// CONSTRUCCIÓN DE BLOQUES TEXTUALES DEL CONTRATO
+  /// -----------------------------------------------------
+  /// Cada string representa una cláusula legal completa
+  /// =====================================================
   static List<String> _buildContratoBloques(Map<String, dynamic> d) {
     String g(String k) => (d[k] ?? '').toString().trim();
 

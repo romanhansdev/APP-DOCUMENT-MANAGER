@@ -1,0 +1,459 @@
+import 'package:flutter/foundation.dart';
+
+import '../models/obra_prevencion_model.dart';
+import '../models/usuario_prevencion_model.dart';
+
+class PrevencionSession extends ChangeNotifier {
+  PrevencionSession._internal();
+
+  static final PrevencionSession instance = PrevencionSession._internal();
+
+  final List<UsuarioPrevencion> _usuarios = [
+    UsuarioPrevencion(
+      id: 'usr-jefe-001',
+      nombre: 'Claudia Navarro',
+      username: 'cnavarro',
+      pin: '1234',
+      rol: RolPrevencion.jefePrevencion,
+      obraIds: ['obra-001', 'obra-002', 'obra-003'],
+    ),
+    UsuarioPrevencion(
+      id: 'usr-prev-001',
+      nombre: 'Patricio Salinas',
+      username: 'psalinas',
+      pin: '1111',
+      rol: RolPrevencion.prevencionista,
+      obraIds: ['obra-001'],
+      creadoPorId: 'usr-jefe-001',
+    ),
+    UsuarioPrevencion(
+      id: 'usr-prev-002',
+      nombre: 'Andrea Pizarro',
+      username: 'apizarro',
+      pin: '2222',
+      rol: RolPrevencion.prevencionista,
+      obraIds: ['obra-002', 'obra-003'],
+      creadoPorId: 'usr-jefe-001',
+    ),
+    UsuarioPrevencion(
+      id: 'usr-sup-001',
+      nombre: 'Daniela Flores',
+      username: 'dflores',
+      pin: '3333',
+      rol: RolPrevencion.supervisor,
+      obraIds: ['obra-001'],
+      creadoPorId: 'usr-prev-001',
+    ),
+    UsuarioPrevencion(
+      id: 'usr-sup-002',
+      nombre: 'Mauricio Rojas',
+      username: 'mrojas',
+      pin: '4444',
+      rol: RolPrevencion.supervisor,
+      obraIds: ['obra-002'],
+      creadoPorId: 'usr-prev-002',
+    ),
+  ];
+
+  final List<ObraPrevencion> _obras = [
+    ObraPrevencion(
+      id: 'obra-001',
+      nombre: 'Edificio Vista Norte',
+      ubicacion: 'Santiago',
+      mandante: 'Inmobiliaria VN',
+      prevencionistaId: 'usr-prev-001',
+      supervisorIds: ['usr-sup-001'],
+    ),
+    ObraPrevencion(
+      id: 'obra-002',
+      nombre: 'Condominio Parque Sur',
+      ubicacion: 'San Bernardo',
+      mandante: 'Constructora Andina',
+      prevencionistaId: 'usr-prev-002',
+      supervisorIds: ['usr-sup-002'],
+    ),
+    ObraPrevencion(
+      id: 'obra-003',
+      nombre: 'Centro Logístico Los Boldos',
+      ubicacion: 'Lampa',
+      mandante: 'Logística Boldos',
+      prevencionistaId: 'usr-prev-002',
+      supervisorIds: [],
+    ),
+  ];
+
+  UsuarioPrevencion? _usuarioActivo;
+  String? _obraActivaId;
+
+  List<UsuarioPrevencion> get usuarios =>
+      List<UsuarioPrevencion>.unmodifiable(_usuarios);
+
+  List<ObraPrevencion> get obras => List<ObraPrevencion>.unmodifiable(_obras);
+
+  UsuarioPrevencion? get usuarioActivo => _usuarioActivo;
+
+  String? get obraActivaId => _obraActivaId;
+
+  bool get tieneSesionPrevencion => _usuarioActivo != null;
+
+  RolPrevencion? get rolCreablePorUsuarioActivo =>
+      _usuarioActivo?.rol.rolCreable;
+
+  ObraPrevencion? get obraActiva {
+    if (_obraActivaId == null) {
+      return null;
+    }
+
+    return obtenerObraPorId(_obraActivaId!);
+  }
+
+  List<ObraPrevencion> get obrasUsuarioActivo {
+    final usuario = _usuarioActivo;
+    if (usuario == null) {
+      return const [];
+    }
+
+    return usuario.obraIds
+        .map(obtenerObraPorId)
+        .whereType<ObraPrevencion>()
+        .toList();
+  }
+
+  List<ObraPrevencion> get obrasDisponiblesParaCrearUsuarios {
+    final usuario = _usuarioActivo;
+    if (usuario == null) {
+      return const [];
+    }
+
+    if (usuario.rol == RolPrevencion.jefePrevencion) {
+      return obrasUsuarioActivo;
+    }
+
+    return obrasUsuarioActivo;
+  }
+
+  List<UsuarioPrevencion> get usuariosVisiblesEnGestion {
+    final usuario = _usuarioActivo;
+    if (usuario == null) {
+      return const [];
+    }
+
+    final visibles = switch (usuario.rol) {
+      RolPrevencion.jefePrevencion =>
+        _usuarios.where((item) => item.id != usuario.id).toList(),
+      RolPrevencion.prevencionista => _usuarios
+          .where(
+            (item) =>
+                item.rol == RolPrevencion.supervisor &&
+                item.obraIds.any(usuario.obraIds.contains),
+          )
+          .toList(),
+      RolPrevencion.supervisor => <UsuarioPrevencion>[],
+    };
+
+    visibles.sort((a, b) {
+      final rol = a.rol.index.compareTo(b.rol.index);
+      if (rol != 0) {
+        return rol;
+      }
+      return a.nombre.compareTo(b.nombre);
+    });
+
+    return visibles;
+  }
+
+  List<UsuarioPrevencion> get usuariosDemoAcceso {
+    final demo = List<UsuarioPrevencion>.from(_usuarios);
+    demo.sort((a, b) => a.rol.index.compareTo(b.rol.index));
+    return demo;
+  }
+
+  static bool esPinValido(String pin) {
+    return RegExp(r'^\d{4}$').hasMatch(pin);
+  }
+
+  String? iniciarSesionPrevencion({
+    required String username,
+    required String pin,
+  }) {
+    final usernameNormalizado = username.trim().toLowerCase();
+    final pinNormalizado = pin.trim();
+
+    if (usernameNormalizado.isEmpty) {
+      return 'Ingresa el usuario del módulo de Prevención.';
+    }
+
+    if (!esPinValido(pinNormalizado)) {
+      return 'La clave debe tener exactamente 4 dígitos.';
+    }
+
+    final usuario = _usuarios.cast<UsuarioPrevencion?>().firstWhere(
+          (item) =>
+              item != null &&
+              item.activo &&
+              item.username.toLowerCase() == usernameNormalizado &&
+              item.pin == pinNormalizado,
+          orElse: () => null,
+        );
+
+    if (usuario == null) {
+      return 'Usuario o clave inválidos para el módulo de Prevención.';
+    }
+
+    _usuarioActivo = usuario;
+    _obraActivaId = usuario.obraIds.isNotEmpty ? usuario.obraIds.first : null;
+    notifyListeners();
+    return null;
+  }
+
+  void seleccionarUsuario(UsuarioPrevencion usuario) {
+    _usuarioActivo = usuario;
+    _obraActivaId = usuario.obraIds.isNotEmpty ? usuario.obraIds.first : null;
+    notifyListeners();
+  }
+
+  void seleccionarObra(String obraId) {
+    final usuario = _usuarioActivo;
+    if (usuario == null || !usuario.obraIds.contains(obraId)) {
+      return;
+    }
+
+    _obraActivaId = obraId;
+    notifyListeners();
+  }
+
+  void cerrarSesionPrevencion() {
+    _usuarioActivo = null;
+    _obraActivaId = null;
+    notifyListeners();
+  }
+
+  bool puedeCrearRol(RolPrevencion rol) {
+    return rolCreablePorUsuarioActivo == rol;
+  }
+
+  ({UsuarioPrevencion? usuario, String? error}) crearUsuarioPrevencion({
+    required String nombre,
+    required String username,
+    required String pin,
+    required RolPrevencion rol,
+    required List<String> obraIds,
+  }) {
+    final creador = _usuarioActivo;
+    if (creador == null) {
+      return (usuario: null, error: 'Debes iniciar sesión en Prevención.');
+    }
+
+    if (!puedeCrearRol(rol)) {
+      return (
+        usuario: null,
+        error: 'Tu perfil no tiene permiso para crear ese tipo de usuario.',
+      );
+    }
+
+    final nombreLimpio = nombre.trim();
+    final usernameLimpio = username.trim().toLowerCase();
+    final pinLimpio = pin.trim();
+    final obrasSeleccionadas = obraIds.toSet().toList()..sort();
+    final obrasPermitidas = obrasDisponiblesParaCrearUsuarios.map((e) => e.id);
+
+    if (nombreLimpio.isEmpty) {
+      return (usuario: null, error: 'Ingresa el nombre del usuario.');
+    }
+
+    if (usernameLimpio.length < 4) {
+      return (
+        usuario: null,
+        error: 'El usuario debe tener al menos 4 caracteres.',
+      );
+    }
+
+    if (!RegExp(r'^[a-z0-9._-]+$').hasMatch(usernameLimpio)) {
+      return (
+        usuario: null,
+        error:
+            'Usa solo letras minúsculas, números, punto, guion o guion bajo.',
+      );
+    }
+
+    if (!esPinValido(pinLimpio)) {
+      return (
+        usuario: null,
+        error: 'La clave del módulo debe ser numérica y de 4 dígitos.',
+      );
+    }
+
+    if (obrasSeleccionadas.isEmpty) {
+      return (
+        usuario: null,
+        error: 'Selecciona al menos una obra para asociar al usuario.',
+      );
+    }
+
+    final hayObraNoPermitida = obrasSeleccionadas.any(
+      (obraId) => !obrasPermitidas.contains(obraId),
+    );
+    if (hayObraNoPermitida) {
+      return (
+        usuario: null,
+        error: 'Seleccionaste una obra fuera del alcance de tu perfil.',
+      );
+    }
+
+    final usuarioExistente = obtenerUsuarioPorUsername(usernameLimpio);
+    if (usuarioExistente != null) {
+      return (
+        usuario: null,
+        error: 'Ese usuario ya existe en Prevención. Usa otro nombre.',
+      );
+    }
+
+    if (rol == RolPrevencion.prevencionista) {
+      _reasignarObrasDePrevencionista(obrasSeleccionadas);
+    }
+
+    final nuevoUsuario = UsuarioPrevencion(
+      id: _generarNuevoUsuarioId(rol),
+      nombre: nombreLimpio,
+      username: usernameLimpio,
+      pin: pinLimpio,
+      rol: rol,
+      obraIds: obrasSeleccionadas,
+      creadoPorId: creador.id,
+    );
+
+    _usuarios.add(nuevoUsuario);
+
+    if (rol == RolPrevencion.prevencionista) {
+      for (final obraId in obrasSeleccionadas) {
+        final obra = obtenerObraPorId(obraId);
+        if (obra == null) {
+          continue;
+        }
+        _reemplazarObra(
+          obra.copyWith(prevencionistaId: nuevoUsuario.id),
+        );
+      }
+    }
+
+    if (rol == RolPrevencion.supervisor) {
+      for (final obraId in obrasSeleccionadas) {
+        final obra = obtenerObraPorId(obraId);
+        if (obra == null) {
+          continue;
+        }
+
+        final supervisorIds = List<String>.from(obra.supervisorIds);
+        if (!supervisorIds.contains(nuevoUsuario.id)) {
+          supervisorIds.add(nuevoUsuario.id);
+        }
+
+        _reemplazarObra(
+          obra.copyWith(supervisorIds: supervisorIds),
+        );
+      }
+    }
+
+    notifyListeners();
+    return (usuario: nuevoUsuario, error: null);
+  }
+
+  ObraPrevencion? obtenerObraPorId(String obraId) {
+    for (final obra in _obras) {
+      if (obra.id == obraId) {
+        return obra;
+      }
+    }
+
+    return null;
+  }
+
+  UsuarioPrevencion? obtenerUsuarioPorId(String usuarioId) {
+    for (final usuario in _usuarios) {
+      if (usuario.id == usuarioId) {
+        return usuario;
+      }
+    }
+
+    return null;
+  }
+
+  UsuarioPrevencion? obtenerUsuarioPorUsername(String username) {
+    for (final usuario in _usuarios) {
+      if (usuario.username.toLowerCase() == username.toLowerCase()) {
+        return usuario;
+      }
+    }
+
+    return null;
+  }
+
+  UsuarioPrevencion? obtenerPrevencionistaDeObra(String obraId) {
+    final obra = obtenerObraPorId(obraId);
+    if (obra == null) {
+      return null;
+    }
+
+    return obtenerUsuarioPorId(obra.prevencionistaId);
+  }
+
+  List<UsuarioPrevencion> obtenerSupervisoresDeObra(String obraId) {
+    final obra = obtenerObraPorId(obraId);
+    if (obra == null) {
+      return const [];
+    }
+
+    return obra.supervisorIds
+        .map(obtenerUsuarioPorId)
+        .whereType<UsuarioPrevencion>()
+        .toList();
+  }
+
+  String nombreObras(List<String> obraIds) {
+    return obraIds
+        .map(obtenerObraPorId)
+        .whereType<ObraPrevencion>()
+        .map((obra) => obra.nombre)
+        .join(' · ');
+  }
+
+  void _reasignarObrasDePrevencionista(List<String> obraIds) {
+    for (var index = 0; index < _usuarios.length; index++) {
+      final usuario = _usuarios[index];
+      if (usuario.rol != RolPrevencion.prevencionista) {
+        continue;
+      }
+
+      final obrasActualizadas =
+          usuario.obraIds.where((obraId) => !obraIds.contains(obraId)).toList();
+
+      if (obrasActualizadas.length == usuario.obraIds.length) {
+        continue;
+      }
+
+      _usuarios[index] = usuario.copyWith(obraIds: obrasActualizadas);
+    }
+  }
+
+  void _reemplazarObra(ObraPrevencion obraActualizada) {
+    final index = _obras.indexWhere((obra) => obra.id == obraActualizada.id);
+    if (index == -1) {
+      return;
+    }
+
+    _obras[index] = obraActualizada;
+  }
+
+  String _generarNuevoUsuarioId(RolPrevencion rol) {
+    final prefijo = switch (rol) {
+      RolPrevencion.jefePrevencion => 'usr-jefe-',
+      RolPrevencion.prevencionista => 'usr-prev-',
+      RolPrevencion.supervisor => 'usr-sup-',
+    };
+
+    final correlativo =
+        _usuarios.where((usuario) => usuario.id.startsWith(prefijo)).length + 1;
+
+    return '$prefijo${correlativo.toString().padLeft(3, '0')}';
+  }
+}

@@ -5,47 +5,46 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: '>=3.0.0 <4.0.0'
+  sdk: ">=3.0.0 <4.0.0"
 
 dependencies:
   flutter:
     sdk: flutter
 
-  # Íconos estilo iOS
+  # UI
   cupertino_icons: ^1.0.8
 
-  # Abrir archivos (PDF, imágenes, etc.)
+  # Archivos
   open_file: ^3.3.2
-
-  # Selector de archivos (VERSIÓN ESTABLE PARA iOS)
-  file_picker: 8.0.5
-
-  # Firma manuscrita
-  signature: ^5.2.1
-
-  # Acceso a carpetas del sistema
+  file_picker: ^8.0.5
   path_provider: ^2.1.1
 
-  # Permisos (VERSIÓN ESTABLE, 11.x CRASHEA)
+  # Firma
+  signature: ^5.2.1
+
+  # Permisos (importante para cámara y galería)
   permission_handler: ^10.4.5
 
-  # 📸 Cámara
-  image_picker: ^1.0.7
+  # Cámara / galería (observaciones con foto)
+  image_picker: ^1.1.2
 
-  # 🔎 OCR (versión compatible con Flutter 3)
+  # OCR
   google_mlkit_text_recognition: ^0.10.0
 
-  # 📄 Generación de PDFs (contratos automáticos)
+  # PDF
   pdf: ^3.10.8
 
-  # 📅 Formateo de fechas legales
+  # Fechas y formato
   intl: ^0.19.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-
   flutter_lints: ^3.0.0
 
 flutter:
   uses-material-design: true
+
+  assets:
+    - assets/plano_nivel_1.png
+    - assets/plano_nivel_2.png

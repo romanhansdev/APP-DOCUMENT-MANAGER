@@ -1,0 +1,326 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../data/prevencion_session.dart';
+import '../models/obra_prevencion_model.dart';
+import '../models/usuario_prevencion_model.dart';
+
+class CrearUsuarioPrevencionPage extends StatefulWidget {
+  const CrearUsuarioPrevencionPage({super.key});
+
+  @override
+  State<CrearUsuarioPrevencionPage> createState() =>
+      _CrearUsuarioPrevencionPageState();
+}
+
+class _CrearUsuarioPrevencionPageState
+    extends State<CrearUsuarioPrevencionPage> {
+  final _formKey = GlobalKey<FormState>();
+  final _nombreController = TextEditingController();
+  final _usernameController = TextEditingController();
+  final _pinController = TextEditingController();
+
+  late final PrevencionSession _session;
+  late final List<ObraPrevencion> _obrasDisponibles;
+  RolPrevencion? _rolObjetivo;
+  final Set<String> _obrasSeleccionadas = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _session = PrevencionSession.instance;
+    _rolObjetivo = _session.rolCreablePorUsuarioActivo;
+    _obrasDisponibles = _session.obrasDisponiblesParaCrearUsuarios;
+
+    final obraActiva = _session.obraActiva;
+    if (obraActiva != null) {
+      _obrasSeleccionadas.add(obraActiva.id);
+    } else if (_obrasDisponibles.isNotEmpty) {
+      _obrasSeleccionadas.add(_obrasDisponibles.first.id);
+    }
+  }
+
+  @override
+  void dispose() {
+    _nombreController.dispose();
+    _usernameController.dispose();
+    _pinController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _guardar() async {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    final rolObjetivo = _rolObjetivo;
+    if (rolObjetivo == null) {
+      return;
+    }
+
+    final resultado = _session.crearUsuarioPrevencion(
+      nombre: _nombreController.text,
+      username: _usernameController.text,
+      pin: _pinController.text,
+      rol: rolObjetivo,
+      obraIds: _obrasSeleccionadas.toList(),
+    );
+
+    if (resultado.error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(resultado.error!)),
+      );
+      return;
+    }
+
+    if (!mounted || resultado.usuario == null) {
+      return;
+    }
+
+    Navigator.pop(context, resultado.usuario);
+  }
+
+  InputDecoration _inputDecoration({
+    required String label,
+    String? hint,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFE1E1E1)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFF1F1F1F), width: 1.4),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final usuarioActivo = _session.usuarioActivo;
+    final rolObjetivo = _rolObjetivo;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF6F4F7),
+      appBar: AppBar(
+        elevation: 0,
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black87,
+        title: const Text('Nuevo usuario de Prevención'),
+      ),
+      body: SafeArea(
+        child: rolObjetivo == null || usuarioActivo == null
+            ? const Center(
+                child: Text('Tu perfil no puede crear usuarios.'),
+              )
+            : Form(
+                key: _formKey,
+                child: ListView(
+                  padding: const EdgeInsets.all(20),
+                  children: [
+                    Text(
+                      'Crear ${rolObjetivo.etiqueta.toLowerCase()}',
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF1F1F1F),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _descripcionCreacion(
+                        creador: usuarioActivo.rol,
+                        rolObjetivo: rolObjetivo,
+                      ),
+                      style: const TextStyle(
+                        fontSize: 15,
+                        color: Color(0xFF6B6B6B),
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: const Color(0xFFE6E6E6)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Datos de acceso',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF1F1F1F),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          TextFormField(
+                            controller: _nombreController,
+                            textCapitalization: TextCapitalization.words,
+                            decoration: _inputDecoration(
+                              label: 'Nombre completo',
+                              hint: 'Ej: Camila Soto',
+                            ),
+                            validator: (value) {
+                              if (value == null || value.trim().isEmpty) {
+                                return 'Ingresa el nombre del usuario.';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 14),
+                          TextFormField(
+                            controller: _usernameController,
+                            autocorrect: false,
+                            decoration: _inputDecoration(
+                              label: 'Usuario',
+                              hint: 'Ej: csoto',
+                            ),
+                            validator: (value) {
+                              final texto = value?.trim() ?? '';
+                              if (texto.isEmpty) {
+                                return 'Ingresa un nombre de usuario.';
+                              }
+                              if (texto.length < 4) {
+                                return 'Debe tener al menos 4 caracteres.';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 14),
+                          TextFormField(
+                            controller: _pinController,
+                            obscureText: true,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                              LengthLimitingTextInputFormatter(4),
+                            ],
+                            decoration: _inputDecoration(
+                              label: 'Clave corta',
+                              hint: '4 dígitos',
+                            ),
+                            validator: (value) {
+                              if (!PrevencionSession.esPinValido(
+                                value?.trim() ?? '',
+                              )) {
+                                return 'La clave debe tener 4 dígitos.';
+                              }
+                              return null;
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: const Color(0xFFE6E6E6)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Asignación de obras',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF1F1F1F),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            rolObjetivo == RolPrevencion.prevencionista
+                                ? 'Las obras seleccionadas quedarán reasignadas al nuevo prevencionista.'
+                                : 'El supervisor quedará habilitado para operar en las obras seleccionadas.',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFF6B6B6B),
+                              height: 1.35,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            children: _obrasDisponibles.map((obra) {
+                              final selected =
+                                  _obrasSeleccionadas.contains(obra.id);
+                              return FilterChip(
+                                label: Text(obra.nombre),
+                                selected: selected,
+                                onSelected: (value) {
+                                  setState(() {
+                                    if (value) {
+                                      _obrasSeleccionadas.add(obra.id);
+                                    } else {
+                                      _obrasSeleccionadas.remove(obra.id);
+                                    }
+                                  });
+                                },
+                              );
+                            }).toList(),
+                          ),
+                          if (_obrasSeleccionadas.isEmpty)
+                            const Padding(
+                              padding: EdgeInsets.only(top: 10),
+                              child: Text(
+                                'Debes seleccionar al menos una obra.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFFD94B4B),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    ElevatedButton.icon(
+                      onPressed: _obrasSeleccionadas.isEmpty ? null : _guardar,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF1F1F1F),
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(double.infinity, 52),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      icon: const Icon(Icons.save_outlined),
+                      label: Text('Crear ${rolObjetivo.etiqueta}'),
+                    ),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
+
+  String _descripcionCreacion({
+    required RolPrevencion creador,
+    required RolPrevencion rolObjetivo,
+  }) {
+    if (creador == RolPrevencion.jefePrevencion &&
+        rolObjetivo == RolPrevencion.prevencionista) {
+      return 'Este acceso quedará listo para administrar una o más obras dentro del módulo de Prevención.';
+    }
+
+    return 'Este acceso quedará listo para registrar información operativa dentro de las obras asignadas.';
+  }
+}

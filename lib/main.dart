@@ -3,23 +3,49 @@ import 'package:flutter/material.dart';
 // =====================
 // PÁGINAS BASE
 // =====================
-import 'pages/login_page.dart';
-import 'pages/home_page.dart';
-import 'pages/rrhh_menu_page.dart';
-import 'pages/trabajadores_page.dart';
-import 'pages/ingresar_trabajador_page.dart';
-import 'pages/editar_trabajador_page.dart';
-import 'pages/trabajador_detalle_page.dart';
+import 'package:document_manager/pages/login_page.dart';
+import 'package:document_manager/pages/home_page.dart';
+import 'package:document_manager/rr_hh/rrhh_menu_page.dart';
+import 'package:document_manager/rr_hh/trabajadores_page.dart';
+import 'package:document_manager/rr_hh/ingresar_trabajador_page.dart';
+import 'package:document_manager/rr_hh/editar_trabajador_page.dart';
+import 'package:document_manager/rr_hh/trabajador_detalle_page.dart';
 
 // =====================
 // RRHH / DOCUMENTOS
 // =====================
-import 'pages/documentos_trabajador_page.dart';
-import 'pages/contratos_trabajador_page.dart';
-import 'pages/filtrar_documentos_page.dart';
-import 'pages/historial_page.dart';
-import 'pages/firma_page.dart';
-import 'pages/carpeta_personalizada_page.dart';
+import 'package:document_manager/rr_hh/documentos_trabajador_page.dart';
+import 'package:document_manager/rr_hh/contratos_trabajador_page.dart';
+import 'package:document_manager/rr_hh/filtrar_documentos_page.dart';
+import 'package:document_manager/pages/historial_page.dart';
+import 'package:document_manager/pages/firma_page.dart';
+import 'package:document_manager/rr_hh/carpeta_personalizada_page.dart';
+
+// =====================
+// CALIDAD
+// =====================
+import 'package:document_manager/calidad/pages/calidad_page.dart';
+import 'package:document_manager/calidad/pages/calidad_plano_page.dart';
+import 'package:document_manager/calidad/pages/casas_page.dart';
+import 'package:document_manager/calidad/pages/casa_detalle_page.dart';
+import 'package:document_manager/calidad/pages/observaciones_page.dart';
+import 'package:document_manager/calidad/models/casa_model.dart';
+
+// =====================
+// PREVENCIÓN
+// =====================
+import 'package:document_manager/prevencion/pages/prevencion_menu_page.dart';
+import 'package:document_manager/prevencion/pages/riesgos_page.dart';
+import 'package:document_manager/prevencion/pages/charlas_seguridad_page.dart';
+import 'package:document_manager/prevencion/pages/ast_page.dart';
+import 'package:document_manager/prevencion/pages/base_riesgos_page.dart';
+import 'package:document_manager/prevencion/pages/gestion_usuarios_prevencion_page.dart';
+import 'package:document_manager/prevencion/pages/inspecciones_reportes_page.dart';
+import 'package:document_manager/prevencion/pages/metricas_seguridad_page.dart';
+import 'package:document_manager/prevencion/pages/prevencion_obra_page.dart';
+import 'package:document_manager/prevencion/pages/programa_preventivo_page.dart';
+import 'package:document_manager/prevencion/pages/protocolos_minsal_page.dart';
+import 'package:document_manager/prevencion/pages/zonas_restringidas_page.dart';
 
 void main() {
   runApp(const DocumentManagerApp());
@@ -34,14 +60,24 @@ class DocumentManagerApp extends StatelessWidget {
       title: 'Document Manager',
       debugShowCheckedModeBanner: false,
       initialRoute: '/login',
-
-      // =====================
-      // RUTAS SIN ARGUMENTOS
-      // =====================
       routes: {
         '/login': (_) => const LoginPage(),
         '/home': (_) => const HomePage(),
         '/rrhh': (_) => const RRHHMenuPage(),
+        '/prevencion': (_) => const PrevencionMenuPage(),
+        '/prevencion_obra': (_) => const PrevencionObraPage(),
+        '/prevencion_usuarios': (_) => const GestionUsuariosPrevencionPage(),
+        '/base_riesgos': (_) => const BaseRiesgosPage(),
+        '/ast': (_) => const AstPage(),
+        '/metricas_seguridad': (_) => const MetricasSeguridadPage(),
+        '/protocolos_minsal': (_) => const ProtocolosMinsalPage(),
+        '/programa_preventivo': (_) => const ProgramaPreventivoPage(),
+        '/riesgos': (_) => const RiesgosPage(),
+        '/charlas_seguridad': (_) => const CharlasSeguridadPage(),
+        '/inspecciones_reportes': (_) => const InspeccionesReportesPage(),
+        '/zonas_restringidas': (_) => const ZonasRestringidasPage(),
+        '/calidad': (_) => const CalidadPage(),
+        '/calidad_casas': (_) => const CasasPage(),
         '/trabajadores': (_) => const TrabajadoresPage(),
         '/ingresar_trabajador': (_) => const IngresarTrabajadorPage(),
         '/filtrar_documentos': (_) => const FiltrarDocumentosPage(),
@@ -49,17 +85,10 @@ class DocumentManagerApp extends StatelessWidget {
         '/firma': (_) => const FirmaPage(),
         '/carpeta_personalizada': (_) => const CarpetaPersonalizadaPage(),
       },
-
-      // =====================
-      // RUTAS CON ARGUMENTOS
-      // =====================
       onGenerateRoute: (settings) {
         final args = settings.arguments;
 
         switch (settings.name) {
-          // =====================
-          // DETALLE DEL TRABAJADOR
-          // =====================
           case '/trabajador_detalle':
             if (args is String) {
               return MaterialPageRoute(
@@ -70,9 +99,6 @@ class DocumentManagerApp extends StatelessWidget {
             }
             break;
 
-          // =====================
-          // EDITAR TRABAJADOR
-          // =====================
           case '/editar_trabajador':
             if (args is String) {
               return MaterialPageRoute(
@@ -83,9 +109,6 @@ class DocumentManagerApp extends StatelessWidget {
             }
             break;
 
-          // =====================
-          // DOCUMENTOS DEL TRABAJADOR
-          // =====================
           case '/documentos_trabajador':
             if (args is String) {
               return MaterialPageRoute(
@@ -96,9 +119,6 @@ class DocumentManagerApp extends StatelessWidget {
             }
             break;
 
-          // =====================
-          // CONTRATOS DEL TRABAJADOR
-          // =====================
           case '/contratos_trabajador':
             if (args is String) {
               return MaterialPageRoute(
@@ -108,11 +128,35 @@ class DocumentManagerApp extends StatelessWidget {
               );
             }
             break;
+
+          case '/calidad_casa_detalle':
+            if (args is CasaModel) {
+              return MaterialPageRoute(
+                builder: (_) => const CasaDetallePage(),
+                settings: settings,
+              );
+            }
+            break;
+
+          case '/calidad_plano':
+            if (args is CasaModel) {
+              return MaterialPageRoute(
+                builder: (_) => const CalidadPlanoPage(),
+                settings: settings,
+              );
+            }
+            break;
+
+          case '/calidad_observaciones':
+            if (args is CasaModel) {
+              return MaterialPageRoute(
+                builder: (_) => const ObservacionesPage(),
+                settings: settings,
+              );
+            }
+            break;
         }
 
-        // =====================
-        // FALLBACK
-        // =====================
         return MaterialPageRoute(
           builder: (_) => const Scaffold(
             body: Center(
