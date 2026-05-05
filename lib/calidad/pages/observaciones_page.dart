@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:open_file/open_file.dart';
+
 import '../models/casa_model.dart';
 import '../models/observacion_model.dart';
 import '../repositories/observaciones_repository.dart';
+import '../services/calidad_observaciones_pdf_service.dart';
 
 /// =======================================
 /// PANTALLA: OBSERVACIONES POR CASA
@@ -22,6 +25,7 @@ class ObservacionesPage extends StatefulWidget {
 
 class _ObservacionesPageState extends State<ObservacionesPage> {
   final ObservacionesRepository _repository = ObservacionesRepository.instance;
+  bool _exportandoPdf = false;
 
   @override
   void initState() {
@@ -102,6 +106,44 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
     );
   }
 
+  Future<void> _exportarPdf(CasaModel casa) async {
+    final messenger = ScaffoldMessenger.of(context);
+
+    setState(() {
+      _exportandoPdf = true;
+    });
+
+    try {
+      final observaciones = _repository.obtenerPorCasa(casa.id);
+      final archivo = await CalidadObservacionesPdfService.generarPdfCasa(
+        casa: casa,
+        observaciones: observaciones,
+      );
+
+      if (!mounted) return;
+
+      await OpenFile.open(archivo.path);
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('PDF generado con las observaciones de la casa.'),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo generar el PDF de observaciones.'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _exportandoPdf = false;
+        });
+      }
+    }
+  }
+
   Future<void> _confirmarEliminacion(ObservacionCalidad observacion) async {
     final confirmar = await showDialog<bool>(
       context: context,
@@ -140,16 +182,53 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
         backgroundColor: Colors.white,
         foregroundColor: Colors.black,
         elevation: 0,
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: TextButton.icon(
+              onPressed: _exportandoPdf ? null : () => _exportarPdf(casa),
+              icon: _exportandoPdf
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.picture_as_pdf_outlined),
+              label: const Text('PDF'),
+            ),
+          ),
+        ],
       ),
       body: observacionesCasa.isEmpty
-          ? const Center(
-              child: Text(
-                'Aún no hay observaciones registradas para esta casa.',
-                style: TextStyle(
-                  fontSize: 15,
-                  color: Colors.black54,
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      'Aún no hay observaciones registradas para esta casa.',
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: Colors.black54,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    OutlinedButton.icon(
+                      onPressed:
+                          _exportandoPdf ? null : () => _exportarPdf(casa),
+                      icon: _exportandoPdf
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.picture_as_pdf_outlined),
+                      label: const Text('Exportar PDF'),
+                    ),
+                  ],
                 ),
-                textAlign: TextAlign.center,
               ),
             )
           : ListView.builder(
@@ -211,7 +290,12 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  '${observacion.partidaNombre} · ${observacion.nivelEtiqueta}',
+                                  observacion.espacioNombre
+                                              ?.trim()
+                                              .isNotEmpty ==
+                                          true
+                                      ? '${observacion.partidaNombre} · ${observacion.nivelEtiqueta} · ${observacion.espacioNombre}'
+                                      : '${observacion.partidaNombre} · ${observacion.nivelEtiqueta}',
                                   style: const TextStyle(
                                     fontSize: 13,
                                     color: Colors.black54,

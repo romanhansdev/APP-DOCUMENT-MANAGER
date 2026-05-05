@@ -28,8 +28,15 @@ import 'package:document_manager/calidad/pages/calidad_page.dart';
 import 'package:document_manager/calidad/pages/calidad_plano_page.dart';
 import 'package:document_manager/calidad/pages/casas_page.dart';
 import 'package:document_manager/calidad/pages/casa_detalle_page.dart';
+import 'package:document_manager/calidad/pages/calidad_espacios_page.dart';
+import 'package:document_manager/calidad/pages/calidad_espacio_detalle_page.dart';
+import 'package:document_manager/calidad/pages/calidad_galeria_page.dart';
+import 'package:document_manager/calidad/pages/calidad_avances_page.dart';
+import 'package:document_manager/calidad/pages/calidad_programacion_page.dart';
 import 'package:document_manager/calidad/pages/observaciones_page.dart';
+import 'package:document_manager/calidad/pages/partida_plan_detalle_page.dart';
 import 'package:document_manager/calidad/models/casa_model.dart';
+import 'package:document_manager/calidad/models/espacios_calidad_model.dart';
 
 // =====================
 // PREVENCIÓN
@@ -59,8 +66,9 @@ class DocumentManagerApp extends StatelessWidget {
     return MaterialApp(
       title: 'Document Manager',
       debugShowCheckedModeBanner: false,
-      initialRoute: '/login',
+      initialRoute: '/',
       routes: {
+        '/': (_) => const LoginPage(),
         '/login': (_) => const LoginPage(),
         '/home': (_) => const HomePage(),
         '/rrhh': (_) => const RRHHMenuPage(),
@@ -78,6 +86,8 @@ class DocumentManagerApp extends StatelessWidget {
         '/zonas_restringidas': (_) => const ZonasRestringidasPage(),
         '/calidad': (_) => const CalidadPage(),
         '/calidad_casas': (_) => const CasasPage(),
+        '/calidad_galeria': (_) => const CalidadGaleriaPage(),
+        '/calidad_programacion': (_) => const CalidadProgramacionPage(),
         '/trabajadores': (_) => const TrabajadoresPage(),
         '/ingresar_trabajador': (_) => const IngresarTrabajadorPage(),
         '/filtrar_documentos': (_) => const FiltrarDocumentosPage(),
@@ -151,6 +161,42 @@ class DocumentManagerApp extends StatelessWidget {
             if (args is CasaModel) {
               return MaterialPageRoute(
                 builder: (_) => const ObservacionesPage(),
+                settings: settings,
+              );
+            }
+            break;
+
+          case '/calidad_espacios':
+            if (args is CasaModel) {
+              return MaterialPageRoute(
+                builder: (_) => const CalidadEspaciosPage(),
+                settings: settings,
+              );
+            }
+            break;
+
+          case '/calidad_espacio_detalle':
+            if (args is EspacioDetalleArgs) {
+              return MaterialPageRoute(
+                builder: (_) => const CalidadEspacioDetallePage(),
+                settings: settings,
+              );
+            }
+            break;
+
+          case '/calidad_avances':
+            if (args is TipoVistaAvanceCalidad) {
+              return MaterialPageRoute(
+                builder: (_) => const CalidadAvancesPage(),
+                settings: settings,
+              );
+            }
+            break;
+
+          case '/calidad_partida_plan':
+            if (args is PartidaPlanDetalleArgs) {
+              return MaterialPageRoute(
+                builder: (_) => const PartidaPlanDetallePage(),
                 settings: settings,
               );
             }

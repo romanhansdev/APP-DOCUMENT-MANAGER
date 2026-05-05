@@ -33,7 +33,10 @@ class ObservacionCalidad {
     required this.nivelEtiqueta,
     required this.descripcion,
     required this.fechaCreacion,
+    this.espacioId,
+    this.espacioNombre,
     this.fotoPath,
+    this.fotoBase64,
     this.creadaPor,
     this.estado = EstadoObservacion.pendiente,
     this.fechaLevantamiento,
@@ -50,8 +53,11 @@ class ObservacionCalidad {
   final String sector;
   final String cara;
   final String nivelEtiqueta;
+  final String? espacioId;
+  final String? espacioNombre;
   final String descripcion;
   final String? fotoPath;
+  final String? fotoBase64;
   final String? creadaPor;
   final DateTime fechaCreacion;
   final EstadoObservacion estado;
@@ -69,8 +75,11 @@ class ObservacionCalidad {
     String? sector,
     String? cara,
     String? nivelEtiqueta,
+    Object? espacioId = _valorNoDefinidoObservacion,
+    Object? espacioNombre = _valorNoDefinidoObservacion,
     String? descripcion,
     Object? fotoPath = _valorNoDefinidoObservacion,
+    Object? fotoBase64 = _valorNoDefinidoObservacion,
     Object? creadaPor = _valorNoDefinidoObservacion,
     DateTime? fechaCreacion,
     EstadoObservacion? estado,
@@ -88,10 +97,19 @@ class ObservacionCalidad {
       sector: sector ?? this.sector,
       cara: cara ?? this.cara,
       nivelEtiqueta: nivelEtiqueta ?? this.nivelEtiqueta,
+      espacioId: espacioId == _valorNoDefinidoObservacion
+          ? this.espacioId
+          : espacioId as String?,
+      espacioNombre: espacioNombre == _valorNoDefinidoObservacion
+          ? this.espacioNombre
+          : espacioNombre as String?,
       descripcion: descripcion ?? this.descripcion,
       fotoPath: fotoPath == _valorNoDefinidoObservacion
           ? this.fotoPath
           : fotoPath as String?,
+      fotoBase64: fotoBase64 == _valorNoDefinidoObservacion
+          ? this.fotoBase64
+          : fotoBase64 as String?,
       creadaPor: creadaPor == _valorNoDefinidoObservacion
           ? this.creadaPor
           : creadaPor as String?,
@@ -119,8 +137,11 @@ class ObservacionCalidad {
       'sector': sector,
       'cara': cara,
       'nivelEtiqueta': nivelEtiqueta,
+      'espacioId': espacioId,
+      'espacioNombre': espacioNombre,
       'descripcion': descripcion,
       'fotoPath': fotoPath,
+      'fotoBase64': fotoBase64,
       'creadaPor': creadaPor,
       'fechaCreacion': fechaCreacion.toIso8601String(),
       'estado': estado.index,
@@ -141,8 +162,11 @@ class ObservacionCalidad {
       sector: map['sector'],
       cara: map['cara'],
       nivelEtiqueta: map['nivelEtiqueta'],
+      espacioId: map['espacioId'],
+      espacioNombre: map['espacioNombre'],
       descripcion: map['descripcion'],
       fotoPath: map['fotoPath'],
+      fotoBase64: map['fotoBase64'],
       creadaPor: map['creadaPor'],
       fechaCreacion: DateTime.parse(map['fechaCreacion']),
       estado: EstadoObservacion.values[map['estado']],

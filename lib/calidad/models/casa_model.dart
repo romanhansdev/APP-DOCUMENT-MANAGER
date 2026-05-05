@@ -28,6 +28,9 @@ class CasaModel {
     required this.estadoGeneral,
     required this.planoId,
     required this.partidaIds,
+    this.proyectoId = 'proyecto-general',
+    this.etiquetaUnidad = 'Casa',
+    this.fechaEntrega,
   });
 
   final String id;
@@ -36,8 +39,11 @@ class CasaModel {
   final EstadoGeneralCasa estadoGeneral;
   final String planoId;
   final List<String> partidaIds;
+  final String proyectoId;
+  final String etiquetaUnidad;
+  final DateTime? fechaEntrega;
 
-  String get nombre => 'Casa $numero';
+  String get nombre => '$etiquetaUnidad $numero';
 
   CasaModel copyWith({
     String? id,
@@ -46,6 +52,9 @@ class CasaModel {
     EstadoGeneralCasa? estadoGeneral,
     String? planoId,
     List<String>? partidaIds,
+    String? proyectoId,
+    String? etiquetaUnidad,
+    DateTime? fechaEntrega,
   }) {
     return CasaModel(
       id: id ?? this.id,
@@ -54,6 +63,9 @@ class CasaModel {
       estadoGeneral: estadoGeneral ?? this.estadoGeneral,
       planoId: planoId ?? this.planoId,
       partidaIds: partidaIds ?? this.partidaIds,
+      proyectoId: proyectoId ?? this.proyectoId,
+      etiquetaUnidad: etiquetaUnidad ?? this.etiquetaUnidad,
+      fechaEntrega: fechaEntrega ?? this.fechaEntrega,
     );
   }
 }

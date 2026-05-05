@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../data/contratos_data.dart';
@@ -32,14 +33,17 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
 
   DateTime? fechaInicio;
   DateTime? fechaTermino;
+  String? archivoContractualPath;
 
   bool _argumentosAplicados = false;
+  bool _esRenovacion = false;
 
   bool get esObraFaena => tipoContrato == 'Obra o faena';
   bool get esIndefinido => tipoContrato == 'Plazo indefinido';
   bool get esAnexo => tipoContrato == 'Anexo';
   bool get rutExiste =>
       TrabajadoresData.existeTrabajador(documentoController.text.trim());
+  bool get esRenovacion => _esRenovacion;
 
   @override
   void didChangeDependencies() {
@@ -53,6 +57,7 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
 
     final rut = args['rut'];
     final modo = args['modo'];
+    _esRenovacion = modo == 'renovacion';
 
     if (rut is String && rut.trim().isNotEmpty) {
       documentoController.text = rut.trim();
@@ -61,6 +66,10 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
 
     if (modo == 'anexo') {
       tipoContrato = 'Anexo';
+    }
+
+    if (_esRenovacion) {
+      _prepararRenovacion(rut is String ? rut.trim() : documentoController.text.trim());
     }
   }
 
@@ -88,6 +97,28 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
     setState(() {});
   }
 
+  void _prepararRenovacion(String rut) {
+    final contratoBase = ContratosData.obtenerContratoBasePreferido(rut);
+    if (contratoBase == null) {
+      return;
+    }
+
+    final tipoAnterior = (contratoBase['tipo'] ?? '').toString();
+    if (tipoAnterior.isNotEmpty && tipoAnterior != 'Anexo') {
+      tipoContrato = tipoAnterior;
+    }
+
+    final hitoAnterior = (contratoBase['hito'] ?? '').toString();
+    if (hitoAnterior.isNotEmpty) {
+      hitoController.text = hitoAnterior;
+    }
+
+    fechaInicio = null;
+    fechaTermino = null;
+    archivoContractualPath = null;
+    setState(() {});
+  }
+
   bool camposValidos() {
     final rut = documentoController.text.trim();
     if (rut.isEmpty || fechaInicio == null) return false;
@@ -107,6 +138,7 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
     if (esObraFaena && hitoController.text.trim().isEmpty) return false;
 
     if (esAnexo && !ContratosData.tieneContratoBase(rut)) return false;
+    if (esRenovacion && !rutExiste) return false;
 
     return true;
   }
@@ -134,6 +166,8 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
     if (!camposValidos()) {
       final mensaje = esAnexo && !ContratosData.tieneContratoBase(documentoController.text.trim())
           ? 'El anexo requiere un contrato base'
+          : esRenovacion && !rutExiste
+              ? 'La renovacion requiere un trabajador ya registrado'
           : 'Debe completar los campos obligatorios';
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -152,6 +186,7 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
         rut: rut,
         fechaInicio: fechaInicio!,
         fechaTermino: fechaTermino!,
+        archivoPath: archivoContractualPath,
       );
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -203,11 +238,18 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
       fechaInicio: fechaInicio,
       fechaTermino: esIndefinido ? null : fechaTermino,
       hito: esObraFaena ? hitoController.text.trim() : null,
+      archivoPath: archivoContractualPath,
     );
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Trabajador registrado correctamente'),
+      SnackBar(
+        content: Text(
+          esRenovacion
+              ? 'Renovacion registrada correctamente'
+              : rutExiste
+                  ? 'Contrato registrado correctamente'
+                  : 'Trabajador registrado correctamente',
+        ),
         backgroundColor: Colors.green,
       ),
     );
@@ -217,10 +259,31 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
 
   @override
   Widget build(BuildContext context) {
-    final tituloContrato = esAnexo ? 'Datos del anexo' : 'Vinculo laboral';
+    final tituloPantalla = esAnexo
+        ? 'Subir anexo'
+        : esRenovacion
+            ? 'Renovar contrato'
+            : 'Ingresar trabajador';
+    final tituloContrato = esAnexo
+        ? 'Datos del anexo'
+        : esRenovacion
+            ? 'Datos de la renovacion'
+            : 'Vinculo laboral';
+    final descripcionContrato = esAnexo
+        ? 'Adjunta una modificacion al contrato vigente del trabajador.'
+        : esRenovacion
+            ? 'Registra un nuevo periodo contractual para un trabajador existente.'
+            : 'Crea la ficha del trabajador y carga su primer contrato.';
+    final etiquetaBoton = esAnexo
+        ? 'Guardar anexo'
+        : esRenovacion
+            ? 'Guardar renovacion'
+            : rutExiste
+                ? 'Guardar contrato'
+                : 'Guardar trabajador';
 
     return Scaffold(
-      appBar: RrhhUi.appBar('Ingresar trabajador'),
+      appBar: RrhhUi.appBar(tituloPantalla),
       backgroundColor: RrhhUi.background,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -247,6 +310,19 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
             _sectionTitle(tituloContrato),
             _sectionCard(
               children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      descripcionContrato,
+                      style: const TextStyle(
+                        color: RrhhUi.textMuted,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                ),
                 _input(empresaController, 'Empresa'),
                 DropdownButtonFormField<String>(
                   initialValue: tipoEmpresa,
@@ -330,6 +406,8 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
                     trailing: const Icon(Icons.calendar_today, color: RrhhUi.primary),
                     onTap: () => seleccionarFecha(context, false),
                   ),
+                const SizedBox(height: 8),
+                _buildArchivoContractualCard(),
               ],
             ),
 
@@ -376,7 +454,7 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
               child: ElevatedButton(
                 onPressed: guardarTrabajador,
                 style: RrhhUi.primaryButtonStyle,
-                child: Text(esAnexo ? 'Guardar anexo' : 'Guardar trabajador'),
+                child: Text(etiquetaBoton),
               ),
             ),
           ],
@@ -419,6 +497,90 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
         ),
       ),
     );
+  }
+
+  Widget _buildArchivoContractualCard() {
+    final label = esAnexo
+        ? 'Archivo del anexo'
+        : esRenovacion
+            ? 'Archivo de la renovacion'
+            : 'Archivo del contrato';
+    final nombreArchivo = archivoContractualPath?.split(RegExp(r'[\\/]')).last;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: RrhhUi.surfaceSoft,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: RrhhUi.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              color: RrhhUi.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            nombreArchivo ?? 'Puedes adjuntar PDF, JPG o PNG del documento.',
+            style: const TextStyle(
+              color: RrhhUi.textMuted,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _seleccionarArchivoContractual,
+                  icon: const Icon(Icons.upload_file_outlined),
+                  label: Text(
+                    nombreArchivo == null ? 'Subir archivo' : 'Cambiar archivo',
+                  ),
+                  style: RrhhUi.secondaryButtonStyle,
+                ),
+              ),
+              if (archivoContractualPath != null) ...[
+                const SizedBox(width: 10),
+                IconButton(
+                  onPressed: () {
+                    setState(() {
+                      archivoContractualPath = null;
+                    });
+                  },
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    color: RrhhUi.textMuted,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _seleccionarArchivoContractual() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+    );
+
+    final path = result?.files.single.path;
+    if (path == null || path.trim().isEmpty) {
+      return;
+    }
+
+    setState(() {
+      archivoContractualPath = path;
+    });
   }
 
   IconData _iconForLabel(String label) {

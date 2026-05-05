@@ -46,40 +46,57 @@ class RRHHMenuPage extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             Expanded(
-              child: GridView.count(
-                crossAxisCount: 2,
-                mainAxisSpacing: 18,
-                crossAxisSpacing: 18,
-                children: [
-                  _menuButton(
-                    context,
-                    Icons.person_add_alt_1_rounded,
-                    'Ingresar trabajador',
-                    'Nuevo ingreso y anexos',
-                    '/ingresar_trabajador',
-                  ),
-                  _menuButton(
-                    context,
-                    Icons.groups_rounded,
-                    'Trabajadores',
-                    'Listado general del personal',
-                    '/trabajadores',
-                  ),
-                  _menuButton(
-                    context,
-                    Icons.tune_rounded,
-                    'Filtrar documentos',
-                    'Busqueda por RUT, estado y fechas',
-                    '/filtrar_documentos',
-                  ),
-                  _menuButton(
-                    context,
-                    Icons.history_rounded,
-                    'Historial',
-                    'Seguimiento y cargas recientes',
-                    '/historial',
-                  ),
-                ],
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final crossAxisCount = constraints.maxWidth < 700 ? 1 : 2;
+
+                  return GridView.builder(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: crossAxisCount,
+                      mainAxisSpacing: 18,
+                      crossAxisSpacing: 18,
+                      mainAxisExtent: 190,
+                    ),
+                    itemCount: 4,
+                    itemBuilder: (_, index) {
+                      final items = [
+                        (
+                          icon: Icons.person_add_alt_1_rounded,
+                          label: 'Ingresar trabajador',
+                          subtitle: 'Nuevo ingreso y anexos',
+                          route: '/ingresar_trabajador',
+                        ),
+                        (
+                          icon: Icons.groups_rounded,
+                          label: 'Trabajadores',
+                          subtitle: 'Listado general del personal',
+                          route: '/trabajadores',
+                        ),
+                        (
+                          icon: Icons.tune_rounded,
+                          label: 'Filtrar documentos',
+                          subtitle: 'Busqueda por RUT, estado y fechas',
+                          route: '/filtrar_documentos',
+                        ),
+                        (
+                          icon: Icons.history_rounded,
+                          label: 'Historial',
+                          subtitle: 'Seguimiento y cargas recientes',
+                          route: '/historial',
+                        ),
+                      ];
+
+                      final item = items[index];
+                      return _menuButton(
+                        context,
+                        item.icon,
+                        item.label,
+                        item.subtitle,
+                        item.route,
+                      );
+                    },
+                  );
+                },
               ),
             ),
           ],
@@ -113,7 +130,7 @@ class RRHHMenuPage extends StatelessWidget {
               ),
               child: Icon(icon, size: 28, color: RrhhUi.primaryDark),
             ),
-            const Spacer(),
+            const SizedBox(height: 18),
             Text(
               label,
               style: const TextStyle(
@@ -123,11 +140,13 @@ class RRHHMenuPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            Text(
-              subtitle,
-              style: const TextStyle(
-                color: RrhhUi.textMuted,
-                height: 1.35,
+            Expanded(
+              child: Text(
+                subtitle,
+                style: const TextStyle(
+                  color: RrhhUi.textMuted,
+                  height: 1.35,
+                ),
               ),
             ),
           ],

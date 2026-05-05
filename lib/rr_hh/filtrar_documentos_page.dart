@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/contratos_data.dart';
 import '../data/documentos_trabajador_data.dart';
+import '../data/historial_busquedas_data.dart';
 import '../data/trabajadores_data.dart';
 import 'rrhh_ui.dart';
 
@@ -38,10 +39,79 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
   DateTime? _fechaIngresoHasta;
 
   @override
+  void initState() {
+    super.initState();
+    _busquedaController.addListener(_aplicarFiltros);
+    _rutController.addListener(_aplicarFiltros);
+  }
+
+  @override
   void dispose() {
+    _busquedaController.removeListener(_aplicarFiltros);
+    _rutController.removeListener(_aplicarFiltros);
     _busquedaController.dispose();
     _rutController.dispose();
     super.dispose();
+  }
+
+  void _aplicarFiltros() {
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  void _buscarAhora() {
+    final resultados = _construirResultados();
+    if (_tieneFiltrosActivos()) {
+      HistorialBusquedasData.registrarBusqueda(
+        categoria: _categoriaSeleccionada,
+        resumen: _construirResumenBusqueda(),
+        cantidadResultados: resultados.length,
+        termino: _busquedaController.text,
+        rut: _rutController.text,
+        estado: _estadoSeleccionado == 'Todos' ? null : _estadoSeleccionado,
+        fechaDesde: _fechaIngresoDesde,
+        fechaHasta: _fechaIngresoHasta,
+      );
+    }
+    setState(() {});
+  }
+
+  bool _tieneFiltrosActivos() {
+    return _busquedaController.text.trim().isNotEmpty ||
+        _rutController.text.trim().isNotEmpty ||
+        _estadoSeleccionado != 'Todos' ||
+        _categoriaSeleccionada != 'Trabajador' ||
+        _fechaIngresoDesde != null ||
+        _fechaIngresoHasta != null;
+  }
+
+  String _construirResumenBusqueda() {
+    final partes = <String>[];
+    final termino = _busquedaController.text.trim();
+    final rut = _rutController.text.trim();
+
+    partes.add(_categoriaSeleccionada);
+
+    if (termino.isNotEmpty) {
+      partes.add('texto: $termino');
+    }
+    if (rut.isNotEmpty) {
+      partes.add('RUT: $rut');
+    }
+    if (_estadoSeleccionado != 'Todos') {
+      partes.add('estado: $_estadoSeleccionado');
+    }
+    if (_fechaIngresoDesde != null || _fechaIngresoHasta != null) {
+      final desde = _fechaIngresoDesde == null
+          ? '-'
+          : _formatearFecha(_fechaIngresoDesde);
+      final hasta = _fechaIngresoHasta == null
+          ? '-'
+          : _formatearFecha(_fechaIngresoHasta);
+      partes.add('ingreso: $desde a $hasta');
+    }
+
+    return partes.join(' · ');
   }
 
   List<_ResultadoFiltro> _construirResultados() {
@@ -365,196 +435,289 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
     return Scaffold(
       appBar: RrhhUi.appBar('Filtrar documentos'),
       backgroundColor: RrhhUi.background,
-      body: Padding(
+      body: ListView(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (alertas.isNotEmpty) ...[
-              _panelAlertas(alertas),
-              const SizedBox(height: 16),
-            ],
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: RrhhUi.cardDecoration(),
-              child: Column(
-                children: [
-                  DropdownButtonFormField<String>(
-                    initialValue: _categoriaSeleccionada,
-                    decoration: RrhhUi.inputDecoration(
-                      'Que estas buscando',
-                      icon: Icons.tune_rounded,
+        children: [
+          if (alertas.isNotEmpty) ...[
+            _panelAlertas(alertas),
+            const SizedBox(height: 16),
+          ],
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: RrhhUi.cardDecoration(),
+            child: Column(
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: _categoriaSeleccionada,
+                  decoration: RrhhUi.inputDecoration(
+                    'Que estas buscando',
+                    icon: Icons.tune_rounded,
+                  ),
+                  items: _categorias
+                      .map(
+                        (categoria) => DropdownMenuItem(
+                          value: categoria,
+                          child: Text(categoria),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value == null) return;
+                    setState(() => _categoriaSeleccionada = value);
+                  },
+                ),
+                const SizedBox(height: 10),
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Puedes buscar automaticamente al cambiar los filtros o usar el boton Buscar.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: RrhhUi.textMuted,
+                      height: 1.35,
                     ),
-                    items: _categorias
-                        .map(
-                          (categoria) => DropdownMenuItem(
-                            value: categoria,
-                            child: Text(categoria),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _busquedaController,
+                  decoration: RrhhUi.inputDecoration(
+                    'Nombre, empresa, obra o archivo',
+                    icon: Icons.search_rounded,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _rutController,
+                  decoration: RrhhUi.inputDecoration(
+                    'Filtrar por RUT',
+                    icon: Icons.badge_outlined,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: _estadoSeleccionado,
+                  decoration: RrhhUi.inputDecoration(
+                    'Estado',
+                    icon: Icons.flag_outlined,
+                  ),
+                  items: _estados
+                      .map(
+                        (estado) => DropdownMenuItem(
+                          value: estado,
+                          child: Text(estado),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value == null) return;
+                    setState(() => _estadoSeleccionado = value);
+                  },
+                ),
+                const SizedBox(height: 12),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final compact = constraints.maxWidth < 720;
+                    if (compact) {
+                      return Column(
+                        children: [
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: () => _seleccionarFecha(desde: true),
+                              style: RrhhUi.secondaryButtonStyle,
+                              icon: const Icon(Icons.calendar_today),
+                              label: Text(
+                                _fechaIngresoDesde == null
+                                    ? 'Ingreso desde'
+                                    : _formatearFecha(_fechaIngresoDesde),
+                              ),
+                            ),
                           ),
-                        )
-                        .toList(),
-                    onChanged: (value) {
-                      if (value == null) return;
-                      setState(() => _categoriaSeleccionada = value);
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _busquedaController,
-                    onChanged: (_) => setState(() {}),
-                    decoration: RrhhUi.inputDecoration(
-                      'Nombre, empresa, obra o archivo',
-                      icon: Icons.search_rounded,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _rutController,
-                    onChanged: (_) => setState(() {}),
-                    decoration: RrhhUi.inputDecoration(
-                      'Filtrar por RUT',
-                      icon: Icons.badge_outlined,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    initialValue: _estadoSeleccionado,
-                    decoration: RrhhUi.inputDecoration(
-                      'Estado',
-                      icon: Icons.flag_outlined,
-                    ),
-                    items: _estados
-                        .map(
-                          (estado) => DropdownMenuItem(
-                            value: estado,
-                            child: Text(estado),
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: () => _seleccionarFecha(desde: false),
+                              style: RrhhUi.secondaryButtonStyle,
+                              icon: const Icon(Icons.event),
+                              label: Text(
+                                _fechaIngresoHasta == null
+                                    ? 'Ingreso hasta'
+                                    : _formatearFecha(_fechaIngresoHasta),
+                              ),
+                            ),
                           ),
-                        )
-                        .toList(),
-                    onChanged: (value) {
-                      if (value == null) return;
-                      setState(() => _estadoSeleccionado = value);
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => _seleccionarFecha(desde: true),
-                          style: RrhhUi.secondaryButtonStyle,
-                          icon: const Icon(Icons.calendar_today),
-                          label: Text(
-                            _fechaIngresoDesde == null
-                                ? 'Ingreso desde'
-                                : _formatearFecha(_fechaIngresoDesde),
+                        ],
+                      );
+                    }
+
+                    return Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => _seleccionarFecha(desde: true),
+                            style: RrhhUi.secondaryButtonStyle,
+                            icon: const Icon(Icons.calendar_today),
+                            label: Text(
+                              _fechaIngresoDesde == null
+                                  ? 'Ingreso desde'
+                                  : _formatearFecha(_fechaIngresoDesde),
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => _seleccionarFecha(desde: false),
-                          style: RrhhUi.secondaryButtonStyle,
-                          icon: const Icon(Icons.event),
-                          label: Text(
-                            _fechaIngresoHasta == null
-                                ? 'Ingreso hasta'
-                                : _formatearFecha(_fechaIngresoHasta),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => _seleccionarFecha(desde: false),
+                            style: RrhhUi.secondaryButtonStyle,
+                            icon: const Icon(Icons.event),
+                            label: Text(
+                              _fechaIngresoHasta == null
+                                  ? 'Ingreso hasta'
+                                  : _formatearFecha(_fechaIngresoHasta),
+                            ),
                           ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final compact = constraints.maxWidth < 880;
+                    if (compact) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ElevatedButton.icon(
+                            onPressed: _buscarAhora,
+                            style: RrhhUi.primaryButtonStyle,
+                            icon: const Icon(Icons.search_rounded),
+                            label: const Text('Buscar'),
+                          ),
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton.icon(
+                              onPressed: _limpiarFiltros,
+                              icon: const Icon(Icons.refresh),
+                              label: const Text('Limpiar filtros'),
+                            ),
+                          ),
+                        ],
+                      );
+                    }
+
+                    return Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: _buscarAhora,
+                            style: RrhhUi.primaryButtonStyle,
+                            icon: const Icon(Icons.search_rounded),
+                            label: const Text('Buscar'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        TextButton.icon(
+                          onPressed: _limpiarFiltros,
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Limpiar filtros'),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 4),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    resultados.isEmpty
+                        ? 'Sin coincidencias con los filtros actuales.'
+                        : 'Coincidencias encontradas: ${resultados.length}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: RrhhUi.textMuted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            '${resultados.length} resultado(s)',
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              color: RrhhUi.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (resultados.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 36),
+              child: Center(
+                child: Text(
+                  'No se encontraron coincidencias para el filtro actual.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.grey),
+                ),
+              ),
+            )
+          else
+            ...resultados.map((resultado) {
+              final colorCategoria = _colorCategoria(resultado.categoria);
+              final colorEstado = _colorEstado(resultado.estado);
+
+              return Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                decoration: RrhhUi.cardDecoration(),
+                child: ListTile(
+                  onTap: () {
+                    Navigator.pushNamed(
+                      context,
+                      resultado.ruta,
+                      arguments: resultado.argumentos,
+                    );
+                  },
+                  leading: CircleAvatar(
+                    backgroundColor: colorCategoria.withValues(alpha: 0.12),
+                    child: Icon(
+                      resultado.icono,
+                      color: colorCategoria,
+                    ),
+                  ),
+                  title: Text(resultado.titulo),
+                  subtitle: Text(resultado.subtitulo),
+                  trailing: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        resultado.categoria,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: colorCategoria,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        resultado.estado,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colorEstado,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      onPressed: _limpiarFiltros,
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Limpiar filtros'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              '${resultados.length} resultado(s)',
-              style: const TextStyle(
-                fontWeight: FontWeight.w700,
-                color: RrhhUi.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: resultados.isEmpty
-                  ? const Center(
-                      child: Text(
-                        'No se encontraron coincidencias para el filtro actual.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.grey),
-                      ),
-                    )
-                  : ListView.builder(
-                      itemCount: resultados.length,
-                      itemBuilder: (_, index) {
-                        final resultado = resultados[index];
-                        final colorCategoria =
-                            _colorCategoria(resultado.categoria);
-                        final colorEstado = _colorEstado(resultado.estado);
-
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          decoration: RrhhUi.cardDecoration(),
-                          child: ListTile(
-                            onTap: () {
-                              Navigator.pushNamed(
-                                context,
-                                resultado.ruta,
-                                arguments: resultado.argumentos,
-                              );
-                            },
-                            leading: CircleAvatar(
-                              backgroundColor:
-                                  colorCategoria.withValues(alpha: 0.12),
-                                child: Icon(
-                                  resultado.icono,
-                                  color: colorCategoria,
-                                ),
-                              ),
-                            title: Text(resultado.titulo),
-                            subtitle: Text(resultado.subtitulo),
-                            trailing: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(
-                                  resultado.categoria,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: colorCategoria,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  resultado.estado,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: colorEstado,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-            ),
-          ],
-        ),
+                ),
+              );
+            }),
+        ],
       ),
     );
   }

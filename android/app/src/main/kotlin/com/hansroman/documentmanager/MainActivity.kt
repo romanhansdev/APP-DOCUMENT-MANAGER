@@ -1,4 +1,4 @@
-package com.example.document_manager
+package com.hansroman.documentmanager
 
 import io.flutter.embedding.android.FlutterActivity
 

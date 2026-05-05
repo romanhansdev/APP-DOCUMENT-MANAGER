@@ -5,38 +5,38 @@ class PartidasRepository {
 
   static final PartidasRepository instance = PartidasRepository._internal();
 
-  final List<PartidaCalidadModel> _partidas = const [
-    PartidaCalidadModel(
+  final List<PartidaCalidadModel> _partidas = [
+    const PartidaCalidadModel(
       id: 'yeso',
       codigo: 'YES',
       nombre: 'Yeso',
       descripcion: 'Revisión de yeso base en superficies interiores.',
     ),
-    PartidaCalidadModel(
+    const PartidaCalidadModel(
       id: 'huinchas',
       codigo: 'HUI',
       nombre: 'Huinchas',
       descripcion: 'Control de huinchas, encuentros y uniones.',
     ),
-    PartidaCalidadModel(
+    const PartidaCalidadModel(
       id: 'pasta',
       codigo: 'PAS',
       nombre: 'Pasta',
       descripcion: 'Aplicación y terminación de pasta en muros y cielos.',
     ),
-    PartidaCalidadModel(
+    const PartidaCalidadModel(
       id: 'latex',
       codigo: 'LTX',
       nombre: 'Latex',
       descripcion: 'Control de cobertura y terminación en látex.',
     ),
-    PartidaCalidadModel(
+    const PartidaCalidadModel(
       id: 'esmalte',
       codigo: 'ESM',
       nombre: 'Esmalte',
       descripcion: 'Control de esmalte en superficies interiores.',
     ),
-    PartidaCalidadModel(
+    const PartidaCalidadModel(
       id: 'esmalte-maderas',
       codigo: 'EMD',
       nombre: 'Esmalte Maderas',
@@ -56,5 +56,93 @@ class PartidasRepository {
       }
     }
     return null;
+  }
+
+  PartidaCalidadModel crearPartida({
+    required String nombre,
+    required String descripcion,
+  }) {
+    final nombreLimpio = nombre.trim();
+    final descripcionLimpia = descripcion.trim();
+    final baseId = _slug(nombreLimpio);
+    final id = _generarIdUnico(baseId.isEmpty ? 'partida' : baseId);
+    final partida = PartidaCalidadModel(
+      id: id,
+      codigo: _generarCodigo(nombreLimpio),
+      nombre: nombreLimpio,
+      descripcion: descripcionLimpia,
+    );
+    _partidas.add(partida);
+    return partida;
+  }
+
+  bool actualizarPartida({
+    required String partidaId,
+    required String nombre,
+    required String descripcion,
+  }) {
+    final index = _partidas.indexWhere((partida) => partida.id == partidaId);
+    if (index < 0) {
+      return false;
+    }
+
+    final actual = _partidas[index];
+    _partidas[index] = actual.copyWith(
+      codigo: _generarCodigo(nombre.trim()),
+      nombre: nombre.trim(),
+      descripcion: descripcion.trim(),
+    );
+    return true;
+  }
+
+  bool eliminarPorId(String partidaId) {
+    final index = _partidas.indexWhere((partida) => partida.id == partidaId);
+    if (index < 0) {
+      return false;
+    }
+    _partidas.removeAt(index);
+    return true;
+  }
+
+  String _generarIdUnico(String baseId) {
+    var candidato = baseId;
+    var sufijo = 2;
+    while (_partidas.any((partida) => partida.id == candidato)) {
+      candidato = '$baseId-$sufijo';
+      sufijo++;
+    }
+    return candidato;
+  }
+
+  String _generarCodigo(String nombre) {
+    final letras = nombre
+        .toUpperCase()
+        .replaceAll(RegExp(r'[^A-Z0-9 ]'), '')
+        .split(' ')
+        .where((segmento) => segmento.isNotEmpty)
+        .toList();
+
+    if (letras.isEmpty) {
+      return 'PAR';
+    }
+
+    if (letras.length == 1) {
+      final palabra = letras.first;
+      final limite = palabra.length < 3 ? palabra.length : 3;
+      return palabra.substring(0, limite);
+    }
+
+    final iniciales = letras.map((palabra) => palabra[0]).join();
+    final limite = iniciales.length < 3 ? iniciales.length : 3;
+    return iniciales.substring(0, limite);
+  }
+
+  String _slug(String valor) {
+    final slug = valor
+        .toLowerCase()
+        .trim()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+        .replaceAll(RegExp(r'^-+|-+$'), '');
+    return slug;
   }
 }

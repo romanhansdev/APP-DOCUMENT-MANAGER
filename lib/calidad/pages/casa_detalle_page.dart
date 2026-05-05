@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../models/casa_model.dart';
+import '../models/plan_partida_casa_model.dart';
 import '../models/partida_model.dart';
+import '../repositories/casas_repository.dart';
+import '../repositories/espacios_calidad_repository.dart';
+import '../repositories/observaciones_repository.dart';
+import '../repositories/plan_partidas_casa_repository.dart';
 import '../repositories/partidas_repository.dart';
+import 'partida_plan_detalle_page.dart';
 
 /// =======================================
 /// PANTALLA: DETALLE DE CASA
@@ -12,111 +18,765 @@ import '../repositories/partidas_repository.dart';
 /// y muestra las opciones disponibles dentro de esa casa.
 ///
 /// Flujo:
-/// Calidad → Casas → Casa específica → Plano / Observaciones
+/// Calidad -> Casas -> Casa especifica -> Plano / Observaciones
 ///
-class CasaDetallePage extends StatelessWidget {
+class CasaDetallePage extends StatefulWidget {
   const CasaDetallePage({super.key});
 
   @override
+  State<CasaDetallePage> createState() => _CasaDetallePageState();
+}
+
+class _CasaDetallePageState extends State<CasaDetallePage> {
+  final CasasRepository _casasRepository = CasasRepository.instance;
+  final EspaciosCalidadRepository _espaciosRepository =
+      EspaciosCalidadRepository.instance;
+  final ObservacionesRepository _observacionesRepository =
+      ObservacionesRepository.instance;
+  final PartidasRepository _partidasRepository = PartidasRepository.instance;
+  final PlanPartidasCasaRepository _planRepository =
+      PlanPartidasCasaRepository.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _casasRepository.addListener(_refrescar);
+    _espaciosRepository.addListener(_refrescar);
+    _observacionesRepository.addListener(_refrescar);
+    _planRepository.addListener(_refrescar);
+  }
+
+  @override
+  void dispose() {
+    _casasRepository.removeListener(_refrescar);
+    _espaciosRepository.removeListener(_refrescar);
+    _observacionesRepository.removeListener(_refrescar);
+    _planRepository.removeListener(_refrescar);
+    super.dispose();
+  }
+
+  void _refrescar() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  String _formatearFecha(DateTime? fecha) {
+    if (fecha == null) return 'Sin fecha';
+    final dia = fecha.day.toString().padLeft(2, '0');
+    final mes = fecha.month.toString().padLeft(2, '0');
+    return '$dia/$mes/${fecha.year}';
+  }
+
+  Color _colorEstadoPlan(EstadoPlanPartidaCasa estado) {
+    switch (estado) {
+      case EstadoPlanPartidaCasa.pendiente:
+        return const Color(0xFFE8EEF5);
+      case EstadoPlanPartidaCasa.enProceso:
+        return const Color(0xFFFCE7C9);
+      case EstadoPlanPartidaCasa.observada:
+        return const Color(0xFFF7D7D8);
+      case EstadoPlanPartidaCasa.terminada:
+        return const Color(0xFFDCEEDC);
+    }
+  }
+
+  Color _textoEstadoPlan(EstadoPlanPartidaCasa estado) {
+    switch (estado) {
+      case EstadoPlanPartidaCasa.pendiente:
+        return const Color(0xFF617487);
+      case EstadoPlanPartidaCasa.enProceso:
+        return const Color(0xFFA96A12);
+      case EstadoPlanPartidaCasa.observada:
+        return const Color(0xFFAE3E44);
+      case EstadoPlanPartidaCasa.terminada:
+        return const Color(0xFF2B7A4B);
+    }
+  }
+
+  void _abrirPlanPartida({
+    required CasaModel casa,
+    required PartidaCalidadModel partida,
+  }) {
+    Navigator.pushNamed(
+      context,
+      '/calidad_partida_plan',
+      arguments: PartidaPlanDetalleArgs(
+        casaId: casa.id,
+        partidaId: partida.id,
+      ),
+    );
+  }
+
+  Future<void> _darTerminoPartida({
+    required CasaModel casa,
+    required PartidaCalidadModel partida,
+  }) async {
+    final plan = _planRepository.obtenerOcrearPlan(
+      casaId: casa.id,
+      partidaId: partida.id,
+      ordenPorDefecto: casa.partidaIds.indexOf(partida.id) + 1,
+    );
+
+    if (plan.estado == EstadoPlanPartidaCasa.terminada) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${partida.nombre} ya estaba terminada.'),
+        ),
+      );
+      return;
+    }
+
+    final ahora = DateTime.now();
+    _planRepository.guardarPlan(
+      casaId: casa.id,
+      partidaId: partida.id,
+      orden: plan.orden,
+      estado: EstadoPlanPartidaCasa.terminada,
+      fechaInicio: plan.fechaInicio ?? ahora,
+      fechaTermino: ahora,
+    );
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${partida.nombre} marcada como terminada.'),
+      ),
+    );
+  }
+
+  Future<void> _crearPartida(CasaModel casa) async {
+    final formKey = GlobalKey<FormState>();
+    final nombreController = TextEditingController();
+    final descripcionController = TextEditingController();
+
+    final creada = await showDialog<PartidaCalidadModel>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Crear partida para ${casa.nombre}'),
+        content: Form(
+          key: formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: nombreController,
+                  decoration: const InputDecoration(
+                    labelText: 'Nombre de la partida',
+                    hintText: 'Ej: Ceramica muro bano',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (value) {
+                    final nombre = value?.trim() ?? '';
+                    if (nombre.isEmpty) {
+                      return 'Ingresa un nombre para la partida.';
+                    }
+                    final repetida = casa.partidaIds
+                        .map(_partidasRepository.obtenerPorId)
+                        .whereType<PartidaCalidadModel>()
+                        .any(
+                          (partida) =>
+                              partida.nombre.trim().toLowerCase() ==
+                              nombre.toLowerCase(),
+                        );
+                    if (repetida) {
+                      return 'Esa partida ya existe en esta unidad.';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: descripcionController,
+                  decoration: const InputDecoration(
+                    labelText: 'Descripcion',
+                    hintText: 'Que se revisa en esta partida',
+                    border: OutlineInputBorder(),
+                  ),
+                  minLines: 2,
+                  maxLines: 3,
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (formKey.currentState?.validate() != true) {
+                return;
+              }
+              final partida = _partidasRepository.crearPartida(
+                nombre: nombreController.text,
+                descripcion: descripcionController.text,
+              );
+              _casasRepository.agregarPartidaACasa(
+                casaId: casa.id,
+                partidaId: partida.id,
+              );
+              _planRepository.sincronizarPartidasCasa(
+                casaId: casa.id,
+                partidaIds: [
+                  ...casa.partidaIds,
+                  partida.id,
+                ],
+              );
+              Navigator.pop(context, partida);
+            },
+            child: const Text('Crear partida'),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted || creada == null) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${creada.nombre} agregada a ${casa.nombre}.'),
+      ),
+    );
+  }
+
+  Future<void> _editarPartida({
+    required CasaModel casa,
+    required PartidaCalidadModel partida,
+  }) async {
+    final formKey = GlobalKey<FormState>();
+    final nombreController = TextEditingController(text: partida.nombre);
+    final descripcionController =
+        TextEditingController(text: partida.descripcion);
+    final asignacionesOriginales =
+        _casasRepository.totalAsignacionesPartida(partida.id);
+
+    final guardada = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Editar partida ${partida.nombre}'),
+        content: Form(
+          key: formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: nombreController,
+                  decoration: const InputDecoration(
+                    labelText: 'Nombre de la partida',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (value) {
+                    final nombre = value?.trim() ?? '';
+                    if (nombre.isEmpty) {
+                      return 'Ingresa un nombre para la partida.';
+                    }
+                    final repetida = casa.partidaIds
+                        .where((partidaId) => partidaId != partida.id)
+                        .map(_partidasRepository.obtenerPorId)
+                        .whereType<PartidaCalidadModel>()
+                        .any(
+                          (existente) =>
+                              existente.nombre.trim().toLowerCase() ==
+                              nombre.toLowerCase(),
+                        );
+                    if (repetida) {
+                      return 'Ya existe otra partida con ese nombre.';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: descripcionController,
+                  decoration: const InputDecoration(
+                    labelText: 'Descripcion',
+                    border: OutlineInputBorder(),
+                  ),
+                  minLines: 2,
+                  maxLines: 3,
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (formKey.currentState?.validate() != true) {
+                return;
+              }
+
+              final nombre = nombreController.text.trim();
+              final descripcion = descripcionController.text.trim();
+
+              if (asignacionesOriginales > 1) {
+                final nuevaPartida = _partidasRepository.crearPartida(
+                  nombre: nombre,
+                  descripcion: descripcion,
+                );
+                _casasRepository.reemplazarPartidaEnCasa(
+                  casaId: casa.id,
+                  partidaIdAnterior: partida.id,
+                  partidaIdNueva: nuevaPartida.id,
+                );
+                _planRepository.duplicarPlanParaPartida(
+                  casaId: casa.id,
+                  partidaIdOrigen: partida.id,
+                  partidaIdNuevo: nuevaPartida.id,
+                );
+                final casaActualizada = _casasRepository.obtenerPorId(casa.id);
+                if (casaActualizada != null) {
+                  _planRepository.sincronizarPartidasCasa(
+                    casaId: casa.id,
+                    partidaIds: casaActualizada.partidaIds,
+                  );
+                }
+              } else {
+                _partidasRepository.actualizarPartida(
+                  partidaId: partida.id,
+                  nombre: nombre,
+                  descripcion: descripcion,
+                );
+              }
+
+              Navigator.pop(context, true);
+            },
+            child: const Text('Guardar cambios'),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted || guardada != true) return;
+
+    setState(() {});
+    final mensaje = asignacionesOriginales > 1
+        ? 'Se creo una version editable de la partida solo para ${casa.nombre}.'
+        : 'Partida actualizada correctamente.';
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(mensaje)),
+    );
+  }
+
+  Future<void> _eliminarPartida({
+    required CasaModel casa,
+    required PartidaCalidadModel partida,
+  }) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Eliminar partida'),
+        content: Text('Se quitara ${partida.nombre} de ${casa.nombre}.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFAE3E44),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmar != true) return;
+
+    final eliminada = _casasRepository.quitarPartidaDeCasa(
+      casaId: casa.id,
+      partidaId: partida.id,
+    );
+    if (!eliminada || !mounted) return;
+
+    final casaActualizada = _casasRepository.obtenerPorId(casa.id);
+    if (casaActualizada != null) {
+      _planRepository.sincronizarPartidasCasa(
+        casaId: casa.id,
+        partidaIds: casaActualizada.partidaIds,
+      );
+    }
+
+    if (!_casasRepository.partidaEstaAsignada(partida.id)) {
+      _partidasRepository.eliminarPorId(partida.id);
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${partida.nombre} eliminada de ${casa.nombre}.'),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final casa = ModalRoute.of(context)!.settings.arguments as CasaModel;
+    final casaArgumento =
+        ModalRoute.of(context)!.settings.arguments as CasaModel;
+    final casa =
+        _casasRepository.obtenerPorId(casaArgumento.id) ?? casaArgumento;
     final partidas = casa.partidaIds
-        .map(PartidasRepository.instance.obtenerPorId)
+        .map(_partidasRepository.obtenerPorId)
         .whereType<PartidaCalidadModel>()
         .toList();
+    final totalEspacios = _espaciosRepository.totalEspaciosPorCasa(casa.id);
+    final totalObservaciones =
+        _observacionesRepository.obtenerPorCasa(casa.id).length;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F2F7),
+      backgroundColor: const Color(0xFFF4F7FB),
       appBar: AppBar(
         title: Text(casa.nombre),
         backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
+        foregroundColor: const Color(0xFF274055),
         elevation: 0,
       ),
-      body: Padding(
+      body: ListView(
         padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(28),
+              gradient: const LinearGradient(
+                colors: [
+                  Color(0xFFEEF5FB),
+                  Color(0xFFD9E9F6),
                 ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${casa.tipo} · ${casa.estadoGeneral.etiqueta}',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: Colors.black54,
-                    ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF274055).withValues(alpha: 0.08),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  casa.nombre,
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF22313F),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${partidas.length} partidas disponibles',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '${casa.tipo} · ${casa.estadoGeneral.etiqueta}',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFF66788A),
                   ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: partidas
-                        .map(
-                          (partida) => Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 7,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF2F2F7),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              partida.nombre,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'La unidad puede revisarse por nivel, espacio y partida, con observaciones fotograficas y cierre documental.',
+                  style: TextStyle(
+                    fontSize: 14,
+                    height: 1.45,
+                    color: Color(0xFF22313F),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    _buildMetricPill('${partidas.length} partidas'),
+                    _buildMetricPill('$totalEspacios espacios'),
+                    _buildMetricPill('$totalObservaciones observaciones'),
+                    _buildMetricPill(
+                      'Entrega ${_formatearFecha(casa.fechaEntrega)}',
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 15),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: const Color(0xFFE1EAF2)),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF274055).withValues(alpha: 0.04),
+                  blurRadius: 12,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Partidas de calidad',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF22313F),
+                        ),
+                      ),
+                    ),
+                    ElevatedButton.icon(
+                      onPressed: () => _crearPartida(casa),
+                      icon: const Icon(Icons.add_task_outlined),
+                      label: const Text('Crear partida'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF2B5876),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Agrega nuevas partidas para esta unidad y elimina las que ya no correspondan.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.4,
+                    color: Color(0xFF66788A),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (partidas.isEmpty)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF6F9FC),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: const Text(
+                      'Todavia no hay partidas creadas para esta unidad.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF66788A),
+                      ),
+                    ),
+                  )
+                else
+                  ...partidas.map(
+                    (partida) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF9FBFD),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: const Color(0xFFE1EAF2)),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFEAF3FA),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Text(
+                                partida.codigo,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF2B5876),
+                                ),
                               ),
                             ),
-                          ),
-                        )
-                        .toList(),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    partida.nombre,
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF22313F),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    partida.descripcion.isEmpty
+                                        ? 'Sin descripcion adicional.'
+                                        : partida.descripcion,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: Color(0xFF66788A),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Builder(
+                                    builder: (context) {
+                                      final plan =
+                                          _planRepository.obtenerOcrearPlan(
+                                        casaId: casa.id,
+                                        partidaId: partida.id,
+                                        ordenPorDefecto: casa.partidaIds
+                                                .indexOf(partida.id) +
+                                            1,
+                                      );
+                                      return Wrap(
+                                        spacing: 8,
+                                        runSpacing: 8,
+                                        children: [
+                                          _buildInlinePill(
+                                            'Orden ${plan.orden}',
+                                          ),
+                                          _buildInlinePill(
+                                            'Inicio ${_formatearFecha(plan.fechaInicio)}',
+                                          ),
+                                          _buildInlinePill(
+                                            'Fin ${_formatearFecha(plan.fechaTermino)}',
+                                          ),
+                                        ],
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Builder(
+                              builder: (context) {
+                                final plan = _planRepository.obtenerOcrearPlan(
+                                  casaId: casa.id,
+                                  partidaId: partida.id,
+                                  ordenPorDefecto:
+                                      casa.partidaIds.indexOf(partida.id) + 1,
+                                );
+                                return Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (plan.estado !=
+                                        EstadoPlanPartidaCasa.terminada)
+                                      IconButton(
+                                        tooltip: 'Dar termino',
+                                        onPressed: () => _darTerminoPartida(
+                                          casa: casa,
+                                          partida: partida,
+                                        ),
+                                        icon: const Icon(
+                                          Icons.check_circle_outline,
+                                          color: Color(0xFF2B7A4B),
+                                        ),
+                                      ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 6,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: _colorEstadoPlan(plan.estado),
+                                        borderRadius:
+                                            BorderRadius.circular(999),
+                                      ),
+                                      child: Text(
+                                        plan.estado.etiqueta,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: _textoEstadoPlan(plan.estado),
+                                        ),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Abrir plan',
+                                      onPressed: () => _abrirPlanPartida(
+                                        casa: casa,
+                                        partida: partida,
+                                      ),
+                                      icon: const Icon(
+                                        Icons.timeline_outlined,
+                                        color: Color(0xFF2B5876),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Editar partida',
+                                      onPressed: () => _editarPartida(
+                                        casa: casa,
+                                        partida: partida,
+                                      ),
+                                      icon: const Icon(
+                                        Icons.edit_outlined,
+                                        color: Color(0xFF2B5876),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Eliminar partida',
+                                      onPressed: () => _eliminarPartida(
+                                        casa: casa,
+                                        partida: partida,
+                                      ),
+                                      icon: const Icon(
+                                        Icons.delete_outline,
+                                        color: Color(0xFFAE3E44),
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
-                ],
-              ),
+              ],
             ),
-            const SizedBox(height: 15),
-            _buildOptionCard(
-              context: context,
-              titulo: 'Plano',
-              icono: Icons.map_outlined,
-              ruta: '/calidad_plano',
-              casa: casa,
-            ),
-            const SizedBox(height: 15),
-            _buildOptionCard(
-              context: context,
-              titulo: 'Observaciones',
-              icono: Icons.camera_alt_outlined,
-              ruta: '/calidad_observaciones',
-              casa: casa,
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 15),
+          _buildOptionCard(
+            context: context,
+            titulo: 'Niveles y espacios',
+            subtitulo:
+                'Crea primer nivel, segundo nivel y revisa cada recinto por partida.',
+            icono: Icons.layers_outlined,
+            ruta: '/calidad_espacios',
+            casa: casa,
+          ),
+          const SizedBox(height: 15),
+          _buildOptionCard(
+            context: context,
+            titulo: 'Observaciones',
+            subtitulo:
+                'Consulta todas las observaciones registradas de la vivienda.',
+            icono: Icons.camera_alt_outlined,
+            ruta: '/calidad_observaciones',
+            casa: casa,
+          ),
+        ],
       ),
     );
   }
@@ -124,11 +784,13 @@ class CasaDetallePage extends StatelessWidget {
   Widget _buildOptionCard({
     required BuildContext context,
     required String titulo,
+    required String subtitulo,
     required IconData icono,
     required String ruta,
     required CasaModel casa,
   }) {
-    return GestureDetector(
+    return InkWell(
+      borderRadius: BorderRadius.circular(22),
       onTap: () {
         Navigator.pushNamed(
           context,
@@ -137,15 +799,16 @@ class CasaDetallePage extends StatelessWidget {
         );
       },
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: const Color(0xFFE1EAF2)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
+              color: const Color(0xFF274055).withValues(alpha: 0.04),
+              blurRadius: 12,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
@@ -154,31 +817,83 @@ class CasaDetallePage extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFFE5E5EA),
-                borderRadius: BorderRadius.circular(12),
+                color: const Color(0xFFEAF3FA),
+                borderRadius: BorderRadius.circular(14),
               ),
               child: Icon(
                 icono,
-                color: Colors.black87,
+                color: const Color(0xFF2B5876),
                 size: 24,
               ),
             ),
             const SizedBox(width: 15),
             Expanded(
-              child: Text(
-                titulo,
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w500,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    titulo,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF22313F),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitulo,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      height: 1.35,
+                      color: Color(0xFF66788A),
+                    ),
+                  ),
+                ],
               ),
             ),
+            const SizedBox(width: 10),
             const Icon(
               Icons.arrow_forward_ios,
               size: 16,
-              color: Colors.grey,
+              color: Color(0xFF90A5B7),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  static Widget _buildMetricPill(String texto) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.64),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        texto,
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFF2B5876),
+        ),
+      ),
+    );
+  }
+
+  static Widget _buildInlinePill(String texto) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAF3FA),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        texto,
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFF2B5876),
         ),
       ),
     );

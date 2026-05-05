@@ -23,13 +23,13 @@ dependencies:
   signature: ^5.2.1
 
   # Permisos (importante para cámara y galería)
-  permission_handler: ^10.4.5
+  permission_handler: ^11.3.1
 
   # Cámara / galería (observaciones con foto)
   image_picker: ^1.1.2
 
   # OCR
-  google_mlkit_text_recognition: ^0.10.0
+  google_mlkit_text_recognition: ^0.15.1
 
   # PDF
   pdf: ^3.10.8
