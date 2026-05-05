@@ -32,7 +32,7 @@ extension EstadoRiesgoX on EstadoRiesgo {
       case EstadoRiesgo.pendiente:
         return 'Pendiente';
       case EstadoRiesgo.enRevision:
-        return 'En revisión';
+        return 'No levantado';
       case EstadoRiesgo.controlado:
         return 'Levantado';
     }

@@ -333,7 +333,7 @@ class _RiesgoDetallePageState extends State<RiesgoDetallePage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Gestión de acción',
+                      'Gestión del levantamiento',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -343,7 +343,7 @@ class _RiesgoDetallePageState extends State<RiesgoDetallePage> {
                     if (riesgo.fechaAccionTomada != null) ...[
                       const SizedBox(height: 8),
                       Text(
-                        'Fecha de acción: ${_formatFecha(riesgo.fechaAccionTomada!)}',
+                        'Fecha de gestión: ${_formatFecha(riesgo.fechaAccionTomada!)}',
                         style: const TextStyle(
                           fontSize: 13,
                           color: Color(0xFF334155),

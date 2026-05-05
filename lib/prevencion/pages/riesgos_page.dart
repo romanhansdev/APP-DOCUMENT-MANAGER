@@ -553,7 +553,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Tomar acción sobre el riesgo',
+                      'Gestionar levantamiento del riesgo',
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
@@ -789,7 +789,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
                             ),
                             icon:
                                 const Icon(Icons.notifications_active_outlined),
-                            label: const Text('Guardar y enviar a revisión'),
+                            label: const Text('Guardar riesgo no levantado'),
                           ),
                         ),
                       ],
@@ -838,15 +838,15 @@ class _RiesgosPageState extends State<RiesgosPage> {
 
       final mensaje = switch (usuario.rol) {
         RolPrevencion.jefePrevencion => responsable == null
-            ? 'El riesgo pasó a revisión con pasos definidos.'
+            ? 'El riesgo quedó como no levantado con pasos definidos.'
             : 'Se asignó a ${responsable.nombre} el levantamiento del riesgo.',
         RolPrevencion.prevencionista => responsable == null
-            ? 'El riesgo quedó en revisión con medidas definidas.'
+            ? 'El riesgo quedó como no levantado con medidas definidas.'
             : responsable.id == usuario.id
-                ? 'Te adjudicaste el levantamiento y el riesgo quedó en revisión.'
+                ? 'Te adjudicaste el levantamiento y el riesgo quedó como no levantado.'
                 : 'Se asignó a ${responsable.nombre} el levantamiento del riesgo.',
         RolPrevencion.supervisor =>
-          'El riesgo quedó en revisión con los pasos definidos.',
+          'El riesgo quedó como no levantado con los pasos definidos.',
       };
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -898,9 +898,9 @@ class _RiesgosPageState extends State<RiesgosPage> {
   String _textoBotonEstado(EstadoRiesgo estado) {
     switch (estado) {
       case EstadoRiesgo.pendiente:
-        return 'Tomar acción';
-      case EstadoRiesgo.enRevision:
         return 'Levantar riesgo';
+      case EstadoRiesgo.enRevision:
+        return 'Riesgo levantado';
       case EstadoRiesgo.controlado:
         return 'Levantado';
     }
@@ -1340,7 +1340,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Gestión de acción',
+                    'Gestión del levantamiento',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
@@ -1905,7 +1905,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
                     SizedBox(
                       width: cardWidth,
                       child: _buildResumenCard(
-                        titulo: 'Pendientes o en revisión',
+                        titulo: 'Pendientes o no levantados',
                         valor: pendientes.toString(),
                         color: const Color(0xFFD94B4B),
                         icono: Icons.pending_actions_outlined,
@@ -1987,7 +1987,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
                   ),
                   _buildFiltroChip(
                     filtro: FiltroRiesgo.enRevision,
-                    label: 'En revisión',
+                    label: 'No levantados',
                   ),
                   _buildFiltroChip(
                     filtro: FiltroRiesgo.controlados,
