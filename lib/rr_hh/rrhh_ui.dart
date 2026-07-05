@@ -93,6 +93,7 @@ class RrhhUi {
     switch (status) {
       case 'Vigente':
         return const Color(0xFF2E8B57);
+      case 'Finiquito en proceso':
       case 'Por finiquitar':
         return const Color(0xFFE59B2F);
       case 'Finiquitado':
@@ -108,6 +109,7 @@ class RrhhUi {
     switch (status) {
       case 'Vigente':
         return const Color(0xFFE5F4EC);
+      case 'Finiquito en proceso':
       case 'Por finiquitar':
         return const Color(0xFFFFF1D9);
       case 'Finiquitado':

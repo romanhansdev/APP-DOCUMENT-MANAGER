@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../data/contratos_data.dart';
+import '../data/rrhh_fecha_ingreso_helper.dart';
 import '../data/trabajadores_data.dart';
 import 'rrhh_ui.dart';
 
@@ -61,14 +63,13 @@ class _EditarTrabajadorPageState extends State<EditarTrabajadorPage> {
 
     final contrato = trabajador!['contrato'] as Map<String, dynamic>?;
 
-    tipoContrato =
-        trabajador!['tipo_contrato'] ?? contrato?['tipo'] ?? '';
+    tipoContrato = trabajador!['tipo_contrato'] ?? contrato?['tipo'] ?? '';
 
     final fi = trabajador!['fecha_inicio'] ?? contrato?['fechaInicio'];
     final ft = trabajador!['fecha_termino'] ?? contrato?['fechaTermino'];
 
-    fechaInicio = fi != null ? DateTime.tryParse(fi) : null;
-    fechaTermino = ft != null ? DateTime.tryParse(ft) : null;
+    fechaInicio = parseFechaFlexible(fi);
+    fechaTermino = parseFechaFlexible(ft);
 
     setState(() {});
   }
@@ -104,6 +105,15 @@ class _EditarTrabajadorPageState extends State<EditarTrabajadorPage> {
           'fechaTermino': fechaTermino?.toIso8601String(),
         },
       },
+    );
+
+    ContratosData.sincronizarContratoBaseTrabajador(
+      rut: widget.rut,
+      empresa: empresaController.text.trim(),
+      tipo: tipoContrato,
+      fechaInicio: fechaInicio,
+      fechaTermino: fechaTermino,
+      hito: trabajador!['hito']?.toString(),
     );
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -208,7 +218,6 @@ class _EditarTrabajadorPageState extends State<EditarTrabajadorPage> {
                 ],
               ),
             ),
-
             const SizedBox(height: 20),
             const Text(
               'Fechas del vinculo',
@@ -232,7 +241,8 @@ class _EditarTrabajadorPageState extends State<EditarTrabajadorPage> {
                           ? 'Fecha inicio'
                           : 'Inicio: ${fechaInicio!.toIso8601String().substring(0, 10)}',
                     ),
-                    trailing: const Icon(Icons.calendar_today, color: RrhhUi.primary),
+                    trailing:
+                        const Icon(Icons.calendar_today, color: RrhhUi.primary),
                     onTap: () async {
                       final d = await showDatePicker(
                         context: context,
@@ -250,7 +260,8 @@ class _EditarTrabajadorPageState extends State<EditarTrabajadorPage> {
                           ? 'Fecha término'
                           : 'Término: ${fechaTermino!.toIso8601String().substring(0, 10)}',
                     ),
-                    trailing: const Icon(Icons.calendar_today, color: RrhhUi.primary),
+                    trailing:
+                        const Icon(Icons.calendar_today, color: RrhhUi.primary),
                     onTap: () async {
                       final d = await showDatePicker(
                         context: context,
@@ -264,7 +275,6 @@ class _EditarTrabajadorPageState extends State<EditarTrabajadorPage> {
                 ],
               ),
             ),
-
             const SizedBox(height: 24),
             Row(
               children: [
@@ -299,9 +309,7 @@ class _EditarTrabajadorPageState extends State<EditarTrabajadorPage> {
                 ),
               ],
             ),
-
             const SizedBox(height: 30),
-
             ElevatedButton(
               onPressed: _guardarCambios,
               style: RrhhUi.primaryButtonStyle,

@@ -29,6 +29,7 @@ class CasaModel {
     required this.planoId,
     required this.partidaIds,
     this.proyectoId = 'proyecto-general',
+    this.etapaId,
     this.etiquetaUnidad = 'Casa',
     this.fechaEntrega,
   });
@@ -40,6 +41,7 @@ class CasaModel {
   final String planoId;
   final List<String> partidaIds;
   final String proyectoId;
+  final String? etapaId;
   final String etiquetaUnidad;
   final DateTime? fechaEntrega;
 
@@ -53,6 +55,7 @@ class CasaModel {
     String? planoId,
     List<String>? partidaIds,
     String? proyectoId,
+    Object? etapaId = _valorNoDefinidoCasa,
     String? etiquetaUnidad,
     DateTime? fechaEntrega,
   }) {
@@ -64,8 +67,12 @@ class CasaModel {
       planoId: planoId ?? this.planoId,
       partidaIds: partidaIds ?? this.partidaIds,
       proyectoId: proyectoId ?? this.proyectoId,
+      etapaId:
+          etapaId == _valorNoDefinidoCasa ? this.etapaId : etapaId as String?,
       etiquetaUnidad: etiquetaUnidad ?? this.etiquetaUnidad,
       fechaEntrega: fechaEntrega ?? this.fechaEntrega,
     );
   }
 }
+
+const Object _valorNoDefinidoCasa = Object();

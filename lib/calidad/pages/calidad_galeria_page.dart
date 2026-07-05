@@ -4,6 +4,7 @@ import '../services/calidad_avance_service.dart';
 
 enum TipoVistaAvanceCalidad {
   general,
+  porProyecto,
   porCasa,
   porPartida,
 }
@@ -13,6 +14,8 @@ extension TipoVistaAvanceCalidadX on TipoVistaAvanceCalidad {
     switch (this) {
       case TipoVistaAvanceCalidad.general:
         return 'Avance general';
+      case TipoVistaAvanceCalidad.porProyecto:
+        return 'Avance por proyecto';
       case TipoVistaAvanceCalidad.porCasa:
         return 'Avance por casa';
       case TipoVistaAvanceCalidad.porPartida:
@@ -24,6 +27,8 @@ extension TipoVistaAvanceCalidadX on TipoVistaAvanceCalidad {
     switch (this) {
       case TipoVistaAvanceCalidad.general:
         return 'Resumen ejecutivo del estado total del proyecto.';
+      case TipoVistaAvanceCalidad.porProyecto:
+        return 'Compara el avance de cada proyecto con sus unidades asociadas.';
       case TipoVistaAvanceCalidad.porCasa:
         return 'Elige una vivienda y revisa sus partidas y porcentajes.';
       case TipoVistaAvanceCalidad.porPartida:

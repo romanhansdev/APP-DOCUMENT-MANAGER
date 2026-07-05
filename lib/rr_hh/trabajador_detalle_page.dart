@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../data/trabajadores_data.dart';
 import '../data/contratos_data.dart';
+import '../data/rrhh_fecha_ingreso_helper.dart';
 import 'rrhh_ui.dart';
 
 class TrabajadorDetallePage extends StatelessWidget {
@@ -12,16 +14,183 @@ class TrabajadorDetallePage extends StatelessWidget {
     required this.rutTrabajador,
   });
 
+  Future<void> _solicitarFiniquito(
+    BuildContext context, {
+    required String rut,
+    required String nombreCompleto,
+    required String estadoActual,
+  }) async {
+    if (estadoActual == 'Finiquito en proceso' ||
+        estadoActual == 'Por finiquitar' ||
+        estadoActual == 'Finiquitado') {
+      final fechaProgramada = ContratosData.obtenerFechaFiniquitoProgramada(rut);
+      final fechaTexto = fechaProgramada == null
+          ? ''
+          : ' para ${_formatearFecha(fechaProgramada)}';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            estadoActual == 'Finiquitado'
+                ? '$nombreCompleto ya figura como finiquitado.'
+                : '$nombreCompleto ya tiene un finiquito solicitado$fechaTexto.',
+          ),
+          backgroundColor: const Color(0xFFC8862F),
+        ),
+      );
+      return;
+    }
+
+    final formKey = GlobalKey<FormState>();
+    final motivoController = TextEditingController();
+    final fechaController = TextEditingController();
+    DateTime? fechaFiniquito;
+
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Solicitar finiquito'),
+          content: Form(
+            key: formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Indica el motivo y la fecha en que debe ejecutarse el finiquito de $nombreCompleto.',
+                    style: const TextStyle(
+                      color: RrhhUi.textMuted,
+                      height: 1.35,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: motivoController,
+                    maxLines: 4,
+                    decoration: RrhhUi.inputDecoration(
+                      'Motivo del finiquito',
+                    ),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Escribe el motivo del finiquito.';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: fechaController,
+                    readOnly: true,
+                    decoration: RrhhUi.inputDecoration(
+                      'Fecha programada del finiquito',
+                      icon: Icons.event_outlined,
+                    ),
+                    onTap: () async {
+                      final seleccion = await showDatePicker(
+                        context: dialogContext,
+                        initialDate: DateTime.now().add(const Duration(days: 1)),
+                        firstDate: DateTime.now(),
+                        lastDate: DateTime.now().add(const Duration(days: 365)),
+                      );
+                      if (seleccion == null) {
+                        return;
+                      }
+                      fechaFiniquito = seleccion;
+                      setDialogState(() {
+                        fechaController.text = _formatearFecha(seleccion);
+                      });
+                    },
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Selecciona la fecha del finiquito.';
+                      }
+                      return null;
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (formKey.currentState?.validate() != true ||
+                    fechaFiniquito == null) {
+                  return;
+                }
+                Navigator.pop(dialogContext, true);
+              },
+              child: const Text('Pedir finiquito'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (confirmar != true) {
+      return;
+    }
+    if (!context.mounted) {
+      return;
+    }
+
+    final actualizado = ContratosData.solicitarFiniquito(
+      rut: rut,
+      motivo: motivoController.text,
+      fechaFiniquito: fechaFiniquito!,
+    );
+    if (!actualizado) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content:
+              Text('No se encontro un contrato base para este trabajador.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    TrabajadoresData.actualizarEstadoTrabajador(
+      rut,
+      ContratosData.obtenerEstadoLaboral(rut),
+      motivoFiniquito: motivoController.text.trim(),
+      fechaFiniquitoProgramada: fechaFiniquito,
+      fechaSolicitudFiniquito: DateTime.now(),
+    );
+    if (!context.mounted) {
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '$nombreCompleto quedo con finiquito programado para ${_formatearFecha(fechaFiniquito!)}.',
+        ),
+        backgroundColor: Colors.green,
+      ),
+    );
+
+    Navigator.pushReplacementNamed(
+      context,
+      '/trabajador_detalle',
+      arguments: rut,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // ============================
     // OBTENER TRABAJADOR DESDE DATA
     // ============================
-    final trabajador = TrabajadoresData.obtenerTrabajadores()
-        .firstWhere(
-          (t) => t['rut'] == rutTrabajador,
-          orElse: () => {},
-        );
+    final trabajador = TrabajadoresData.obtenerTrabajadores().firstWhere(
+      (t) => t['rut'] == rutTrabajador,
+      orElse: () => {},
+    );
 
     // ============================
     // VALIDACIÓN
@@ -53,11 +222,21 @@ class TrabajadorDetallePage extends StatelessWidget {
     final contratoBase =
         ContratosData.obtenerContratoBasePreferido(rutTrabajador);
 
-    final String tipoContrato =
-        contratoBase?['tipo'] ?? 'Sin contrato';
-    final String estadoContrato =
-        (trabajador['estado'] ?? contratoBase?['estado'] ?? 'Sin contrato')
-            .toString();
+    final String tipoContrato = contratoBase?['tipo'] ?? 'Sin contrato';
+    final String estadoContrato = ContratosData.obtenerEstadoLaboral(
+      rutTrabajador,
+      trabajador: trabajador,
+    );
+    final String fechaIngreso = formatearFechaIngresoTrabajador(
+      trabajador,
+      contratoBase: contratoBase,
+    );
+    final String motivoFiniquito =
+        ContratosData.obtenerMotivoFiniquito(rutTrabajador);
+    final DateTime? fechaFiniquito =
+        ContratosData.obtenerFechaFiniquitoProgramada(rutTrabajador);
+    final DateTime? fechaSolicitudFiniquito =
+        ContratosData.obtenerFechaSolicitudFiniquito(rutTrabajador);
 
     return Scaffold(
       appBar: RrhhUi.appBar('Detalle del trabajador'),
@@ -134,11 +313,46 @@ class TrabajadorDetallePage extends StatelessWidget {
                   if (email.isNotEmpty) _infoRow('Correo', email),
                   if (direccion.isNotEmpty) _infoRow('Direccion', direccion),
                   if (cargo.isNotEmpty) _infoRow('Cargo', cargo),
+                  _infoRow('Fecha ingreso', fechaIngreso),
                   if (obra.isNotEmpty) _infoRow('Obra / hito', obra),
                   _infoRow('Contrato', tipoContrato),
                 ],
               ),
             ),
+            if (fechaFiniquito != null || motivoFiniquito.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(18),
+                decoration: RrhhUi.cardDecoration(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Seguimiento de finiquito',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                        color: RrhhUi.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    if (fechaSolicitudFiniquito != null)
+                      _infoRow(
+                        'Solicitado',
+                        _formatearFecha(fechaSolicitudFiniquito),
+                      ),
+                    if (fechaFiniquito != null)
+                      _infoRow(
+                        'Fecha finiquito',
+                        _formatearFecha(fechaFiniquito),
+                      ),
+                    if (motivoFiniquito.isNotEmpty)
+                      _infoRow('Motivo', motivoFiniquito),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 18),
             const Text(
               'Acciones',
@@ -187,6 +401,19 @@ class TrabajadorDetallePage extends StatelessWidget {
                 );
               },
             ),
+            const SizedBox(height: 10),
+            _actionCard(
+              icon: Icons.assignment_return_outlined,
+              title: 'Pedir finiquito',
+              subtitle:
+                  'Solicita motivo y fecha programada para cerrar el vinculo.',
+              onTap: () => _solicitarFiniquito(
+                context,
+                rut: rutTrabajador,
+                nombreCompleto: '$nombres $apellidos',
+                estadoActual: estadoContrato,
+              ),
+            ),
           ],
         ),
       ),
@@ -218,6 +445,10 @@ class TrabajadorDetallePage extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static String _formatearFecha(DateTime fecha) {
+    return DateFormat('dd/MM/yyyy', 'es_CL').format(fecha);
   }
 
   Widget _actionCard({

@@ -47,9 +47,13 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>La app necesita acceso a la camara para registrar evidencia fotografica de trabajadores, observaciones, riesgos y avances en terreno.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>La app necesita acceso al microfono para dictar observaciones por voz en terreno.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>La app necesita acceso a la galeria para adjuntar imagenes y evidencia documental en RR.HH, Calidad y Prevencion.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>La app puede guardar evidencia visual y documentos exportados para compartirlos o revisarlos mas tarde.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>La app usa reconocimiento de voz para convertir observaciones habladas en texto dentro del modulo de calidad.</string>
 </dict>
 </plist>

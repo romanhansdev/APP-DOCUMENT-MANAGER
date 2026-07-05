@@ -5,6 +5,7 @@ import '../models/plan_partida_casa_model.dart';
 import '../repositories/casas_repository.dart';
 import '../repositories/partidas_repository.dart';
 import '../repositories/plan_partidas_casa_repository.dart';
+import 'calidad_planilla_programacion_page.dart';
 import 'partida_plan_detalle_page.dart';
 
 enum VistaProgramacionCalidad {
@@ -196,6 +197,31 @@ class _CalidadProgramacionPageState extends State<CalidadProgramacionPage> {
                         ),
                       )
                       .toList(),
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.pushNamed(
+                      context,
+                      '/calidad_planilla_programacion',
+                      arguments: PlanillaProgramacionArgs(
+                        casaId: casaActiva?.id,
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.playlist_add_outlined),
+                  label: const Text('Agregar programación'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF2B5876),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                  ),
                 ),
               ],
             ),

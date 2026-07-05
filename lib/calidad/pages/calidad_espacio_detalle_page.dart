@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 
 import '../models/casa_model.dart';
 import '../models/espacios_calidad_model.dart';
@@ -108,12 +109,99 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
     String? fotoPath;
     String? fotoBase64;
     Uint8List? fotoBytes;
+    final speech = SpeechToText();
+    var dictando = false;
+    var dictadoDisponible = true;
+    String? errorDictado;
+    var textoBaseDictado = '';
+
+    void actualizarDescripcion(String texto) {
+      descripcionController.value = TextEditingValue(
+        text: texto,
+        selection: TextSelection.collapsed(offset: texto.length),
+      );
+    }
 
     final creada = await showDialog<bool>(
       context: context,
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
+            Future<void> detenerDictado() async {
+              if (!dictando) return;
+              await speech.stop();
+              setDialogState(() {
+                dictando = false;
+              });
+            }
+
+            Future<void> alternarDictado() async {
+              if (dictando) {
+                await detenerDictado();
+                return;
+              }
+
+              final disponible = await speech.initialize(
+                onStatus: (status) {
+                  if (!mounted) return;
+                  if (status == 'done' || status == 'notListening') {
+                    setDialogState(() {
+                      dictando = false;
+                    });
+                  }
+                },
+                onError: (error) {
+                  if (!mounted) return;
+                  setDialogState(() {
+                    dictando = false;
+                    errorDictado = 'No se pudo usar el dictado de voz.';
+                  });
+                },
+              );
+
+              if (!disponible) {
+                setDialogState(() {
+                  dictadoDisponible = false;
+                  dictando = false;
+                  errorDictado =
+                      'El dictado no está disponible en este dispositivo o navegador.';
+                });
+                return;
+              }
+
+              textoBaseDictado = descripcionController.text.trim();
+              final prefijo =
+                  textoBaseDictado.isEmpty ? '' : '$textoBaseDictado ';
+
+              setDialogState(() {
+                dictadoDisponible = true;
+                dictando = true;
+                errorDictado = null;
+              });
+
+              await speech.listen(
+                localeId: 'es_CL',
+                listenFor: const Duration(minutes: 2),
+                pauseFor: const Duration(seconds: 4),
+                listenOptions: SpeechListenOptions(
+                  partialResults: true,
+                  cancelOnError: true,
+                ),
+                onResult: (result) {
+                  final textoReconocido = result.recognizedWords.trim();
+                  final nuevoTexto = textoReconocido.isEmpty
+                      ? textoBaseDictado
+                      : '$prefijo$textoReconocido'.trim();
+                  actualizarDescripcion(nuevoTexto);
+                  if (result.finalResult) {
+                    setDialogState(() {
+                      dictando = false;
+                    });
+                  }
+                },
+              );
+            }
+
             Future<void> tomarFoto() async {
               if (kIsWeb) {
                 final image = await _imagePicker.pickImage(
@@ -174,15 +262,51 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    OutlinedButton.icon(
-                      onPressed: tomarFoto,
-                      icon: const Icon(Icons.camera_alt_outlined),
-                      label: Text(
-                        fotoPath == null && fotoBytes == null
-                            ? (kIsWeb ? 'Subir foto' : 'Tomar foto')
-                            : 'Cambiar foto',
-                      ),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: tomarFoto,
+                          icon: const Icon(Icons.camera_alt_outlined),
+                          label: Text(
+                            fotoPath == null && fotoBytes == null
+                                ? (kIsWeb ? 'Subir foto' : 'Tomar foto')
+                                : 'Cambiar foto',
+                          ),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: alternarDictado,
+                          icon: Icon(
+                            dictando ? Icons.mic_off_outlined : Icons.mic_none,
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor:
+                                dictando ? const Color(0xFFAE3E44) : null,
+                          ),
+                          label: Text(
+                            dictando ? 'Detener dictado' : 'Dictado por voz',
+                          ),
+                        ),
+                      ],
                     ),
+                    if (dictando ||
+                        errorDictado != null ||
+                        !dictadoDisponible) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        dictando
+                            ? 'Escuchando... habla para completar la observación.'
+                            : errorDictado ??
+                                'El dictado no está disponible en este dispositivo o navegador.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: dictando
+                              ? const Color(0xFF2B5876)
+                              : const Color(0xFFAE3E44),
+                        ),
+                      ),
+                    ],
                     if (fotoPath != null || fotoBytes != null) ...[
                       const SizedBox(height: 12),
                       ClipRRect(
@@ -207,14 +331,20 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
               ),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.pop(context, false),
+                  onPressed: () async {
+                    await detenerDictado();
+                    if (!context.mounted) return;
+                    Navigator.pop(context, false);
+                  },
                   child: const Text('Cancelar'),
                 ),
                 ElevatedButton(
-                  onPressed: () {
+                  onPressed: () async {
                     if (descripcionController.text.trim().isEmpty) {
                       return;
                     }
+                    await detenerDictado();
+                    if (!context.mounted) return;
                     Navigator.pop(context, true);
                   },
                   child: const Text('Guardar observación'),

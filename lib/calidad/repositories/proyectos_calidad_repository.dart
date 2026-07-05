@@ -12,6 +12,13 @@ class ProyectosCalidadRepository extends ChangeNotifier {
     ProyectoCalidadModel(
       id: 'proyecto-pullmahue',
       nombre: 'Pullmahue',
+      etapas: const [
+        EtapaProyectoCalidadModel(
+          id: 'etapa-pullmahue-1',
+          nombre: 'Etapa 1',
+          descripcion: 'Casas base del proyecto Pullmahue.',
+        ),
+      ],
       descripcion: 'Proyecto base con las casas 71, 73 y 75.',
       fechaInicio: DateTime(2026, 4, 25),
       fechaEntrega: DateTime(2026, 6, 30),
@@ -35,9 +42,16 @@ class ProyectosCalidadRepository extends ChangeNotifier {
     DateTime? fechaInicio,
     DateTime? fechaEntrega,
   }) {
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
     final proyecto = ProyectoCalidadModel(
-      id: 'proyecto-${DateTime.now().millisecondsSinceEpoch}',
+      id: 'proyecto-$timestamp',
       nombre: nombre.trim(),
+      etapas: [
+        EtapaProyectoCalidadModel(
+          id: 'etapa-$timestamp-1',
+          nombre: 'Etapa 1',
+        ),
+      ],
       descripcion:
           descripcion?.trim().isEmpty ?? true ? null : descripcion?.trim(),
       fechaInicio: fechaInicio,
@@ -46,5 +60,49 @@ class ProyectosCalidadRepository extends ChangeNotifier {
     _proyectos.add(proyecto);
     notifyListeners();
     return proyecto;
+  }
+
+  EtapaProyectoCalidadModel? obtenerEtapaPorId({
+    required String proyectoId,
+    required String etapaId,
+  }) {
+    final proyecto = obtenerPorId(proyectoId);
+    if (proyecto == null) return null;
+    for (final etapa in proyecto.etapas) {
+      if (etapa.id == etapaId) {
+        return etapa;
+      }
+    }
+    return null;
+  }
+
+  EtapaProyectoCalidadModel crearEtapa({
+    required String proyectoId,
+    required String nombre,
+    String? descripcion,
+  }) {
+    for (var i = 0; i < _proyectos.length; i++) {
+      final proyecto = _proyectos[i];
+      if (proyecto.id != proyectoId) {
+        continue;
+      }
+
+      final etapa = EtapaProyectoCalidadModel(
+        id: 'etapa-${DateTime.now().millisecondsSinceEpoch}',
+        nombre: nombre.trim(),
+        descripcion:
+            descripcion?.trim().isEmpty ?? true ? null : descripcion?.trim(),
+      );
+      _proyectos[i] = proyecto.copyWith(
+        etapas: [
+          ...proyecto.etapas,
+          etapa,
+        ],
+      );
+      notifyListeners();
+      return etapa;
+    }
+
+    throw StateError('No se encontró el proyecto $proyectoId');
   }
 }

@@ -10,14 +10,18 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
 
   # UI
   cupertino_icons: ^1.0.8
+  flutter_riverpod: ^2.5.1
 
   # Archivos
   open_file: ^3.3.2
   file_picker: ^8.0.5
   path_provider: ^2.1.1
+  http: ^1.2.2
 
   # Firma
   signature: ^5.2.1
@@ -27,20 +31,26 @@ dependencies:
 
   # Cámara / galería (observaciones con foto)
   image_picker: ^1.1.2
+  speech_to_text: ^7.0.0
 
   # OCR
   google_mlkit_text_recognition: ^0.15.1
 
   # PDF
   pdf: ^3.10.8
+  excel: ^4.0.6
 
   # Fechas y formato
-  intl: ^0.19.0
+  intl: ^0.20.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^3.0.0
+
+dependency_overrides:
+  speech_to_text:
+    path: third_party/speech_to_text
 
 flutter:
   uses-material-design: true
@@ -48,3 +58,4 @@ flutter:
   assets:
     - assets/plano_nivel_1.png
     - assets/plano_nivel_2.png
+    - assets/torre_2_pocuro.png

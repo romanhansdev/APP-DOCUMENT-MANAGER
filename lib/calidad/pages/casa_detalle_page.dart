@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../data/trabajadores_data.dart';
+import '../models/calidad_usuario_model.dart';
 import '../models/casa_model.dart';
 import '../models/plan_partida_casa_model.dart';
 import '../models/partida_model.dart';
@@ -8,6 +10,7 @@ import '../repositories/espacios_calidad_repository.dart';
 import '../repositories/observaciones_repository.dart';
 import '../repositories/plan_partidas_casa_repository.dart';
 import '../repositories/partidas_repository.dart';
+import '../repositories/usuarios_calidad_repository.dart';
 import 'partida_plan_detalle_page.dart';
 
 /// =======================================
@@ -36,6 +39,8 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
   final PartidasRepository _partidasRepository = PartidasRepository.instance;
   final PlanPartidasCasaRepository _planRepository =
       PlanPartidasCasaRepository.instance;
+  final UsuariosCalidadRepository _usuariosCalidadRepository =
+      UsuariosCalidadRepository.instance;
 
   @override
   void initState() {
@@ -66,6 +71,142 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
     final dia = fecha.day.toString().padLeft(2, '0');
     final mes = fecha.month.toString().padLeft(2, '0');
     return '$dia/$mes/${fecha.year}';
+  }
+
+  Future<DateTime?> _seleccionarFecha(DateTime? inicial) async {
+    final hoy = DateTime.now();
+    return showDatePicker(
+      context: context,
+      initialDate: inicial ?? hoy,
+      firstDate: DateTime(hoy.year - 2),
+      lastDate: DateTime(hoy.year + 5),
+    );
+  }
+
+  String _nombreCompletoTrabajador(Map<String, dynamic> trabajador) {
+    final nombres = (trabajador['nombres'] ?? '').toString().trim();
+    final apellidos = (trabajador['apellidos'] ?? '').toString().trim();
+    return '$nombres $apellidos'.trim();
+  }
+
+  List<UsuarioCalidad> _supervisoresPlataforma() {
+    return _usuariosCalidadRepository.todos
+        .where(
+          (usuario) => usuario.activo && usuario.rol == RolCalidad.supervisor,
+        )
+        .toList(growable: false);
+  }
+
+  List<String> _maestrosSugeridos() {
+    final nombres = TrabajadoresData.obtenerTrabajadores()
+        .where((trabajador) {
+          final estado = (trabajador['estado'] ?? '').toString().trim();
+          final cargo = (trabajador['cargo'] ?? '').toString().toLowerCase();
+          return estado != 'Finiquitado' && cargo.contains('maestro');
+        })
+        .map(_nombreCompletoTrabajador)
+        .where((nombre) => nombre.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort();
+    return nombres;
+  }
+
+  String _etiquetaResponsable(PlanPartidaCasaModel plan) {
+    final nombre = (plan.responsable ?? '').trim();
+    if (nombre.isEmpty) {
+      return '';
+    }
+    return (plan.responsableUsuarioId ?? '').trim().isNotEmpty
+        ? '@$nombre'
+        : nombre;
+  }
+
+  Widget _buildPartidaAcciones({
+    required CasaModel casa,
+    required PartidaCalidadModel partida,
+    required PlanPartidaCasaModel plan,
+    required bool compacta,
+  }) {
+    final acciones = [
+      if (plan.estado != EstadoPlanPartidaCasa.terminada)
+        IconButton(
+          tooltip: 'Dar termino',
+          onPressed: () => _darTerminoPartida(
+            casa: casa,
+            partida: partida,
+          ),
+          icon: const Icon(
+            Icons.check_circle_outline,
+            color: Color(0xFF2B7A4B),
+          ),
+        ),
+      Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 10,
+          vertical: 6,
+        ),
+        decoration: BoxDecoration(
+          color: _colorEstadoPlan(plan.estado),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          plan.estado.etiqueta,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: _textoEstadoPlan(plan.estado),
+          ),
+        ),
+      ),
+      IconButton(
+        tooltip: 'Abrir plan',
+        onPressed: () => _abrirPlanPartida(
+          casa: casa,
+          partida: partida,
+        ),
+        icon: const Icon(
+          Icons.timeline_outlined,
+          color: Color(0xFF2B5876),
+        ),
+      ),
+      IconButton(
+        tooltip: 'Editar partida',
+        onPressed: () => _editarPartida(
+          casa: casa,
+          partida: partida,
+        ),
+        icon: const Icon(
+          Icons.edit_outlined,
+          color: Color(0xFF2B5876),
+        ),
+      ),
+      IconButton(
+        tooltip: 'Eliminar partida',
+        onPressed: () => _eliminarPartida(
+          casa: casa,
+          partida: partida,
+        ),
+        icon: const Icon(
+          Icons.delete_outline,
+          color: Color(0xFFAE3E44),
+        ),
+      ),
+    ];
+
+    if (!compacta) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: acciones,
+      );
+    }
+
+    return Wrap(
+      spacing: 4,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: acciones,
+    );
   }
 
   Color _colorEstadoPlan(EstadoPlanPartidaCasa estado) {
@@ -149,88 +290,232 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
     final formKey = GlobalKey<FormState>();
     final nombreController = TextEditingController();
     final descripcionController = TextEditingController();
+    final supervisores = _supervisoresPlataforma();
+    final maestrosSugeridos = _maestrosSugeridos();
+    final maestroController = TextEditingController();
+    var fechaInicio = DateTime.now();
+    var fechaTermino = DateTime.now();
+    var responsableEsSupervisor = supervisores.isNotEmpty;
+    UsuarioCalidad? supervisorSeleccionado =
+        supervisores.isNotEmpty ? supervisores.first : null;
 
     final creada = await showDialog<PartidaCalidadModel>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Crear partida para ${casa.nombre}'),
-        content: Form(
-          key: formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  controller: nombreController,
-                  decoration: const InputDecoration(
-                    labelText: 'Nombre de la partida',
-                    hintText: 'Ej: Ceramica muro bano',
-                    border: OutlineInputBorder(),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text('Crear partida para ${casa.nombre}'),
+          content: Form(
+            key: formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: nombreController,
+                    decoration: const InputDecoration(
+                      labelText: 'Nombre de la partida',
+                      hintText: 'Ej: Ceramica muro bano',
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (value) {
+                      final nombre = value?.trim() ?? '';
+                      if (nombre.isEmpty) {
+                        return 'Ingresa un nombre para la partida.';
+                      }
+                      final repetida = casa.partidaIds
+                          .map(_partidasRepository.obtenerPorId)
+                          .whereType<PartidaCalidadModel>()
+                          .any(
+                            (partida) =>
+                                partida.nombre.trim().toLowerCase() ==
+                                nombre.toLowerCase(),
+                          );
+                      if (repetida) {
+                        return 'Esa partida ya existe en esta unidad.';
+                      }
+                      return null;
+                    },
                   ),
-                  validator: (value) {
-                    final nombre = value?.trim() ?? '';
-                    if (nombre.isEmpty) {
-                      return 'Ingresa un nombre para la partida.';
-                    }
-                    final repetida = casa.partidaIds
-                        .map(_partidasRepository.obtenerPorId)
-                        .whereType<PartidaCalidadModel>()
-                        .any(
-                          (partida) =>
-                              partida.nombre.trim().toLowerCase() ==
-                              nombre.toLowerCase(),
-                        );
-                    if (repetida) {
-                      return 'Esa partida ya existe en esta unidad.';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: descripcionController,
-                  decoration: const InputDecoration(
-                    labelText: 'Descripcion',
-                    hintText: 'Que se revisa en esta partida',
-                    border: OutlineInputBorder(),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: descripcionController,
+                    decoration: const InputDecoration(
+                      labelText: 'Descripcion',
+                      hintText: 'Que se revisa en esta partida',
+                      border: OutlineInputBorder(),
+                    ),
+                    minLines: 2,
+                    maxLines: 3,
                   ),
-                  minLines: 2,
-                  maxLines: 3,
-                ),
-              ],
+                  const SizedBox(height: 14),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.event_available_outlined),
+                    title: const Text('Fecha de inicio'),
+                    subtitle: Text(_formatearFecha(fechaInicio)),
+                    onTap: () async {
+                      final fecha = await _seleccionarFecha(fechaInicio);
+                      if (fecha == null) return;
+                      setDialogState(() {
+                        fechaInicio = fecha;
+                        if (fechaTermino.isBefore(fechaInicio)) {
+                          fechaTermino = fechaInicio;
+                        }
+                      });
+                    },
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.event_outlined),
+                    title: const Text('Fecha de término'),
+                    subtitle: Text(_formatearFecha(fechaTermino)),
+                    onTap: () async {
+                      final fecha = await _seleccionarFecha(fechaTermino);
+                      if (fecha == null) return;
+                      setDialogState(() {
+                        fechaTermino =
+                            fecha.isBefore(fechaInicio) ? fechaInicio : fecha;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<bool>(
+                    initialValue: responsableEsSupervisor,
+                    decoration: const InputDecoration(
+                      labelText: 'Tipo de responsable',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: const [
+                      DropdownMenuItem(
+                        value: true,
+                        child: Text('Supervisor de plataforma'),
+                      ),
+                      DropdownMenuItem(
+                        value: false,
+                        child: Text('Maestro / otro nombre'),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      if (value == null) return;
+                      setDialogState(() {
+                        responsableEsSupervisor = value;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  if (responsableEsSupervisor)
+                    DropdownButtonFormField<UsuarioCalidad>(
+                      initialValue: supervisorSeleccionado,
+                      decoration: const InputDecoration(
+                        labelText: 'Supervisor etiquetado',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: supervisores
+                          .map(
+                            (usuario) => DropdownMenuItem(
+                              value: usuario,
+                              child: Text('@${usuario.nombre}'),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        if (value == null) return;
+                        setDialogState(() {
+                          supervisorSeleccionado = value;
+                        });
+                      },
+                    )
+                  else
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        TextFormField(
+                          controller: maestroController,
+                          decoration: const InputDecoration(
+                            labelText: 'Nombre del maestro',
+                            hintText: 'Ej: Juan Soto',
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                        if (maestrosSugeridos.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: maestrosSugeridos
+                                .take(8)
+                                .map(
+                                  (nombre) => ActionChip(
+                                    label: Text(nombre),
+                                    onPressed: () {
+                                      setDialogState(() {
+                                        maestroController.text = nombre;
+                                      });
+                                    },
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                        ],
+                      ],
+                    ),
+                ],
+              ),
             ),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancelar'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              if (formKey.currentState?.validate() != true) {
-                return;
-              }
-              final partida = _partidasRepository.crearPartida(
-                nombre: nombreController.text,
-                descripcion: descripcionController.text,
-              );
-              _casasRepository.agregarPartidaACasa(
-                casaId: casa.id,
-                partidaId: partida.id,
-              );
-              _planRepository.sincronizarPartidasCasa(
-                casaId: casa.id,
-                partidaIds: [
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (formKey.currentState?.validate() != true) {
+                  return;
+                }
+                if (responsableEsSupervisor && supervisorSeleccionado == null) {
+                  return;
+                }
+                if (!responsableEsSupervisor &&
+                    maestroController.text.trim().isEmpty) {
+                  return;
+                }
+                final partida = _partidasRepository.crearPartida(
+                  nombre: nombreController.text,
+                  descripcion: descripcionController.text,
+                );
+                _casasRepository.agregarPartidaACasa(
+                  casaId: casa.id,
+                  partidaId: partida.id,
+                );
+                final partidaIdsActualizados = [
                   ...casa.partidaIds,
                   partida.id,
-                ],
-              );
-              Navigator.pop(context, partida);
-            },
-            child: const Text('Crear partida'),
-          ),
-        ],
+                ];
+                _planRepository.sincronizarPartidasCasa(
+                  casaId: casa.id,
+                  partidaIds: partidaIdsActualizados,
+                );
+                _planRepository.guardarPlan(
+                  casaId: casa.id,
+                  partidaId: partida.id,
+                  orden: partidaIdsActualizados.length,
+                  estado: EstadoPlanPartidaCasa.pendiente,
+                  fechaInicio: fechaInicio,
+                  fechaTermino: fechaTermino,
+                  responsable: responsableEsSupervisor
+                      ? supervisorSeleccionado?.nombre
+                      : maestroController.text.trim(),
+                  responsableUsuarioId: responsableEsSupervisor
+                      ? supervisorSeleccionado?.id
+                      : null,
+                );
+                Navigator.pop(context, partida);
+              },
+              child: const Text('Crear partida'),
+            ),
+          ],
+        ),
       ),
     );
 
@@ -530,35 +815,76 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'Partidas de calidad',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF22313F),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final compacta = constraints.maxWidth < 520;
+                    if (!compacta) {
+                      return Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Partidas de calidad',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF22313F),
+                              ),
+                            ),
+                          ),
+                          ElevatedButton.icon(
+                            onPressed: () => _crearPartida(casa),
+                            icon: const Icon(Icons.add_task_outlined),
+                            label: const Text('Crear partida'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF2B5876),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    }
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Partidas de calidad',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF22313F),
+                          ),
                         ),
-                      ),
-                    ),
-                    ElevatedButton.icon(
-                      onPressed: () => _crearPartida(casa),
-                      icon: const Icon(Icons.add_task_outlined),
-                      label: const Text('Crear partida'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2B5876),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton.icon(
+                            onPressed: () => _crearPartida(casa),
+                            icon: const Icon(Icons.add_task_outlined),
+                            label: const Text('Crear partida'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF2B5876),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                          ),
                         ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                    ),
-                  ],
+                      ],
+                    );
+                  },
                 ),
                 const SizedBox(height: 8),
                 const Text(
@@ -590,166 +916,197 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
                   ...partidas.map(
                     (partida) => Padding(
                       padding: const EdgeInsets.only(bottom: 12),
-                      child: Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF9FBFD),
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: const Color(0xFFE1EAF2)),
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFEAF3FA),
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: Text(
-                                partida.codigo,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF2B5876),
+                      child: Builder(
+                        builder: (context) {
+                          final plan = _planRepository.obtenerOcrearPlan(
+                            casaId: casa.id,
+                            partidaId: partida.id,
+                            ordenPorDefecto:
+                                casa.partidaIds.indexOf(partida.id) + 1,
+                          );
+                          return LayoutBuilder(
+                            builder: (context, constraints) {
+                              final compacta = constraints.maxWidth < 640;
+                              return Container(
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF9FBFD),
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(
+                                    color: const Color(0xFFE1EAF2),
+                                  ),
                                 ),
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    partida.nombre,
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFF22313F),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    partida.descripcion.isEmpty
-                                        ? 'Sin descripcion adicional.'
-                                        : partida.descripcion,
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      color: Color(0xFF66788A),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Builder(
-                                    builder: (context) {
-                                      final plan =
-                                          _planRepository.obtenerOcrearPlan(
-                                        casaId: casa.id,
-                                        partidaId: partida.id,
-                                        ordenPorDefecto: casa.partidaIds
-                                                .indexOf(partida.id) +
-                                            1,
-                                      );
-                                      return Wrap(
-                                        spacing: 8,
-                                        runSpacing: 8,
+                                child: compacta
+                                    ? Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
-                                          _buildInlinePill(
-                                            'Orden ${plan.orden}',
+                                          Row(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.all(10),
+                                                decoration: BoxDecoration(
+                                                  color:
+                                                      const Color(0xFFEAF3FA),
+                                                  borderRadius:
+                                                      BorderRadius.circular(14),
+                                                ),
+                                                child: Text(
+                                                  partida.codigo,
+                                                  style: const TextStyle(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: Color(0xFF2B5876),
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 14),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      partida.nombre,
+                                                      style: const TextStyle(
+                                                        fontSize: 15,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color:
+                                                            Color(0xFF22313F),
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 4),
+                                                    Text(
+                                                      partida.descripcion
+                                                              .isEmpty
+                                                          ? 'Sin descripcion adicional.'
+                                                          : partida.descripcion,
+                                                      style: const TextStyle(
+                                                        fontSize: 13,
+                                                        color:
+                                                            Color(0xFF66788A),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ],
                                           ),
-                                          _buildInlinePill(
-                                            'Inicio ${_formatearFecha(plan.fechaInicio)}',
+                                          const SizedBox(height: 10),
+                                          Wrap(
+                                            spacing: 8,
+                                            runSpacing: 8,
+                                            children: [
+                                              _buildInlinePill(
+                                                'Orden ${plan.orden}',
+                                              ),
+                                              _buildInlinePill(
+                                                'Inicio ${_formatearFecha(plan.fechaInicio)}',
+                                              ),
+                                              _buildInlinePill(
+                                                'Fin ${_formatearFecha(plan.fechaTermino)}',
+                                              ),
+                                              if ((plan.responsable ?? '')
+                                                  .trim()
+                                                  .isNotEmpty)
+                                                _buildInlinePill(
+                                                  'Resp. ${_etiquetaResponsable(plan)}',
+                                                ),
+                                            ],
                                           ),
-                                          _buildInlinePill(
-                                            'Fin ${_formatearFecha(plan.fechaTermino)}',
+                                          const SizedBox(height: 12),
+                                          _buildPartidaAcciones(
+                                            casa: casa,
+                                            partida: partida,
+                                            plan: plan,
+                                            compacta: true,
                                           ),
                                         ],
-                                      );
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Builder(
-                              builder: (context) {
-                                final plan = _planRepository.obtenerOcrearPlan(
-                                  casaId: casa.id,
-                                  partidaId: partida.id,
-                                  ordenPorDefecto:
-                                      casa.partidaIds.indexOf(partida.id) + 1,
-                                );
-                                return Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    if (plan.estado !=
-                                        EstadoPlanPartidaCasa.terminada)
-                                      IconButton(
-                                        tooltip: 'Dar termino',
-                                        onPressed: () => _darTerminoPartida(
-                                          casa: casa,
-                                          partida: partida,
-                                        ),
-                                        icon: const Icon(
-                                          Icons.check_circle_outline,
-                                          color: Color(0xFF2B7A4B),
-                                        ),
+                                      )
+                                    : Row(
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.all(10),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFEAF3FA),
+                                              borderRadius:
+                                                  BorderRadius.circular(14),
+                                            ),
+                                            child: Text(
+                                              partida.codigo,
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: Color(0xFF2B5876),
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 14),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  partida.nombre,
+                                                  style: const TextStyle(
+                                                    fontSize: 15,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: Color(0xFF22313F),
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 4),
+                                                Text(
+                                                  partida.descripcion.isEmpty
+                                                      ? 'Sin descripcion adicional.'
+                                                      : partida.descripcion,
+                                                  style: const TextStyle(
+                                                    fontSize: 13,
+                                                    color: Color(0xFF66788A),
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 8),
+                                                Wrap(
+                                                  spacing: 8,
+                                                  runSpacing: 8,
+                                                  children: [
+                                                    _buildInlinePill(
+                                                      'Orden ${plan.orden}',
+                                                    ),
+                                                    _buildInlinePill(
+                                                      'Inicio ${_formatearFecha(plan.fechaInicio)}',
+                                                    ),
+                                                    _buildInlinePill(
+                                                      'Fin ${_formatearFecha(plan.fechaTermino)}',
+                                                    ),
+                                                    if ((plan.responsable ?? '')
+                                                        .trim()
+                                                        .isNotEmpty)
+                                                      _buildInlinePill(
+                                                        'Resp. ${_etiquetaResponsable(plan)}',
+                                                      ),
+                                                  ],
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          _buildPartidaAcciones(
+                                            casa: casa,
+                                            partida: partida,
+                                            plan: plan,
+                                            compacta: false,
+                                          ),
+                                        ],
                                       ),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 6,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: _colorEstadoPlan(plan.estado),
-                                        borderRadius:
-                                            BorderRadius.circular(999),
-                                      ),
-                                      child: Text(
-                                        plan.estado.etiqueta,
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w700,
-                                          color: _textoEstadoPlan(plan.estado),
-                                        ),
-                                      ),
-                                    ),
-                                    IconButton(
-                                      tooltip: 'Abrir plan',
-                                      onPressed: () => _abrirPlanPartida(
-                                        casa: casa,
-                                        partida: partida,
-                                      ),
-                                      icon: const Icon(
-                                        Icons.timeline_outlined,
-                                        color: Color(0xFF2B5876),
-                                      ),
-                                    ),
-                                    IconButton(
-                                      tooltip: 'Editar partida',
-                                      onPressed: () => _editarPartida(
-                                        casa: casa,
-                                        partida: partida,
-                                      ),
-                                      icon: const Icon(
-                                        Icons.edit_outlined,
-                                        color: Color(0xFF2B5876),
-                                      ),
-                                    ),
-                                    IconButton(
-                                      tooltip: 'Eliminar partida',
-                                      onPressed: () => _eliminarPartida(
-                                        casa: casa,
-                                        partida: partida,
-                                      ),
-                                      icon: const Icon(
-                                        Icons.delete_outline,
-                                        color: Color(0xFFAE3E44),
-                                      ),
-                                    ),
-                                  ],
-                                );
-                              },
-                            ),
-                          ],
-                        ),
+                              );
+                            },
+                          );
+                        },
                       ),
                     ),
                   ),

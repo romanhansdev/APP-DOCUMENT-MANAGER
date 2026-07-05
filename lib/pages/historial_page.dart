@@ -61,7 +61,7 @@ class _HistorialPageState extends State<HistorialPage> {
                         Text(
                           busquedas.isEmpty
                               ? 'Aun no hay busquedas guardadas en RRHH.'
-                              : 'Se guardan las busquedas confirmadas desde el filtro de documentos para que puedas revisar que se busco y cuantas coincidencias hubo.',
+                              : 'Aqui se guardan las busquedas confirmadas y tambien los ultimos trabajadores consultados para reabrir su ficha rapido.',
                           style: const TextStyle(
                             color: RrhhUi.textMuted,
                             height: 1.35,
@@ -101,17 +101,29 @@ class _HistorialPageState extends State<HistorialPage> {
                         final item = busquedas[index];
                         final categoria =
                             (item['categoria'] ?? 'Busqueda').toString();
+                        final titulo = (item['titulo'] ?? categoria).toString();
                         final resumen = (item['resumen'] ?? '').toString();
                         final resultados =
                             (item['cantidadResultados'] ?? 0) as int;
-                        final fecha =
-                            item['fechaBusqueda'] as DateTime? ?? DateTime.now();
+                        final ruta = item['ruta'] as String?;
+                        final argumentos = item['argumentos'];
+                        final fecha = item['fechaBusqueda'] as DateTime? ??
+                            DateTime.now();
                         final color = _colorCategoria(categoria);
 
                         return Container(
                           margin: const EdgeInsets.only(bottom: 12),
                           decoration: RrhhUi.cardDecoration(),
                           child: ListTile(
+                            onTap: ruta == null
+                                ? null
+                                : () {
+                                    Navigator.pushNamed(
+                                      context,
+                                      ruta,
+                                      arguments: argumentos,
+                                    );
+                                  },
                             contentPadding: const EdgeInsets.all(16),
                             leading: CircleAvatar(
                               backgroundColor: color.withValues(alpha: 0.12),
@@ -121,7 +133,7 @@ class _HistorialPageState extends State<HistorialPage> {
                               ),
                             ),
                             title: Text(
-                              categoria,
+                              titulo,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
                                 color: RrhhUi.textPrimary,
@@ -174,6 +186,8 @@ class _HistorialPageState extends State<HistorialPage> {
     switch (categoria) {
       case 'Trabajador':
         return Icons.person_outline_rounded;
+      case 'Ultimo trabajador':
+        return Icons.manage_search_rounded;
       case 'Contrato':
         return Icons.description_outlined;
       case 'Anexo':
@@ -191,6 +205,8 @@ class _HistorialPageState extends State<HistorialPage> {
     switch (categoria) {
       case 'Trabajador':
         return Colors.indigo;
+      case 'Ultimo trabajador':
+        return Colors.teal;
       case 'Contrato':
         return Colors.deepPurple;
       case 'Anexo':
@@ -206,6 +222,8 @@ class _HistorialPageState extends State<HistorialPage> {
 
   String _formatearFechaHora(DateTime fecha) {
     final base = fecha.toLocal().toString();
-    return base.length >= 16 ? base.substring(0, 16).replaceFirst('T', ' ') : base;
+    return base.length >= 16
+        ? base.substring(0, 16).replaceFirst('T', ' ')
+        : base;
   }
 }

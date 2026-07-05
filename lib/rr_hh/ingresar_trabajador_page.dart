@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../data/contratos_data.dart';
+import '../data/rrhh_obras_data.dart';
 import '../data/trabajadores_data.dart';
 import 'rrhh_ui.dart';
 
@@ -26,10 +27,10 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
   final afpController = TextEditingController();
   final saludController = TextEditingController();
   final cargoController = TextEditingController();
-  final hitoController = TextEditingController();
 
   String tipoEmpresa = 'Empresa mandante';
   String tipoContrato = 'Plazo fijo';
+  String? obraSeleccionada;
 
   DateTime? fechaInicio;
   DateTime? fechaTermino;
@@ -38,7 +39,6 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
   bool _argumentosAplicados = false;
   bool _esRenovacion = false;
 
-  bool get esObraFaena => tipoContrato == 'Obra o faena';
   bool get esIndefinido => tipoContrato == 'Plazo indefinido';
   bool get esAnexo => tipoContrato == 'Anexo';
   bool get rutExiste =>
@@ -69,7 +69,8 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
     }
 
     if (_esRenovacion) {
-      _prepararRenovacion(rut is String ? rut.trim() : documentoController.text.trim());
+      _prepararRenovacion(
+          rut is String ? rut.trim() : documentoController.text.trim());
     }
   }
 
@@ -89,6 +90,9 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
     afpController.text = trabajador['afp'] ?? '';
     saludController.text = trabajador['salud'] ?? '';
     cargoController.text = trabajador['cargo'] ?? '';
+    obraSeleccionada = (trabajador['hito'] ?? '').toString().trim().isEmpty
+        ? null
+        : (trabajador['hito'] ?? '').toString().trim();
 
     if ((trabajador['tipo_empresa'] ?? '').toString().isNotEmpty) {
       tipoEmpresa = trabajador['tipo_empresa'];
@@ -108,10 +112,8 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
       tipoContrato = tipoAnterior;
     }
 
-    final hitoAnterior = (contratoBase['hito'] ?? '').toString();
-    if (hitoAnterior.isNotEmpty) {
-      hitoController.text = hitoAnterior;
-    }
+    final hitoAnterior = (contratoBase['hito'] ?? '').toString().trim();
+    obraSeleccionada = hitoAnterior.isEmpty ? obraSeleccionada : hitoAnterior;
 
     fechaInicio = null;
     fechaTermino = null;
@@ -135,7 +137,7 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
 
     if (!esIndefinido && fechaTermino == null) return false;
 
-    if (esObraFaena && hitoController.text.trim().isEmpty) return false;
+    if ((obraSeleccionada ?? '').trim().isEmpty) return false;
 
     if (esAnexo && !ContratosData.tieneContratoBase(rut)) return false;
     if (esRenovacion && !rutExiste) return false;
@@ -164,11 +166,12 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
 
   Future<void> guardarTrabajador() async {
     if (!camposValidos()) {
-      final mensaje = esAnexo && !ContratosData.tieneContratoBase(documentoController.text.trim())
+      final mensaje = esAnexo &&
+              !ContratosData.tieneContratoBase(documentoController.text.trim())
           ? 'El anexo requiere un contrato base'
           : esRenovacion && !rutExiste
               ? 'La renovacion requiere un trabajador ya registrado'
-          : 'Debe completar los campos obligatorios';
+              : 'Debe completar los campos obligatorios';
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -208,7 +211,7 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
       'empresa': empresaController.text.trim(),
       'tipo_empresa': tipoEmpresa,
       'tipo_contrato': tipoContrato,
-      'hito': esObraFaena ? hitoController.text.trim() : null,
+      'hito': obraSeleccionada?.trim(),
       'estado': 'Vigente',
       'fecha_inicio': fechaInicio!.toIso8601String(),
       'fecha_termino': esIndefinido ? null : fechaTermino?.toIso8601String(),
@@ -237,7 +240,7 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
       empresa: empresaController.text.trim(),
       fechaInicio: fechaInicio,
       fechaTermino: esIndefinido ? null : fechaTermino,
-      hito: esObraFaena ? hitoController.text.trim() : null,
+      hito: obraSeleccionada?.trim(),
       archivoPath: archivoContractualPath,
     );
 
@@ -304,9 +307,7 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
                 _input(procedenciaController, 'Procedencia'),
               ],
             ),
-
             const SizedBox(height: 20),
-
             _sectionTitle(tituloContrato),
             _sectionCard(
               children: [
@@ -375,13 +376,32 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
                   onChanged: (v) => setState(() => tipoContrato = v!),
                 ),
                 const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: rrhhObras.contains(obraSeleccionada)
+                      ? obraSeleccionada
+                      : null,
+                  decoration: RrhhUi.inputDecoration(
+                    'Obra asignada',
+                    icon: Icons.location_city_outlined,
+                  ),
+                  items: rrhhObras
+                      .map(
+                        (obra) => DropdownMenuItem(
+                          value: obra,
+                          child: Text(obra),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    setState(() {
+                      obraSeleccionada = value;
+                    });
+                  },
+                ),
+                const SizedBox(height: 12),
                 _input(cargoController, 'Cargo / oficio'),
                 _input(afpController, 'AFP'),
                 _input(saludController, 'Sistema de salud'),
-                if (esObraFaena) ...[
-                  const SizedBox(height: 12),
-                  _input(hitoController, 'Faena / ITO / Hito asociado'),
-                ],
                 const SizedBox(height: 8),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -390,7 +410,8 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
                         ? 'Fecha de inicio'
                         : 'Inicio: ${fechaInicio!.toLocal().toString().split(' ')[0]}',
                   ),
-                  trailing: const Icon(Icons.calendar_today, color: RrhhUi.primary),
+                  trailing:
+                      const Icon(Icons.calendar_today, color: RrhhUi.primary),
                   onTap: () => seleccionarFecha(context, true),
                 ),
                 if (!esIndefinido)
@@ -403,16 +424,15 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
                               : 'Fecha de termino'
                           : 'Termino: ${fechaTermino!.toLocal().toString().split(' ')[0]}',
                     ),
-                    trailing: const Icon(Icons.calendar_today, color: RrhhUi.primary),
+                    trailing:
+                        const Icon(Icons.calendar_today, color: RrhhUi.primary),
                     onTap: () => seleccionarFecha(context, false),
                   ),
                 const SizedBox(height: 8),
                 _buildArchivoContractualCard(),
               ],
             ),
-
             const SizedBox(height: 20),
-
             Row(
               children: [
                 Expanded(
@@ -446,9 +466,7 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
                 ),
               ],
             ),
-
             const SizedBox(height: 24),
-
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
@@ -618,7 +636,6 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
     afpController.dispose();
     saludController.dispose();
     cargoController.dispose();
-    hitoController.dispose();
     super.dispose();
   }
 }

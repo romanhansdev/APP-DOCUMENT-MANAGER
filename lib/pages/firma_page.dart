@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:signature/signature.dart';
@@ -6,7 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 class FirmaPage extends StatefulWidget {
-  const FirmaPage({Key? key}) : super(key: key);
+  const FirmaPage({super.key});
 
   @override
   State<FirmaPage> createState() => _FirmaPageState();
@@ -26,8 +25,10 @@ class _FirmaPageState extends State<FirmaPage> {
   }
 
   Future<void> guardarFirmaComoImagen() async {
+    final messenger = ScaffoldMessenger.of(context);
+
     if (_firmaController.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         const SnackBar(content: Text('Primero debes firmar.')),
       );
       return;
@@ -35,31 +36,38 @@ class _FirmaPageState extends State<FirmaPage> {
 
     try {
       if (Platform.isAndroid) {
-        var status = await Permission.storage.request();
+        final status = await Permission.storage.request();
+        if (!mounted) return;
+
         if (!status.isGranted) {
-          ScaffoldMessenger.of(context).showSnackBar(
+          messenger.showSnackBar(
             const SnackBar(content: Text('Permiso denegado.')),
           );
           return;
         }
       }
 
-      Uint8List? firmaBytes = await _firmaController.toPngBytes();
+      final firmaBytes = await _firmaController.toPngBytes();
+      if (!mounted) return;
 
       if (firmaBytes != null) {
         final directory = await getApplicationDocumentsDirectory();
-        final path = '${directory.path}/firma_${DateTime.now().millisecondsSinceEpoch}.png';
+        final path =
+            '${directory.path}/firma_${DateTime.now().millisecondsSinceEpoch}.png';
 
         final file = File(path);
         await file.writeAsBytes(firmaBytes);
+        if (!mounted) return;
 
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           SnackBar(content: Text('Firma guardada en:\n$path')),
         );
       }
     } catch (e) {
       debugPrint('Error al guardar firma: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
+      if (!mounted) return;
+
+      messenger.showSnackBar(
         const SnackBar(content: Text('Error al guardar la firma.')),
       );
     }

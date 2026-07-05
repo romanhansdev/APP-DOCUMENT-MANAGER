@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/contratos_data.dart';
 import '../data/documentos_trabajador_data.dart';
 import '../data/historial_busquedas_data.dart';
+import '../data/rrhh_fecha_ingreso_helper.dart';
 import '../data/trabajadores_data.dart';
 import 'rrhh_ui.dart';
 
@@ -17,6 +18,32 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
   final TextEditingController _busquedaController = TextEditingController();
   final TextEditingController _rutController = TextEditingController();
 
+  void _registrarAperturaResultado(_ResultadoFiltro resultado) {
+    if (resultado.ruta != '/trabajador_detalle') {
+      return;
+    }
+    final rut = resultado.argumentos.toString();
+    final trabajador = TrabajadoresData.obtenerPorRut(rut);
+    if (trabajador == null) {
+      return;
+    }
+    final nombreCompleto =
+        '${trabajador['nombres'] ?? ''} ${trabajador['apellidos'] ?? ''}'
+            .trim();
+    final estado = ContratosData.obtenerEstadoLaboral(
+      rut,
+      trabajador: trabajador,
+    );
+    final obra = (trabajador['hito'] ?? '').toString();
+    HistorialBusquedasData.registrarTrabajadorConsultado(
+      rut: rut,
+      nombreCompleto: nombreCompleto,
+      estado: estado,
+      obra: obra,
+      origen: 'Filtro de documentos',
+    );
+  }
+
   static const List<String> _categorias = [
     'Trabajador',
     'Todo',
@@ -28,7 +55,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
   static const List<String> _estados = [
     'Todos',
     'Vigente',
-    'Por finiquitar',
+    'Finiquito en proceso',
     'Finiquitado',
     'Vencido',
   ];
@@ -126,9 +153,16 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
       final apellidos = (trabajador['apellidos'] ?? '').toString();
       final nombreCompleto = '$nombres $apellidos'.trim();
       final empresa = (trabajador['empresa'] ?? '').toString();
-      final estadoTrabajador = (trabajador['estado'] ?? 'Sin estado').toString();
+      final estadoTrabajador = ContratosData.obtenerEstadoLaboral(
+        rut,
+        trabajador: trabajador,
+      );
       final obra = (trabajador['hito'] ?? '').toString();
-      final fechaIngreso = _parseFecha(trabajador['fecha_inicio']);
+      final contratoBase = ContratosData.obtenerContratoBasePreferido(rut);
+      final fechaIngreso = resolverFechaIngresoTrabajador(
+        trabajador,
+        contratoBase: contratoBase,
+      );
 
       if (!_cumpleFiltroRangoFecha(fechaIngreso)) continue;
       if (!_coincideRut(rutBuscado, rut)) continue;
@@ -143,8 +177,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
           _ResultadoFiltro(
             categoria: 'Trabajador',
             titulo: nombreCompleto,
-            subtitulo:
-                'RUT: $rut\nIngreso: ${_formatearFecha(fechaIngreso)}'
+            subtitulo: 'RUT: $rut\nIngreso: ${_formatearFecha(fechaIngreso)}'
                 '\nEmpresa: $empresa${obra.isEmpty ? '' : '\nObra: $obra'}',
             estado: estadoTrabajador,
             ruta: '/trabajador_detalle',
@@ -155,7 +188,8 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
 
       final contratos = ContratosData.obtenerContratosPorRut(rut);
 
-      for (final contrato in contratos.where((item) => item['esAnexo'] == false)) {
+      for (final contrato
+          in contratos.where((item) => item['esAnexo'] == false)) {
         final tipo = (contrato['tipo'] ?? 'Contrato').toString();
         final estado = (contrato['estado'] ?? 'Sin estado').toString();
         final hito = (contrato['hito'] ?? trabajador['hito'] ?? '').toString();
@@ -173,8 +207,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
             _ResultadoFiltro(
               categoria: 'Contrato',
               titulo: '$tipo - $nombreCompleto',
-              subtitulo:
-                  'RUT: $rut\nIngreso: ${_formatearFecha(fechaInicio)}'
+              subtitulo: 'RUT: $rut\nIngreso: ${_formatearFecha(fechaInicio)}'
                   '\nEmpresa: $empresa${hito.isEmpty ? '' : '\nObra: $hito'}',
               estado: estado,
               ruta: '/contratos_trabajador',
@@ -208,8 +241,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
             _ResultadoFiltro(
               categoria: 'Anexo',
               titulo: 'Anexo - $nombreCompleto',
-              subtitulo:
-                  'RUT: $rut\nDesde ${_formatearFecha(inicio)} '
+              subtitulo: 'RUT: $rut\nDesde ${_formatearFecha(inicio)} '
                   'hasta ${_formatearFecha(terminoAnexo)}',
               estado: estado,
               ruta: '/contratos_trabajador',
@@ -227,16 +259,21 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
       final trabajador = TrabajadoresData.obtenerPorRut(rut);
       if (trabajador == null) continue;
 
-      final estadoTrabajador = (trabajador['estado'] ?? 'Sin estado').toString();
+      final estadoTrabajador = ContratosData.obtenerEstadoLaboral(
+        rut,
+        trabajador: trabajador,
+      );
       if (!_coincideEstado(estadoTrabajador)) continue;
 
-      final fechaIngreso = _parseFecha(trabajador['fecha_inicio']);
+      final fechaIngreso = resolverFechaIngresoTrabajador(trabajador);
       if (!_cumpleFiltroRangoFecha(fechaIngreso)) continue;
 
       final nombreCompleto =
-          '${trabajador['nombres'] ?? ''} ${trabajador['apellidos'] ?? ''}'.trim();
+          '${trabajador['nombres'] ?? ''} ${trabajador['apellidos'] ?? ''}'
+              .trim();
       final tipo = (documento['tipoDocumento'] ?? 'Documento').toString();
-      final nombreArchivo = (documento['nombreArchivo'] ?? 'Documento').toString();
+      final nombreArchivo =
+          (documento['nombreArchivo'] ?? 'Documento').toString();
       final descripcion = (documento['descripcion'] ?? '').toString();
       final fecha = _parseFecha(documento['fechaCarga']);
 
@@ -279,26 +316,33 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
       final contrato = ContratosData.obtenerContratoBasePreferido(rut);
       if (contrato == null) continue;
 
-      final estado = (contrato['estado'] ?? trabajador['estado'] ?? '').toString();
+      final estado = ContratosData.obtenerEstadoLaboral(
+        rut,
+        trabajador: trabajador,
+      );
       if (estado == 'Finiquitado') continue;
 
-      final fechaTermino = _parseFecha(contrato['fechaTermino']);
+      final fechaTermino =
+          ContratosData.obtenerFechaFiniquitoProgramada(rut) ??
+              _parseFecha(contrato['fechaTermino']);
       if (fechaTermino == null) continue;
 
       final terminaPronto =
           !_soloFecha(fechaTermino).isAfter(_soloFecha(limite));
-      final yaVencio =
-          _soloFecha(fechaTermino).isBefore(_soloFecha(hoy)) ||
-              _mismoDia(fechaTermino, hoy);
+      final yaVencio = _soloFecha(fechaTermino).isBefore(_soloFecha(hoy)) ||
+          _mismoDia(fechaTermino, hoy);
 
-      if (!terminaPronto && estado != 'Por finiquitar') continue;
+      if (!terminaPronto &&
+          estado != 'Finiquito en proceso' &&
+          estado != 'Por finiquitar') {
+        continue;
+      }
 
       final nombres = (trabajador['nombres'] ?? '').toString();
       final apellidos = (trabajador['apellidos'] ?? '').toString();
       final nombreCompleto = '$nombres $apellidos'.trim();
-      final diasRestantes = _soloFecha(fechaTermino)
-          .difference(_soloFecha(hoy))
-          .inDays;
+      final diasRestantes =
+          _soloFecha(fechaTermino).difference(_soloFecha(hoy)).inDays;
 
       alertas.add(
         _AlertaFiniquito(
@@ -309,7 +353,9 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
           estado: estado,
           fechaTermino: fechaTermino,
           diasRestantes: diasRestantes,
-          esUrgente: yaVencio || estado == 'Por finiquitar',
+          esUrgente: yaVencio ||
+              estado == 'Finiquito en proceso' ||
+              estado == 'Por finiquitar',
         ),
       );
     }
@@ -338,7 +384,9 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
   }
 
   bool _cumpleFiltroRangoFecha(DateTime? fecha) {
-    if (fecha == null) return _fechaIngresoDesde == null && _fechaIngresoHasta == null;
+    if (fecha == null) {
+      return _fechaIngresoDesde == null && _fechaIngresoHasta == null;
+    }
 
     final fechaNormalizada = _soloFecha(fecha);
     if (_fechaIngresoDesde != null &&
@@ -420,6 +468,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
 
   Color _colorEstado(String estado) {
     if (estado.contains('Vigente')) return Colors.green;
+    if (estado.contains('Finiquito en proceso')) return Colors.orange;
     if (estado.contains('Por finiquitar')) return Colors.orange;
     if (estado.contains('Finiquitado')) return Colors.red;
     if (estado.contains('Vencido')) return Colors.redAccent;
@@ -676,6 +725,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
                 decoration: RrhhUi.cardDecoration(),
                 child: ListTile(
                   onTap: () {
+                    _registrarAperturaResultado(resultado);
                     Navigator.pushNamed(
                       context,
                       resultado.ruta,
@@ -747,56 +797,65 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
           ),
           const SizedBox(height: 12),
           ...alertas.take(4).map(
-            (alerta) => Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
-                onTap: () {
-                  Navigator.pushNamed(
-                    context,
-                    '/trabajador_detalle',
-                    arguments: alerta.rut,
-                  );
-                },
-                leading: CircleAvatar(
-                  backgroundColor: alerta.esUrgente
-                      ? Colors.orange.withValues(alpha: 0.16)
-                      : Colors.blue.withValues(alpha: 0.12),
-                  child: Icon(
-                    alerta.esUrgente ? Icons.warning_amber : Icons.schedule,
-                    color: alerta.esUrgente ? Colors.orange : Colors.blue,
+                (alerta) => Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: ListTile(
+                    onTap: () {
+                      HistorialBusquedasData.registrarTrabajadorConsultado(
+                        rut: alerta.rut,
+                        nombreCompleto: alerta.nombreCompleto,
+                        estado: alerta.estado,
+                        obra: alerta.obra,
+                        origen: 'Alerta de finiquito',
+                      );
+                      Navigator.pushNamed(
+                        context,
+                        '/trabajador_detalle',
+                        arguments: alerta.rut,
+                      );
+                    },
+                    leading: CircleAvatar(
+                      backgroundColor: alerta.esUrgente
+                          ? Colors.orange.withValues(alpha: 0.16)
+                          : Colors.blue.withValues(alpha: 0.12),
+                      child: Icon(
+                        alerta.esUrgente ? Icons.warning_amber : Icons.schedule,
+                        color: alerta.esUrgente ? Colors.orange : Colors.blue,
+                      ),
+                    ),
+                    title: Text(alerta.nombreCompleto),
+                    subtitle: Text(
+                      'Termino: ${_formatearFecha(alerta.fechaTermino)}'
+                      '${alerta.obra.isEmpty ? '' : '\nObra: ${alerta.obra}'}',
+                    ),
+                    trailing: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          alerta.estado,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: _colorEstado(alerta.estado),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          alerta.diasRestantes < 0
+                              ? 'Atrasado ${alerta.diasRestantes.abs()} d'
+                              : '${alerta.diasRestantes} d',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: alerta.esUrgente
+                                ? Colors.orange
+                                : Colors.black54,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                title: Text(alerta.nombreCompleto),
-                subtitle: Text(
-                  'Termino: ${_formatearFecha(alerta.fechaTermino)}'
-                  '${alerta.obra.isEmpty ? '' : '\nObra: ${alerta.obra}'}',
-                ),
-                trailing: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      alerta.estado,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: _colorEstado(alerta.estado),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      alerta.diasRestantes < 0
-                          ? 'Atrasado ${alerta.diasRestantes.abs()} d'
-                          : '${alerta.diasRestantes} d',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: alerta.esUrgente ? Colors.orange : Colors.black54,
-                      ),
-                    ),
-                  ],
-                ),
               ),
-            ),
-          ),
         ],
       ),
     );

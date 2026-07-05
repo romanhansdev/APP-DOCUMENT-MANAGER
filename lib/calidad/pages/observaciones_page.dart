@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:open_file/open_file.dart';
 
+import '../../core/platform/pdf_exporter.dart';
 import '../models/casa_model.dart';
 import '../models/observacion_model.dart';
 import '../repositories/observaciones_repository.dart';
@@ -115,14 +115,17 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
 
     try {
       final observaciones = _repository.obtenerPorCasa(casa.id);
-      final archivo = await CalidadObservacionesPdfService.generarPdfCasa(
+      final bytes = await CalidadObservacionesPdfService.generarPdfCasa(
         casa: casa,
         observaciones: observaciones,
       );
 
       if (!mounted) return;
 
-      await OpenFile.open(archivo.path);
+      await exportPdfBytes(
+        bytes: bytes,
+        filename: CalidadObservacionesPdfService.nombreArchivoCasa(casa),
+      );
       messenger.showSnackBar(
         const SnackBar(
           content: Text('PDF generado con las observaciones de la casa.'),

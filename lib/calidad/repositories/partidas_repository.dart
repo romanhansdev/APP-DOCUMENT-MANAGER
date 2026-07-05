@@ -25,16 +25,34 @@ class PartidasRepository {
       descripcion: 'Aplicación y terminación de pasta en muros y cielos.',
     ),
     const PartidaCalidadModel(
+      id: 'pasta-muro',
+      codigo: 'PMU',
+      nombre: 'Pasta muro',
+      descripcion: 'Pasta muro con secuencia de trabajo por casa.',
+    ),
+    const PartidaCalidadModel(
       id: 'latex',
       codigo: 'LTX',
       nombre: 'Latex',
       descripcion: 'Control de cobertura y terminación en látex.',
     ),
     const PartidaCalidadModel(
+      id: 'aparejo-latex-cielo-muro',
+      codigo: 'ALC',
+      nombre: 'Aparejo látex cielo y muro',
+      descripcion: 'Primeras manos de aparejo látex en cielo y muros.',
+    ),
+    const PartidaCalidadModel(
       id: 'esmalte',
       codigo: 'ESM',
       nombre: 'Esmalte',
       descripcion: 'Control de esmalte en superficies interiores.',
+    ),
+    const PartidaCalidadModel(
+      id: 'esmalte-cielo-muros',
+      codigo: 'ECM',
+      nombre: 'Esmalte cielo y muros',
+      descripcion: 'Esmalte interior en cielo y muros por casa.',
     ),
     const PartidaCalidadModel(
       id: 'esmalte-maderas',

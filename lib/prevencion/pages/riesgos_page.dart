@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -51,6 +52,41 @@ class _RiesgosPageState extends State<RiesgosPage> {
     if (mounted) {
       setState(() {});
     }
+  }
+
+  Widget _buildImagenRiesgo(
+    String path, {
+    required double width,
+    required double height,
+    BoxFit fit = BoxFit.cover,
+    Widget Function()? errorBuilder,
+  }) {
+    final fallback = errorBuilder?.call() ??
+        Container(
+          width: width,
+          height: height,
+          color: const Color(0xFFF1F1F1),
+          alignment: Alignment.center,
+          child: const Text('Foto no disponible'),
+        );
+
+    if (kIsWeb) {
+      return Image.network(
+        path,
+        width: width,
+        height: height,
+        fit: fit,
+        errorBuilder: (_, __, ___) => fallback,
+      );
+    }
+
+    return Image.file(
+      File(path),
+      width: width,
+      height: height,
+      fit: fit,
+      errorBuilder: (_, __, ___) => fallback,
+    );
   }
 
   List<Riesgo> _riesgosBase() {
@@ -319,11 +355,10 @@ class _RiesgosPageState extends State<RiesgosPage> {
                               children: [
                                 ClipRRect(
                                   borderRadius: BorderRadius.circular(14),
-                                  child: Image.file(
-                                    File(fotoPath),
+                                  child: _buildImagenRiesgo(
+                                    fotoPath,
                                     width: 140,
                                     height: 110,
-                                    fit: BoxFit.cover,
                                   ),
                                 ),
                                 Positioned(
@@ -1471,12 +1506,11 @@ class _RiesgosPageState extends State<RiesgosPage> {
 
                   return ClipRRect(
                     borderRadius: BorderRadius.circular(16),
-                    child: Image.file(
-                      File(fotoPath),
+                    child: _buildImagenRiesgo(
+                      fotoPath,
                       width: 140,
                       height: 110,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) {
+                      errorBuilder: () {
                         return Container(
                           width: 140,
                           height: 110,
@@ -1578,12 +1612,11 @@ class _RiesgosPageState extends State<RiesgosPage> {
 
                   return ClipRRect(
                     borderRadius: BorderRadius.circular(16),
-                    child: Image.file(
-                      File(fotoPath),
+                    child: _buildImagenRiesgo(
+                      fotoPath,
                       width: 140,
                       height: 110,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) {
+                      errorBuilder: () {
                         return Container(
                           width: 140,
                           height: 110,

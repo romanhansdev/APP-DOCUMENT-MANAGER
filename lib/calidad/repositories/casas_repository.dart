@@ -15,13 +15,17 @@ class CasasRepository extends ChangeNotifier {
       estadoGeneral: EstadoGeneralCasa.enProceso,
       planoId: 'plano-tipo-a',
       proyectoId: 'proyecto-pullmahue',
+      etapaId: 'etapa-pullmahue-1',
       fechaEntrega: DateTime(2026, 5, 28),
       partidaIds: [
         'yeso',
         'huinchas',
         'pasta',
+        'pasta-muro',
         'latex',
+        'aparejo-latex-cielo-muro',
         'esmalte',
+        'esmalte-cielo-muros',
         'esmalte-maderas',
       ],
     ),
@@ -32,13 +36,17 @@ class CasasRepository extends ChangeNotifier {
       estadoGeneral: EstadoGeneralCasa.observada,
       planoId: 'plano-tipo-a',
       proyectoId: 'proyecto-pullmahue',
+      etapaId: 'etapa-pullmahue-1',
       fechaEntrega: DateTime(2026, 6, 3),
       partidaIds: [
         'yeso',
         'huinchas',
         'pasta',
+        'pasta-muro',
         'latex',
+        'aparejo-latex-cielo-muro',
         'esmalte',
+        'esmalte-cielo-muros',
         'esmalte-maderas',
       ],
     ),
@@ -49,13 +57,17 @@ class CasasRepository extends ChangeNotifier {
       estadoGeneral: EstadoGeneralCasa.pendiente,
       planoId: 'plano-tipo-a',
       proyectoId: 'proyecto-pullmahue',
+      etapaId: 'etapa-pullmahue-1',
       fechaEntrega: DateTime(2026, 6, 10),
       partidaIds: [
         'yeso',
         'huinchas',
         'pasta',
+        'pasta-muro',
         'latex',
+        'aparejo-latex-cielo-muro',
         'esmalte',
+        'esmalte-cielo-muros',
         'esmalte-maderas',
       ],
     ),
@@ -65,6 +77,17 @@ class CasasRepository extends ChangeNotifier {
 
   List<CasaModel> obtenerPorProyecto(String proyectoId) {
     return _casas.where((casa) => casa.proyectoId == proyectoId).toList();
+  }
+
+  List<CasaModel> obtenerPorProyectoYEtapa({
+    required String proyectoId,
+    required String etapaId,
+  }) {
+    return _casas
+        .where(
+          (casa) => casa.proyectoId == proyectoId && casa.etapaId == etapaId,
+        )
+        .toList();
   }
 
   CasaModel? obtenerPorId(String casaId) {
@@ -78,6 +101,7 @@ class CasasRepository extends ChangeNotifier {
 
   CasaModel agregarUnidad({
     required String proyectoId,
+    String? etapaId,
     required String etiquetaUnidad,
     required String numero,
     required String tipo,
@@ -93,6 +117,7 @@ class CasasRepository extends ChangeNotifier {
       estadoGeneral: estadoGeneral,
       planoId: planoId,
       proyectoId: proyectoId,
+      etapaId: etapaId,
       partidaIds: partidaIds ?? const [],
       etiquetaUnidad: etiquetaUnidad.trim(),
       fechaEntrega: fechaEntrega,

@@ -1,8 +1,14 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:open_file/open_file.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
 
+import '../core/platform/pdf_exporter.dart';
 import '../data/contratos_data.dart';
+import '../data/trabajadores_data.dart';
 import 'rrhh_ui.dart';
 
 class ContratosTrabajadorPage extends StatefulWidget {
@@ -14,7 +20,8 @@ class ContratosTrabajadorPage extends StatefulWidget {
   });
 
   @override
-  State<ContratosTrabajadorPage> createState() => _ContratosTrabajadorPageState();
+  State<ContratosTrabajadorPage> createState() =>
+      _ContratosTrabajadorPageState();
 }
 
 class _ContratosTrabajadorPageState extends State<ContratosTrabajadorPage> {
@@ -23,7 +30,8 @@ class _ContratosTrabajadorPageState extends State<ContratosTrabajadorPage> {
     // =========================================================
     // OBTENER CONTRATOS DEL TRABAJADOR
     // =========================================================
-    final contratos = ContratosData.obtenerContratosPorRut(widget.rutTrabajador);
+    final contratos =
+        ContratosData.obtenerContratosPorRut(widget.rutTrabajador);
 
     // =========================================================
     // SEPARAR CONTRATO BASE Y ANEXOS
@@ -40,8 +48,9 @@ class _ContratosTrabajadorPageState extends State<ContratosTrabajadorPage> {
 
     final contratoBase = contratoBasePreferido;
     final bool tieneContratoBase = contratoBase != null;
-    final String estadoContratoBase =
-        (contratoBase?['estado'] ?? 'Sin contrato').toString();
+    final String estadoContratoBase = ContratosData.obtenerEstadoLaboral(
+      widget.rutTrabajador,
+    );
     final _GestionContractual gestion = _resolverGestionContractual(
       tieneContratoBase: tieneContratoBase,
       estadoContratoBase: estadoContratoBase,
@@ -67,7 +76,6 @@ class _ContratosTrabajadorPageState extends State<ContratosTrabajadorPage> {
             ),
           ),
           const SizedBox(height: 8),
-
           if (!tieneContratoBase)
             const Align(
               alignment: Alignment.centerLeft,
@@ -76,7 +84,6 @@ class _ContratosTrabajadorPageState extends State<ContratosTrabajadorPage> {
                 style: TextStyle(color: Colors.grey),
               ),
             ),
-
           if (contratoBase != null) ...[
             Container(
               decoration: RrhhUi.cardDecoration(),
@@ -103,13 +110,9 @@ class _ContratosTrabajadorPageState extends State<ContratosTrabajadorPage> {
                   final path = contratoBase['archivoPath'];
 
                   if (path == null || path.toString().trim().isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Este contrato no tiene un PDF asociado. Adjunta el archivo con el clip.',
-                        ),
-                        backgroundColor: Colors.red,
-                      ),
+                    await _visualizarContratoDemo(
+                      contrato: contratoBase,
+                      esAnexo: false,
                     );
                     return;
                   }
@@ -148,7 +151,6 @@ class _ContratosTrabajadorPageState extends State<ContratosTrabajadorPage> {
             ),
           ),
           const SizedBox(height: 8),
-
           if (anexos.isEmpty)
             const Align(
               alignment: Alignment.centerLeft,
@@ -157,7 +159,6 @@ class _ContratosTrabajadorPageState extends State<ContratosTrabajadorPage> {
                 style: TextStyle(color: Colors.grey),
               ),
             ),
-
           if (anexos.isNotEmpty)
             ...anexos.map(
               (anexo) => Container(
@@ -187,13 +188,9 @@ class _ContratosTrabajadorPageState extends State<ContratosTrabajadorPage> {
                     final path = anexo['archivoPath'];
 
                     if (path == null || path.toString().trim().isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Este anexo no tiene un documento asociado. Adjunta el archivo con el clip.',
-                          ),
-                          backgroundColor: Colors.red,
-                        ),
+                      await _visualizarContratoDemo(
+                        contrato: anexo,
+                        esAnexo: true,
                       );
                       return;
                     }
@@ -240,6 +237,23 @@ class _ContratosTrabajadorPageState extends State<ContratosTrabajadorPage> {
         botonSecundario: 'Renovar contrato',
         modoSecundario: 'renovacion',
         icono: Icons.assignment_turned_in_outlined,
+      );
+    }
+
+    if (estadoContratoBase == 'Finiquito en proceso' ||
+        estadoContratoBase == 'Finiquitado') {
+      return _GestionContractual(
+        titulo: estadoContratoBase == 'Finiquitado'
+            ? 'Contrato cerrado'
+            : 'Finiquito en proceso',
+        descripcion: estadoContratoBase == 'Finiquitado'
+            ? 'Este trabajador ya figura como finiquitado. Solo corresponde revisar respaldo y documentos historicos.'
+            : 'Este trabajador tiene un finiquito solicitado. Antes de cargar una renovacion, revisa si el cierre sigue vigente o si corresponde reabrir el flujo.',
+        botonPrincipal: 'Sin acciones contractuales',
+        modoPrincipal: null,
+        icono: estadoContratoBase == 'Finiquitado'
+            ? Icons.verified_user_outlined
+            : Icons.assignment_late_outlined,
       );
     }
 
@@ -305,7 +319,9 @@ class _ContratosTrabajadorPageState extends State<ContratosTrabajadorPage> {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: () => _abrirFormularioContrato(gestion.modoPrincipal),
+              onPressed: gestion.modoPrincipal == null
+                  ? null
+                  : () => _abrirFormularioContrato(gestion.modoPrincipal),
               icon: const Icon(Icons.arrow_forward_rounded),
               label: Text(gestion.botonPrincipal),
               style: RrhhUi.primaryButtonStyle,
@@ -317,7 +333,8 @@ class _ContratosTrabajadorPageState extends State<ContratosTrabajadorPage> {
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
-                onPressed: () => _abrirFormularioContrato(gestion.modoSecundario),
+                onPressed: () =>
+                    _abrirFormularioContrato(gestion.modoSecundario),
                 icon: const Icon(Icons.add_chart_rounded),
                 label: Text(gestion.botonSecundario!),
                 style: RrhhUi.secondaryButtonStyle,
@@ -389,6 +406,125 @@ class _ContratosTrabajadorPageState extends State<ContratosTrabajadorPage> {
       const SnackBar(
         content: Text('Documento adjuntado correctamente'),
         backgroundColor: Colors.green,
+      ),
+    );
+  }
+
+  Future<void> _visualizarContratoDemo({
+    required Map<String, dynamic> contrato,
+    required bool esAnexo,
+  }) async {
+    final trabajador = TrabajadoresData.obtenerPorRut(widget.rutTrabajador);
+    final nombres = (trabajador?['nombres'] ?? '').toString().trim();
+    final apellidos = (trabajador?['apellidos'] ?? '').toString().trim();
+    final nombreCompleto = '$nombres $apellidos'.trim();
+    final cargo = (trabajador?['cargo'] ?? 'Trabajador').toString().trim();
+    final empresa =
+        (contrato['empresa'] ?? trabajador?['empresa'] ?? 'Empresa demo')
+            .toString()
+            .trim();
+    final obra = (contrato['hito'] ?? trabajador?['hito'] ?? 'Obra demo')
+        .toString()
+        .trim();
+    final tipo = (contrato['tipo'] ?? 'Contrato').toString().trim();
+    final estado = (contrato['estado'] ?? 'Vigente').toString().trim();
+    final inicio = _formatFecha(contrato['fechaInicio']);
+    final termino = _formatFecha(contrato['fechaTermino']);
+    final rutNormalizado =
+        widget.rutTrabajador.replaceAll('.', '').replaceAll('-', '').trim();
+
+    final pdf = pw.Document();
+    pdf.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(32),
+        build: (context) => [
+          pw.Text(
+            esAnexo ? 'ANEXO CONTRACTUAL DEMO' : 'CONTRATO DE TRABAJO DEMO',
+            style: pw.TextStyle(
+              fontSize: 16,
+              fontWeight: pw.FontWeight.bold,
+            ),
+          ),
+          pw.SizedBox(height: 14),
+          pw.Text(
+            'Documento ficticio generado automaticamente para visualizacion dentro de Document Manager.',
+            style: const pw.TextStyle(fontSize: 10),
+          ),
+          pw.SizedBox(height: 22),
+          _pdfRow(
+            'Trabajador',
+            nombreCompleto.isEmpty ? 'Sin nombre' : nombreCompleto,
+          ),
+          _pdfRow('RUT', widget.rutTrabajador),
+          _pdfRow('Empresa', empresa),
+          _pdfRow('Obra', obra),
+          _pdfRow('Cargo', cargo),
+          _pdfRow('Tipo', tipo),
+          _pdfRow('Estado', estado),
+          _pdfRow('Inicio', inicio),
+          _pdfRow('Termino', termino),
+          pw.SizedBox(height: 22),
+          pw.Text(
+            esAnexo
+                ? 'Este anexo demo refleja una modificacion contractual ficticia para efectos de prueba y visualizacion.'
+                : 'Este contrato demo refleja un vinculo laboral ficticio para efectos de prueba y visualizacion.',
+            style: const pw.TextStyle(fontSize: 10.5, lineSpacing: 2),
+          ),
+          pw.SizedBox(height: 18),
+          pw.Text(
+            'Las condiciones laborales, remuneracion, obra y vigencia expuestas en este PDF son solo referenciales para mostrar como se veria un contrato cargado en el sistema.',
+            style: const pw.TextStyle(fontSize: 10.5, lineSpacing: 2),
+          ),
+          pw.SizedBox(height: 24),
+          pw.Text(
+            'Firma empleador: ____________________________',
+            style: const pw.TextStyle(fontSize: 10.5),
+          ),
+          pw.SizedBox(height: 12),
+          pw.Text(
+            'Firma trabajador: ____________________________',
+            style: const pw.TextStyle(fontSize: 10.5),
+          ),
+        ],
+      ),
+    );
+
+    await exportPdfBytes(
+      bytes: Uint8List.fromList(await pdf.save()),
+      filename: '${esAnexo ? 'AnexoDemo' : 'ContratoDemo'}_$rutNormalizado.pdf',
+    );
+
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Se genero un PDF demo para visualizacion.'),
+      ),
+    );
+  }
+
+  pw.Widget _pdfRow(String label, String value) {
+    return pw.Padding(
+      padding: const pw.EdgeInsets.only(bottom: 8),
+      child: pw.Row(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.SizedBox(
+            width: 110,
+            child: pw.Text(
+              label,
+              style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10),
+            ),
+          ),
+          pw.Expanded(
+            child: pw.Text(
+              value.isEmpty ? '-' : value,
+              style: const pw.TextStyle(fontSize: 10),
+            ),
+          ),
+        ],
       ),
     );
   }

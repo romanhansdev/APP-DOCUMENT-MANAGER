@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:open_file/open_file.dart';
 
+import '../../core/platform/pdf_exporter.dart';
 import '../models/casa_model.dart';
 import '../models/espacios_calidad_model.dart';
 import '../models/observacion_model.dart';
@@ -392,14 +392,17 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
 
     try {
       final observaciones = _observacionesRepository.obtenerPorCasa(casa.id);
-      final archivo = await CalidadObservacionesPdfService.generarPdfCasa(
+      final bytes = await CalidadObservacionesPdfService.generarPdfCasa(
         casa: casa,
         observaciones: observaciones,
       );
 
       if (!mounted) return;
 
-      await OpenFile.open(archivo.path);
+      await exportPdfBytes(
+        bytes: bytes,
+        filename: CalidadObservacionesPdfService.nombreArchivoCasa(casa),
+      );
       messenger.showSnackBar(
         const SnackBar(
           content: Text('PDF generado con las observaciones de la vivienda.'),
@@ -896,35 +899,49 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
                       fontSize: 13,
                       color: Color(0xFF66788A),
                     ),
-                  )
-                else
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: sugeridosDisponibles
-                        .map(
-                          (nombre) => ActionChip(
-                            label: Text(nombre),
-                            avatar: const Icon(
-                              Icons.add_circle_outline,
-                              size: 18,
-                              color: Color(0xFF2B5876),
-                            ),
-                            side: const BorderSide(color: Color(0xFFD6E3EF)),
-                            backgroundColor: const Color(0xFFF7FBFE),
-                            labelStyle: const TextStyle(
-                              color: Color(0xFF2B5876),
-                              fontWeight: FontWeight.w600,
-                            ),
-                            onPressed: () => _crearEspacioSugerido(
-                              casa: casa,
-                              nivel: _nivelSeleccionado,
-                              nombre: nombre,
-                            ),
-                          ),
-                        )
-                        .toList(),
                   ),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    ...sugeridosDisponibles.map(
+                      (nombre) => ActionChip(
+                        label: Text(nombre),
+                        avatar: const Icon(
+                          Icons.add_circle_outline,
+                          size: 18,
+                          color: Color(0xFF2B5876),
+                        ),
+                        side: const BorderSide(color: Color(0xFFD6E3EF)),
+                        backgroundColor: const Color(0xFFF7FBFE),
+                        labelStyle: const TextStyle(
+                          color: Color(0xFF2B5876),
+                          fontWeight: FontWeight.w600,
+                        ),
+                        onPressed: () => _crearEspacioSugerido(
+                          casa: casa,
+                          nivel: _nivelSeleccionado,
+                          nombre: nombre,
+                        ),
+                      ),
+                    ),
+                    ActionChip(
+                      label: const Text('Otro sector'),
+                      avatar: const Icon(
+                        Icons.add,
+                        size: 18,
+                        color: Color(0xFF2B5876),
+                      ),
+                      side: const BorderSide(color: Color(0xFFD6E3EF)),
+                      backgroundColor: const Color(0xFFF7FBFE),
+                      labelStyle: const TextStyle(
+                        color: Color(0xFF2B5876),
+                        fontWeight: FontWeight.w700,
+                      ),
+                      onPressed: () => _crearEspacio(casa),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),

@@ -1,17 +1,21 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:intl/intl.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../../core/platform/file_bytes_reader.dart';
 import '../models/casa_model.dart';
 import '../models/observacion_model.dart';
 
 class CalidadObservacionesPdfService {
-  static Future<File> generarPdfCasa({
+  static String nombreArchivoCasa(CasaModel casa) {
+    final fechaFmt = DateFormat('yyyy-MM-dd_HH-mm').format(DateTime.now());
+    return 'Observaciones_${casa.id}_$fechaFmt.pdf';
+  }
+
+  static Future<Uint8List> generarPdfCasa({
     required CasaModel casa,
     required List<ObservacionCalidad> observaciones,
   }) async {
@@ -110,11 +114,7 @@ class CalidadObservacionesPdfService {
       ),
     );
 
-    final dir = await getApplicationDocumentsDirectory();
-    final fechaFmt = DateFormat('yyyy-MM-dd_HH-mm').format(DateTime.now());
-    final file = File('${dir.path}/Observaciones_${casa.id}_$fechaFmt.pdf');
-    await file.writeAsBytes(await pdf.save());
-    return file;
+    return pdf.save();
   }
 
   static String? _claveImagen(ObservacionCalidad observacion) {
@@ -139,7 +139,7 @@ class CalidadObservacionesPdfService {
             observacion.fotoBase64!.isNotEmpty) {
           bytes = base64Decode(observacion.fotoBase64!);
         } else if (observacion.fotoPath != null) {
-          bytes = await File(observacion.fotoPath!).readAsBytes();
+          bytes = await readFileBytesFromPath(observacion.fotoPath!);
         } else {
           continue;
         }

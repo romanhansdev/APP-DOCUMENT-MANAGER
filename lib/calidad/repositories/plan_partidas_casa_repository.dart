@@ -15,6 +15,8 @@ class PlanPartidasCasaRepository extends ChangeNotifier {
       orden: 1,
       fechaInicio: DateTime(2026, 5, 1),
       fechaTermino: DateTime(2026, 5, 4),
+      responsable: 'Mauricio Díaz',
+      responsableUsuarioId: 'cal-sup-001',
       estado: EstadoPlanPartidaCasa.terminada,
       tareasDiarias: [
         TareaDiariaPartidaModel(
@@ -37,6 +39,8 @@ class PlanPartidasCasaRepository extends ChangeNotifier {
       orden: 2,
       fechaInicio: DateTime(2026, 5, 5),
       fechaTermino: DateTime(2026, 5, 8),
+      responsable: 'Mauricio Díaz',
+      responsableUsuarioId: 'cal-sup-001',
       estado: EstadoPlanPartidaCasa.enProceso,
       tareasDiarias: [
         TareaDiariaPartidaModel(
@@ -58,6 +62,7 @@ class PlanPartidasCasaRepository extends ChangeNotifier {
       orden: 3,
       fechaInicio: DateTime(2026, 5, 9),
       fechaTermino: DateTime(2026, 5, 13),
+      responsable: 'Camila Torres',
       estado: EstadoPlanPartidaCasa.pendiente,
       tareasDiarias: [
         TareaDiariaPartidaModel(
@@ -124,6 +129,8 @@ class PlanPartidasCasaRepository extends ChangeNotifier {
     required EstadoPlanPartidaCasa estado,
     DateTime? fechaInicio,
     DateTime? fechaTermino,
+    String? responsable,
+    String? responsableUsuarioId,
   }) {
     final anterior = _planes[_key(casaId, partidaId)];
     _planes[_key(casaId, partidaId)] = (anterior ??
@@ -137,6 +144,8 @@ class PlanPartidasCasaRepository extends ChangeNotifier {
       estado: estado,
       fechaInicio: fechaInicio,
       fechaTermino: fechaTermino,
+      responsable: responsable,
+      responsableUsuarioId: responsableUsuarioId,
     );
     notifyListeners();
   }
@@ -201,6 +210,7 @@ class PlanPartidasCasaRepository extends ChangeNotifier {
     required String partidaId,
     required String descripcion,
     required DateTime fecha,
+    DateTime? fechaTermino,
   }) {
     final plan = obtenerOcrearPlan(
       casaId: casaId,
@@ -214,6 +224,7 @@ class PlanPartidasCasaRepository extends ChangeNotifier {
           id: 'tarea-${DateTime.now().microsecondsSinceEpoch}',
           descripcion: descripcion.trim(),
           fecha: fecha,
+          fechaTermino: fechaTermino,
         ),
       ],
     );
@@ -226,6 +237,7 @@ class PlanPartidasCasaRepository extends ChangeNotifier {
     required String tareaId,
     required String descripcion,
     required DateTime fecha,
+    DateTime? fechaTermino,
   }) {
     final plan = obtenerPlan(casaId: casaId, partidaId: partidaId);
     if (plan == null) return;
@@ -236,6 +248,7 @@ class PlanPartidasCasaRepository extends ChangeNotifier {
                 ? tarea.copyWith(
                     descripcion: descripcion.trim(),
                     fecha: fecha,
+                    fechaTermino: fechaTermino,
                   )
                 : tarea,
           )
@@ -287,7 +300,20 @@ class PlanPartidasCasaRepository extends ChangeNotifier {
 
     for (final plan in _planes.values) {
       for (final tarea in plan.tareasDiarias) {
-        if (!tarea.fecha.isBefore(inicio) && tarea.fecha.isBefore(fin)) {
+        final inicioTarea = DateTime(
+          tarea.fecha.year,
+          tarea.fecha.month,
+          tarea.fecha.day,
+        );
+        final terminoBase = tarea.fechaTermino ?? tarea.fecha;
+        final terminoTarea = DateTime(
+          terminoBase.year,
+          terminoBase.month,
+          terminoBase.day,
+        ).add(const Duration(days: 1));
+        final cruzaDia =
+            inicioTarea.isBefore(fin) && terminoTarea.isAfter(inicio);
+        if (cruzaDia) {
           items.add((
             casaId: plan.casaId,
             partidaId: plan.partidaId,

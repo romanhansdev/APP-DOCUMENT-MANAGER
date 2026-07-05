@@ -1,122 +1,43 @@
+import 'trabajadores_data.dart';
+
 class ContratosData {
   // =========================================================
   // DATA INTERNA DE CONTRATOS
   // =========================================================
-  static final List<Map<String, dynamic>> _contratos = [
-    {
-      'rutTrabajador': '12.345.678-5',
-      'tipo': 'Plazo indefinido',
-      'empresa': 'Constructora Alto Valle SpA',
-      'fechaInicio': DateTime(2025, 9, 2),
-      'fechaTermino': null,
-      'hito': 'Condominio Alto Valle - Etapa 2',
-      'archivoPath': null,
-      'esAnexo': false,
-      'estado': 'Vigente',
-    },
-    {
-      'rutTrabajador': '13.456.789-6',
-      'tipo': 'Plazo indefinido',
-      'empresa': 'Constructora Alto Valle SpA',
-      'fechaInicio': DateTime(2024, 11, 18),
-      'fechaTermino': null,
-      'hito': 'Edificio Mirador Norte',
-      'archivoPath': null,
-      'esAnexo': false,
-      'estado': 'Vigente',
-    },
-    {
-      'rutTrabajador': '14.567.890-7',
-      'tipo': 'Plazo indefinido',
-      'empresa': 'Servicios Industriales Delta Ltda.',
-      'fechaInicio': DateTime(2025, 3, 10),
-      'fechaTermino': null,
-      'hito': 'Bodega Logistica Quilicura',
-      'archivoPath': null,
-      'esAnexo': false,
-      'estado': 'Vigente',
-    },
-    {
-      'rutTrabajador': '15.678.901-8',
-      'tipo': 'Plazo indefinido',
-      'empresa': 'Montajes del Sur SPA',
-      'fechaInicio': DateTime(2025, 7, 1),
-      'fechaTermino': null,
-      'hito': 'Hospital Provincial - Block B',
-      'archivoPath': null,
-      'esAnexo': false,
-      'estado': 'Vigente',
-    },
-    {
-      'rutTrabajador': '16.789.012-9',
-      'tipo': 'Plazo fijo',
-      'empresa': 'Constructora Alto Valle SpA',
-      'fechaInicio': DateTime(2026, 3, 1),
-      'fechaTermino': DateTime(2026, 5, 31),
-      'hito': 'Condominio Alto Valle - Terminaciones Torre A',
-      'archivoPath': null,
-      'esAnexo': false,
-      'estado': 'Vigente',
-    },
-    {
-      'rutTrabajador': '17.890.123-0',
-      'tipo': 'Plazo fijo',
-      'empresa': 'Instalaciones Rivera Ltda.',
-      'fechaInicio': DateTime(2026, 2, 15),
-      'fechaTermino': DateTime(2026, 7, 15),
-      'hito': 'Edificio Mirador Norte - Red humeda',
-      'archivoPath': null,
-      'esAnexo': false,
-      'estado': 'Vigente',
-    },
-    {
-      'rutTrabajador': '18.901.234-1',
-      'tipo': 'Obra o faena',
-      'empresa': 'Excavaciones del Pacifico',
-      'fechaInicio': DateTime(2026, 1, 20),
-      'fechaTermino': DateTime(2026, 10, 30),
-      'hito': 'Movimiento de tierra - Torre C',
-      'archivoPath': null,
-      'esAnexo': false,
-      'estado': 'Vigente',
-    },
-    {
-      'rutTrabajador': '19.012.345-2',
-      'tipo': 'Plazo fijo',
-      'empresa': 'Terminaciones Urbanas SpA',
-      'fechaInicio': DateTime(2026, 1, 5),
-      'fechaTermino': DateTime(2026, 4, 20),
-      'hito': 'Conjunto Don Vicente - Pintura interior',
-      'archivoPath': null,
-      'esAnexo': false,
-      'estadoManual': 'Por finiquitar',
-      'estado': 'Por finiquitar',
-    },
-    {
-      'rutTrabajador': '20.123.456-3',
-      'tipo': 'Plazo fijo',
-      'empresa': 'Servicios Industriales Delta Ltda.',
-      'fechaInicio': DateTime(2025, 11, 1),
-      'fechaTermino': DateTime(2026, 2, 28),
-      'hito': 'Bodega Logistica Quilicura - Mantencion',
-      'archivoPath': null,
-      'esAnexo': false,
-      'estadoManual': 'Finiquitado',
-      'estado': 'Finiquitado',
-    },
-    {
-      'rutTrabajador': '21.234.567-4',
-      'tipo': 'Obra o faena',
-      'empresa': 'Montajes del Sur SPA',
-      'fechaInicio': DateTime(2025, 8, 1),
-      'fechaTermino': DateTime(2026, 1, 31),
-      'hito': 'Hospital Provincial - Cierre de montaje',
-      'archivoPath': null,
-      'esAnexo': false,
-      'estadoManual': 'Finiquitado',
-      'estado': 'Finiquitado',
-    },
-  ];
+  static final List<Map<String, dynamic>> _contratos = _crearContratosSemilla();
+
+  static List<Map<String, dynamic>> _crearContratosSemilla() {
+    return TrabajadoresData.obtenerTrabajadores().map((trabajador) {
+      final estado = (trabajador['estado'] ?? 'Vigente').toString();
+      final fechaInicio = _toDateTime(trabajador['fecha_inicio']);
+      final fechaTermino = _toDateTime(trabajador['fecha_termino']);
+      final estadoManual = switch (estado) {
+        'Por finiquitar' => 'Por finiquitar',
+        'Finiquitado' => 'Finiquitado',
+        _ => null,
+      };
+
+      return {
+        'rutTrabajador': trabajador['rut'],
+        'tipo': trabajador['tipo_contrato'],
+        'empresa': trabajador['empresa'],
+        'fechaInicio': fechaInicio,
+        'fechaTermino': fechaTermino,
+        'hito': trabajador['hito'],
+        'finiquitoMotivo': trabajador['finiquito_motivo'],
+        'fechaFiniquitoProgramada': _toDateTime(
+          trabajador['finiquito_fecha_programada'],
+        ),
+        'fechaSolicitudFiniquito': _toDateTime(
+          trabajador['finiquito_fecha_solicitud'],
+        ),
+        'archivoPath': null,
+        'esAnexo': false,
+        'estadoManual': estadoManual,
+        'estado': estadoManual ?? estado,
+      };
+    }).toList();
+  }
 
   // =========================================================
   // OBTENER CONTRATOS POR RUT
@@ -152,7 +73,8 @@ class ContratosData {
       'archivoPath': archivoPath,
       'esAnexo': false,
       'estadoManual': estadoManual,
-      'estado': estadoManual ?? _calcularEstadoContrato(fechaInicio, fechaTermino),
+      'estado':
+          estadoManual ?? _calcularEstadoContrato(fechaInicio, fechaTermino),
     });
   }
 
@@ -179,7 +101,8 @@ class ContratosData {
       'archivoPath': archivoPath,
       'esAnexo': false,
       'estadoManual': estadoManual,
-      'estado': estadoManual ?? _calcularEstadoContrato(fechaInicio, fechaTermino),
+      'estado':
+          estadoManual ?? _calcularEstadoContrato(fechaInicio, fechaTermino),
     });
   }
 
@@ -201,7 +124,8 @@ class ContratosData {
       'archivoPath': archivoPath,
       'esAnexo': true,
       'estadoManual': estadoManual,
-      'estado': estadoManual ?? _calcularEstadoContrato(fechaInicio, fechaTermino),
+      'estado':
+          estadoManual ?? _calcularEstadoContrato(fechaInicio, fechaTermino),
     });
   }
 
@@ -253,6 +177,39 @@ class ContratosData {
     return obtenerContratoBaseActivo(rut);
   }
 
+  static String obtenerEstadoLaboral(
+    String rut, {
+    Map<String, dynamic>? trabajador,
+  }) {
+    final contrato = obtenerContratoBasePreferido(rut);
+    final estadoContrato = contrato?['estado']?.toString().trim();
+    if (estadoContrato != null && estadoContrato.isNotEmpty) {
+      return estadoContrato;
+    }
+
+    final estadoTrabajador = trabajador?['estado']?.toString().trim();
+    if (estadoTrabajador != null && estadoTrabajador.isNotEmpty) {
+      return estadoTrabajador;
+    }
+
+    return 'Sin contrato';
+  }
+
+  static String obtenerMotivoFiniquito(String rut) {
+    final contrato = obtenerContratoBasePreferido(rut);
+    return (contrato?['finiquitoMotivo'] ?? '').toString().trim();
+  }
+
+  static DateTime? obtenerFechaFiniquitoProgramada(String rut) {
+    final contrato = obtenerContratoBasePreferido(rut);
+    return _toDateTime(contrato?['fechaFiniquitoProgramada']);
+  }
+
+  static DateTime? obtenerFechaSolicitudFiniquito(String rut) {
+    final contrato = obtenerContratoBasePreferido(rut);
+    return _toDateTime(contrato?['fechaSolicitudFiniquito']);
+  }
+
   // =========================================================
   // VERIFICAR SI EXISTE CONTRATO BASE
   // =========================================================
@@ -275,6 +232,76 @@ class ContratosData {
     contrato['archivoPath'] = archivoPath;
   }
 
+  static void sincronizarContratoBaseTrabajador({
+    required String rut,
+    String? empresa,
+    String? tipo,
+    DateTime? fechaInicio,
+    DateTime? fechaTermino,
+    String? hito,
+  }) {
+    final contrato = obtenerContratoBasePreferido(rut);
+    if (contrato == null) {
+      return;
+    }
+
+    if (empresa != null) {
+      contrato['empresa'] = empresa;
+    }
+    if (tipo != null) {
+      contrato['tipo'] = tipo;
+    }
+    if (fechaInicio != null) {
+      contrato['fechaInicio'] = fechaInicio;
+    }
+    contrato['fechaTermino'] = fechaTermino;
+    if (hito != null) {
+      contrato['hito'] = hito;
+    }
+
+    if (contrato['estadoManual'] == null ||
+        contrato['estadoManual'].toString().trim().isEmpty) {
+      contrato['estado'] = _calcularEstadoContrato(
+        _toDateTime(contrato['fechaInicio']),
+        _toDateTime(contrato['fechaTermino']),
+      );
+    } else {
+      contrato['estado'] = contrato['estadoManual'];
+    }
+  }
+
+  static bool marcarPorFiniquitar(String rut) {
+    final contrato = obtenerContratoBasePreferido(rut);
+    if (contrato == null) {
+      return false;
+    }
+    contrato['estadoManual'] = 'Por finiquitar';
+    contrato['estado'] = 'Por finiquitar';
+    return true;
+  }
+
+  static bool solicitarFiniquito({
+    required String rut,
+    required String motivo,
+    required DateTime fechaFiniquito,
+  }) {
+    final contrato = obtenerContratoBasePreferido(rut);
+    if (contrato == null) {
+      return false;
+    }
+
+    contrato['finiquitoMotivo'] = motivo.trim();
+    contrato['fechaFiniquitoProgramada'] = DateTime(
+      fechaFiniquito.year,
+      fechaFiniquito.month,
+      fechaFiniquito.day,
+    );
+    contrato['fechaSolicitudFiniquito'] = DateTime.now();
+    contrato['estadoManual'] = 'Finiquito en proceso';
+    contrato['estado'] = _resolverEstadoContrato(contrato);
+    return true;
+  }
+
   // =========================================================
   // CALCULAR ESTADO DEL CONTRATO
   // =========================================================
@@ -290,8 +317,20 @@ class ContratosData {
   }
 
   static String _resolverEstadoContrato(Map<String, dynamic> contrato) {
+    final fechaFiniquito = _toDateTime(contrato['fechaFiniquitoProgramada']);
+    if (fechaFiniquito != null) {
+      final hoy = _soloFecha(DateTime.now());
+      final programada = _soloFecha(fechaFiniquito);
+      return programada.isAfter(hoy)
+          ? 'Finiquito en proceso'
+          : 'Finiquitado';
+    }
+
     final estadoManual = contrato['estadoManual']?.toString().trim();
     if (estadoManual != null && estadoManual.isNotEmpty) {
+      if (estadoManual == 'Por finiquitar') {
+        return 'Finiquito en proceso';
+      }
       return estadoManual;
     }
 
@@ -308,6 +347,10 @@ class ContratosData {
     if (value is DateTime) return value;
     if (value is String) return DateTime.tryParse(value);
     return null;
+  }
+
+  static DateTime _soloFecha(DateTime fecha) {
+    return DateTime(fecha.year, fecha.month, fecha.day);
   }
 
   // =========================================================

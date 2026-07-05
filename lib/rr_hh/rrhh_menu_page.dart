@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'data/rrhh_session.dart';
 import 'rrhh_ui.dart';
 
 class RRHHMenuPage extends StatelessWidget {
@@ -7,99 +8,191 @@ class RRHHMenuPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: RrhhUi.appBar('Recursos Humanos'),
-      backgroundColor: RrhhUi.background,
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: RrhhUi.cardDecoration(
-                color: RrhhUi.surfaceSoft,
-                highlighted: true,
+    final session = RrhhSession.instance;
+
+    return AnimatedBuilder(
+      animation: session,
+      builder: (context, _) => Scaffold(
+        appBar: RrhhUi.appBar('Recursos Humanos'),
+        backgroundColor: RrhhUi.background,
+        body: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: RrhhUi.cardDecoration(
+                  color: RrhhUi.surfaceSoft,
+                  highlighted: true,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Gestion de personas',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        color: RrhhUi.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Administra trabajadores, contratos, anexos y documentacion en un solo flujo claro.',
+                      style: TextStyle(
+                        color: RrhhUi.textMuted,
+                        height: 1.4,
+                      ),
+                    ),
+                    if (session.usuarioActivo != null) ...[
+                      const SizedBox(height: 14),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          _rolePill(session.usuarioActivo!.nombre),
+                          _rolePill(session.usuarioActivo!.rol.etiqueta),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
               ),
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              const SizedBox(height: 20),
+              Row(
                 children: [
-                  Text(
-                    'Gestion de personas',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      color: RrhhUi.textPrimary,
+                  if (session.esSupervisorObra)
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF6E8),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: const Color(0xFFF0D49A)),
+                        ),
+                        child: const Text(
+                          'El supervisor puede operar asistencia, planilla y respaldos diarios. La creación de trabajadores y filtros avanzados quedan para administración.',
+                          style: TextStyle(
+                            color: Color(0xFF7E5A16),
+                            height: 1.35,
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    'Administra trabajadores, contratos, anexos y documentacion en un solo flujo claro.',
-                    style: TextStyle(
-                      color: RrhhUi.textMuted,
-                      height: 1.4,
+                  const SizedBox(width: 12),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      session.cerrarSesion();
+                      Navigator.pushReplacementNamed(context, '/rrhh');
+                    },
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: RrhhUi.primaryDark,
+                      side: const BorderSide(color: RrhhUi.border),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                     ),
+                    icon: const Icon(Icons.logout_rounded),
+                    label: const Text('Salir'),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 20),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final crossAxisCount = constraints.maxWidth < 700 ? 1 : 2;
-
-                  return GridView.builder(
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: crossAxisCount,
-                      mainAxisSpacing: 18,
-                      crossAxisSpacing: 18,
-                      mainAxisExtent: 190,
-                    ),
-                    itemCount: 4,
-                    itemBuilder: (_, index) {
-                      final items = [
+              const SizedBox(height: 20),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final crossAxisCount = constraints.maxWidth < 700 ? 1 : 2;
+                    final items = [
+                      if (session.esAdministrador)
                         (
                           icon: Icons.person_add_alt_1_rounded,
                           label: 'Ingresar trabajador',
                           subtitle: 'Nuevo ingreso y anexos',
                           route: '/ingresar_trabajador',
                         ),
-                        (
-                          icon: Icons.groups_rounded,
-                          label: 'Trabajadores',
-                          subtitle: 'Listado general del personal',
-                          route: '/trabajadores',
-                        ),
+                      (
+                        icon: Icons.groups_rounded,
+                        label: 'Trabajadores',
+                        subtitle: 'Listado general del personal',
+                        route: '/trabajadores',
+                      ),
+                      if (session.esAdministrador)
                         (
                           icon: Icons.tune_rounded,
                           label: 'Filtrar documentos',
                           subtitle: 'Busqueda por RUT, estado y fechas',
                           route: '/filtrar_documentos',
                         ),
+                      (
+                        icon: Icons.history_rounded,
+                        label: 'Historial',
+                        subtitle: 'Seguimiento y cargas recientes',
+                        route: '/historial',
+                      ),
+                      if (session.esAdministrador)
                         (
-                          icon: Icons.history_rounded,
-                          label: 'Historial',
-                          subtitle: 'Seguimiento y cargas recientes',
-                          route: '/historial',
+                          icon: Icons.receipt_long_rounded,
+                          label: 'Sueldos y planilla',
+                          subtitle: 'Dias trabajados, horas extra y anticipos',
+                          route: '/sueldos_planilla',
                         ),
-                      ];
+                      (
+                        icon: Icons.fact_check_rounded,
+                        label: session.esSupervisorObra
+                            ? 'Cargar asistencia'
+                            : 'Asistencia',
+                        subtitle: session.esSupervisorObra
+                            ? 'Tarja diaria, foto de respaldo y observaciones'
+                            : 'Revision diaria de asistencia por obra y trabajador',
+                        route: '/cargar_asistencia',
+                      ),
+                    ];
 
-                      final item = items[index];
-                      return _menuButton(
-                        context,
-                        item.icon,
-                        item.label,
-                        item.subtitle,
-                        item.route,
-                      );
-                    },
-                  );
-                },
+                    return GridView.builder(
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: crossAxisCount,
+                        mainAxisSpacing: 18,
+                        crossAxisSpacing: 18,
+                        mainAxisExtent: 190,
+                      ),
+                      itemCount: items.length,
+                      itemBuilder: (_, index) {
+                        final item = items[index];
+                        return _menuButton(
+                          context,
+                          item.icon,
+                          item.label,
+                          item.subtitle,
+                          item.route,
+                        );
+                      },
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _rolePill(String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: RrhhUi.border),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: RrhhUi.primaryDark,
+          fontWeight: FontWeight.w600,
+          fontSize: 12,
         ),
       ),
     );

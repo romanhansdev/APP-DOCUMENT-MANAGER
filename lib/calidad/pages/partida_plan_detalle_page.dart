@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../models/calidad_usuario_model.dart';
 import '../models/casa_model.dart';
 import '../models/plan_partida_casa_model.dart';
 import '../models/partida_model.dart';
 import '../repositories/casas_repository.dart';
 import '../repositories/partidas_repository.dart';
 import '../repositories/plan_partidas_casa_repository.dart';
+import '../repositories/usuarios_calidad_repository.dart';
 
 class PartidaPlanDetalleArgs {
   const PartidaPlanDetalleArgs({
@@ -29,6 +31,8 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
   final PartidasRepository _partidasRepository = PartidasRepository.instance;
   final PlanPartidasCasaRepository _planRepository =
       PlanPartidasCasaRepository.instance;
+  final UsuariosCalidadRepository _usuariosCalidadRepository =
+      UsuariosCalidadRepository.instance;
 
   @override
   void initState() {
@@ -57,6 +61,10 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
     return '$dia/$mes/${fecha.year}';
   }
 
+  bool _esMismoDia(DateTime a, DateTime b) {
+    return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
+
   Future<DateTime?> _seleccionarFecha(DateTime? inicial) async {
     final hoy = DateTime.now();
     return showDatePicker(
@@ -65,6 +73,24 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
       firstDate: DateTime(hoy.year - 2),
       lastDate: DateTime(hoy.year + 5),
     );
+  }
+
+  List<UsuarioCalidad> _supervisoresPlataforma() {
+    return _usuariosCalidadRepository.todos
+        .where(
+          (usuario) => usuario.activo && usuario.rol == RolCalidad.supervisor,
+        )
+        .toList(growable: false);
+  }
+
+  String _etiquetaResponsable(PlanPartidaCasaModel plan) {
+    final nombre = (plan.responsable ?? '').trim();
+    if (nombre.isEmpty) {
+      return '';
+    }
+    return (plan.responsableUsuarioId ?? '').trim().isNotEmpty
+        ? '@$nombre'
+        : nombre;
   }
 
   Color _colorEstado(EstadoPlanPartidaCasa estado) {
@@ -86,9 +112,23 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
     required PlanPartidaCasaModel plan,
   }) async {
     final ordenController = TextEditingController(text: plan.orden.toString());
+    final maestroController = TextEditingController(
+      text: (plan.responsableUsuarioId ?? '').trim().isEmpty
+          ? (plan.responsable ?? '')
+          : '',
+    );
     var fechaInicio = plan.fechaInicio;
     var fechaTermino = plan.fechaTermino;
     var estado = plan.estado;
+    final supervisores = _supervisoresPlataforma();
+    var responsableEsSupervisor =
+        (plan.responsableUsuarioId ?? '').trim().isNotEmpty ||
+            (plan.responsable ?? '').trim().isEmpty;
+    UsuarioCalidad? supervisorSeleccionado =
+        supervisores.cast<UsuarioCalidad?>().firstWhere(
+              (usuario) => usuario?.id == plan.responsableUsuarioId,
+              orElse: () => supervisores.isNotEmpty ? supervisores.first : null,
+            );
 
     final guardado = await showDialog<bool>(
       context: context,
@@ -156,6 +196,61 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
                     });
                   },
                 ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<bool>(
+                  initialValue: responsableEsSupervisor,
+                  decoration: const InputDecoration(
+                    labelText: 'Tipo de responsable',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                      value: true,
+                      child: Text('Supervisor de plataforma'),
+                    ),
+                    DropdownMenuItem(
+                      value: false,
+                      child: Text('Maestro / otro nombre'),
+                    ),
+                  ],
+                  onChanged: (value) {
+                    if (value == null) return;
+                    setDialogState(() {
+                      responsableEsSupervisor = value;
+                    });
+                  },
+                ),
+                const SizedBox(height: 12),
+                if (responsableEsSupervisor)
+                  DropdownButtonFormField<UsuarioCalidad>(
+                    initialValue: supervisorSeleccionado,
+                    decoration: const InputDecoration(
+                      labelText: 'Supervisor etiquetado',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: supervisores
+                        .map(
+                          (usuario) => DropdownMenuItem(
+                            value: usuario,
+                            child: Text('@${usuario.nombre}'),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      if (value == null) return;
+                      setDialogState(() {
+                        supervisorSeleccionado = value;
+                      });
+                    },
+                  )
+                else
+                  TextField(
+                    controller: maestroController,
+                    decoration: const InputDecoration(
+                      labelText: 'Nombre del maestro',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
                 if (casa.fechaEntrega != null)
                   Container(
                     width: double.infinity,
@@ -184,6 +279,13 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
               onPressed: () {
                 final orden =
                     int.tryParse(ordenController.text.trim()) ?? plan.orden;
+                if (responsableEsSupervisor && supervisorSeleccionado == null) {
+                  return;
+                }
+                if (!responsableEsSupervisor &&
+                    maestroController.text.trim().isEmpty) {
+                  return;
+                }
                 _planRepository.guardarPlan(
                   casaId: casa.id,
                   partidaId: partida.id,
@@ -191,6 +293,12 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
                   estado: estado,
                   fechaInicio: fechaInicio,
                   fechaTermino: fechaTermino,
+                  responsable: responsableEsSupervisor
+                      ? supervisorSeleccionado?.nombre
+                      : maestroController.text.trim(),
+                  responsableUsuarioId: responsableEsSupervisor
+                      ? supervisorSeleccionado?.id
+                      : null,
                 );
                 Navigator.pop(context, true);
               },
@@ -214,7 +322,8 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
   }) async {
     final descripcionController =
         TextEditingController(text: tarea?.descripcion ?? '');
-    var fecha = tarea?.fecha ?? DateTime.now();
+    var fechaInicio = tarea?.fecha ?? DateTime.now();
+    var fechaTermino = tarea?.fechaTermino ?? tarea?.fecha ?? DateTime.now();
 
     final guardada = await showDialog<bool>(
       context: context,
@@ -238,13 +347,31 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.today_outlined),
-                  title: const Text('Fecha'),
-                  subtitle: Text(_formatearFecha(fecha)),
+                  title: const Text('Fecha de partida'),
+                  subtitle: Text(_formatearFecha(fechaInicio)),
                   onTap: () async {
-                    final seleccion = await _seleccionarFecha(fecha);
+                    final seleccion = await _seleccionarFecha(fechaInicio);
                     if (seleccion == null) return;
                     setDialogState(() {
-                      fecha = seleccion;
+                      fechaInicio = seleccion;
+                      if (fechaTermino.isBefore(fechaInicio)) {
+                        fechaTermino = fechaInicio;
+                      }
+                    });
+                  },
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.event_available_outlined),
+                  title: const Text('Fecha de término'),
+                  subtitle: Text(_formatearFecha(fechaTermino)),
+                  onTap: () async {
+                    final seleccion = await _seleccionarFecha(fechaTermino);
+                    if (seleccion == null) return;
+                    setDialogState(() {
+                      fechaTermino = seleccion.isBefore(fechaInicio)
+                          ? fechaInicio
+                          : seleccion;
                     });
                   },
                 ),
@@ -266,7 +393,8 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
                     casaId: casa.id,
                     partidaId: partida.id,
                     descripcion: descripcionController.text,
-                    fecha: fecha,
+                    fecha: fechaInicio,
+                    fechaTermino: fechaTermino,
                   );
                 } else {
                   _planRepository.editarTarea(
@@ -274,7 +402,8 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
                     partidaId: partida.id,
                     tareaId: tarea.id,
                     descripcion: descripcionController.text,
-                    fecha: fecha,
+                    fecha: fechaInicio,
+                    fechaTermino: fechaTermino,
                   );
                 }
                 Navigator.pop(context, true);
@@ -369,6 +498,8 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
                     _buildPill('Orden ${plan.orden}'),
                     _buildPill('Inicio ${_formatearFecha(plan.fechaInicio)}'),
                     _buildPill('Fin ${_formatearFecha(plan.fechaTermino)}'),
+                    if ((plan.responsable ?? '').trim().isNotEmpty)
+                      _buildPill('Resp. ${_etiquetaResponsable(plan)}'),
                     _buildPill('Entrega ${_formatearFecha(casa.fechaEntrega)}'),
                   ],
                 ),
@@ -652,7 +783,11 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Fecha: ${_formatearFecha(tarea.fecha)}',
+                            tarea.fechaTermino != null &&
+                                    !_esMismoDia(
+                                        tarea.fecha, tarea.fechaTermino!)
+                                ? 'Inicio: ${_formatearFecha(tarea.fecha)} · Fin: ${_formatearFecha(tarea.fechaTermino)}'
+                                : 'Fecha: ${_formatearFecha(tarea.fecha)}',
                             style: const TextStyle(
                               fontSize: 12,
                               color: Color(0xFF66788A),

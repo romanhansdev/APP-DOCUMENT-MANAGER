@@ -25,24 +25,28 @@ class TareaDiariaPartidaModel {
     required this.id,
     required this.descripcion,
     required this.fecha,
+    this.fechaTermino,
     this.completada = false,
   });
 
   final String id;
   final String descripcion;
   final DateTime fecha;
+  final DateTime? fechaTermino;
   final bool completada;
 
   TareaDiariaPartidaModel copyWith({
     String? id,
     String? descripcion,
     DateTime? fecha,
+    DateTime? fechaTermino,
     bool? completada,
   }) {
     return TareaDiariaPartidaModel(
       id: id ?? this.id,
       descripcion: descripcion ?? this.descripcion,
       fecha: fecha ?? this.fecha,
+      fechaTermino: fechaTermino ?? this.fechaTermino,
       completada: completada ?? this.completada,
     );
   }
@@ -55,6 +59,8 @@ class PlanPartidaCasaModel {
     required this.orden,
     this.fechaInicio,
     this.fechaTermino,
+    this.responsable,
+    this.responsableUsuarioId,
     this.estado = EstadoPlanPartidaCasa.pendiente,
     this.tareasDiarias = const [],
   });
@@ -64,10 +70,15 @@ class PlanPartidaCasaModel {
   final int orden;
   final DateTime? fechaInicio;
   final DateTime? fechaTermino;
+  final String? responsable;
+  final String? responsableUsuarioId;
   final EstadoPlanPartidaCasa estado;
   final List<TareaDiariaPartidaModel> tareasDiarias;
 
   double get porcentajeTareas {
+    if (estado == EstadoPlanPartidaCasa.terminada) {
+      return 100;
+    }
     if (tareasDiarias.isEmpty) {
       return 0;
     }
@@ -81,6 +92,8 @@ class PlanPartidaCasaModel {
     int? orden,
     DateTime? fechaInicio,
     DateTime? fechaTermino,
+    String? responsable,
+    String? responsableUsuarioId,
     EstadoPlanPartidaCasa? estado,
     List<TareaDiariaPartidaModel>? tareasDiarias,
   }) {
@@ -90,6 +103,8 @@ class PlanPartidaCasaModel {
       orden: orden ?? this.orden,
       fechaInicio: fechaInicio ?? this.fechaInicio,
       fechaTermino: fechaTermino ?? this.fechaTermino,
+      responsable: responsable ?? this.responsable,
+      responsableUsuarioId: responsableUsuarioId ?? this.responsableUsuarioId,
       estado: estado ?? this.estado,
       tareasDiarias: tareasDiarias ?? this.tareasDiarias,
     );

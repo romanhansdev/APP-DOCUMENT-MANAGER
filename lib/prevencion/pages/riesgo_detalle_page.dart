@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:open_file/open_file.dart';
 
@@ -130,26 +131,51 @@ class _RiesgoDetallePageState extends State<RiesgoDetallePage> {
               final path = paths[index];
               return ClipRRect(
                 borderRadius: BorderRadius.circular(16),
-                child: Image.file(
-                  File(path),
+                child: _buildImagenRiesgo(
+                  path,
                   width: 180,
                   height: 140,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) {
-                    return Container(
-                      width: 180,
-                      height: 140,
-                      color: const Color(0xFFF1F1F1),
-                      alignment: Alignment.center,
-                      child: const Text('Foto no disponible'),
-                    );
-                  },
                 ),
               );
             },
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildImagenRiesgo(
+    String path, {
+    required double width,
+    required double height,
+    BoxFit fit = BoxFit.cover,
+  }) {
+    Widget fallback() {
+      return Container(
+        width: width,
+        height: height,
+        color: const Color(0xFFF1F1F1),
+        alignment: Alignment.center,
+        child: const Text('Foto no disponible'),
+      );
+    }
+
+    if (kIsWeb) {
+      return Image.network(
+        path,
+        width: width,
+        height: height,
+        fit: fit,
+        errorBuilder: (_, __, ___) => fallback(),
+      );
+    }
+
+    return Image.file(
+      File(path),
+      width: width,
+      height: height,
+      fit: fit,
+      errorBuilder: (_, __, ___) => fallback(),
     );
   }
 

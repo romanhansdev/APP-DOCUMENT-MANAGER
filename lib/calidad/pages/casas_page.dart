@@ -189,158 +189,6 @@ class _CasasPageState extends State<CasasPage> {
     );
   }
 
-  Future<void> _agregarUnidad(ProyectoCalidadModel proyecto) async {
-    final formKey = GlobalKey<FormState>();
-    final numeroController = TextEditingController();
-    final tipoController = TextEditingController(text: 'Tipo A');
-    String etiquetaUnidad = 'Casa';
-    var estado = EstadoGeneralCasa.pendiente;
-    DateTime? fechaEntrega = proyecto.fechaEntrega;
-
-    final creada = await showDialog<CasaModel>(
-      context: context,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: Text('Crear unidad en ${proyecto.nombre}'),
-              content: Form(
-                key: formKey,
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      DropdownButtonFormField<String>(
-                        initialValue: etiquetaUnidad,
-                        decoration: const InputDecoration(
-                          labelText: 'Tipo de unidad',
-                          border: OutlineInputBorder(),
-                        ),
-                        items: const [
-                          DropdownMenuItem(value: 'Casa', child: Text('Casa')),
-                          DropdownMenuItem(
-                            value: 'Edificio',
-                            child: Text('Edificio'),
-                          ),
-                          DropdownMenuItem(value: 'Piso', child: Text('Piso')),
-                        ],
-                        onChanged: (value) {
-                          if (value == null) return;
-                          setDialogState(() {
-                            etiquetaUnidad = value;
-                          });
-                        },
-                      ),
-                      const SizedBox(height: 14),
-                      TextFormField(
-                        controller: numeroController,
-                        decoration: InputDecoration(
-                          labelText: 'Identificador',
-                          hintText: etiquetaUnidad == 'Casa'
-                              ? 'Ej: 81'
-                              : 'Ej: Torre A / Nivel 3',
-                          border: const OutlineInputBorder(),
-                        ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Ingresa un identificador.';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 14),
-                      TextFormField(
-                        controller: tipoController,
-                        decoration: const InputDecoration(
-                          labelText: 'Tipo o bloque',
-                          hintText: 'Ej: Tipo A / Torre Norte / Nivel 3',
-                          border: OutlineInputBorder(),
-                        ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Ingresa el tipo o bloque.';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 14),
-                      DropdownButtonFormField<EstadoGeneralCasa>(
-                        initialValue: estado,
-                        decoration: const InputDecoration(
-                          labelText: 'Estado inicial',
-                          border: OutlineInputBorder(),
-                        ),
-                        items: EstadoGeneralCasa.values
-                            .map(
-                              (item) => DropdownMenuItem(
-                                value: item,
-                                child: Text(item.etiqueta),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (value) {
-                          if (value == null) return;
-                          setDialogState(() {
-                            estado = value;
-                          });
-                        },
-                      ),
-                      const SizedBox(height: 14),
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.flag_outlined),
-                        title: const Text('Entrega de la unidad'),
-                        subtitle: Text(_formatearFecha(fechaEntrega)),
-                        onTap: () async {
-                          final fecha = await _seleccionarFecha(fechaEntrega);
-                          if (fecha == null) return;
-                          setDialogState(() {
-                            fechaEntrega = fecha;
-                          });
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Cancelar'),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    if (formKey.currentState?.validate() != true) {
-                      return;
-                    }
-                    final casa = _casasRepository.agregarUnidad(
-                      proyectoId: proyecto.id,
-                      etiquetaUnidad: etiquetaUnidad,
-                      numero: numeroController.text,
-                      tipo: tipoController.text,
-                      estadoGeneral: estado,
-                      fechaEntrega: fechaEntrega,
-                    );
-                    Navigator.pop(context, casa);
-                  },
-                  child: const Text('Crear unidad'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-
-    if (!mounted || creada == null) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${creada.nombre} agregada a ${proyecto.nombre}.'),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final casas = _casasRepository.todas;
@@ -375,7 +223,7 @@ class _CasasPageState extends State<CasasPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Proyectos y unidades',
+                  'Proyectos',
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w700,
@@ -384,7 +232,7 @@ class _CasasPageState extends State<CasasPage> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Crea el proyecto primero y luego agrega casas, edificios o pisos dentro de ese mismo flujo.',
+                  'Aquí ves solo el listado de proyectos. Al entrar a cada uno encuentras sus etapas y unidades.',
                   style: TextStyle(
                     fontSize: 14,
                     height: 1.45,
@@ -440,151 +288,40 @@ class _CasasPageState extends State<CasasPage> {
 
   Widget _buildProyectoCard(ProyectoCalidadModel proyecto) {
     final unidades = _casasRepository.obtenerPorProyecto(proyecto.id);
-
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFE1EAF2)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF274055).withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEAF3FA),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const Icon(
-                  Icons.domain_outlined,
-                  color: Color(0xFF2B5876),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      proyecto.nombre,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF22313F),
-                      ),
-                    ),
-                    if (proyecto.descripcion != null &&
-                        proyecto.descripcion!.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        proyecto.descripcion!,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Color(0xFF66788A),
-                        ),
-                      ),
-                    ],
-                    if (proyecto.fechaInicio != null ||
-                        proyecto.fechaEntrega != null) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        'Inicio ${_formatearFecha(proyecto.fechaInicio)} · Entrega ${_formatearFecha(proyecto.fechaEntrega)}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF66788A),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              _buildMetricPill('${unidades.length} unidades'),
-            ],
-          ),
-          const SizedBox(height: 16),
-          OutlinedButton.icon(
-            onPressed: () => _agregarUnidad(proyecto),
-            icon: const Icon(Icons.add_home_work_outlined),
-            label: const Text('Crear casa, edificio o piso'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFF2B5876),
-              side: const BorderSide(color: Color(0xFFB7CCDC)),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          if (unidades.isEmpty)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF6F9FC),
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: const Text(
-                'Todavia no hay unidades en este proyecto.',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: Color(0xFF66788A),
-                ),
-              ),
-            )
-          else
-            ...unidades.map(
-              (casa) => Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _buildCasaCard(casa),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCasaCard(CasaModel casa) {
-    final avance = _avanceService.porcentajeCasa(casa);
+    final etapas = proyecto.etapas;
+    final avance = unidades.isEmpty
+        ? 0.0
+        : unidades.map(_avanceService.porcentajeCasa).reduce((a, b) => a + b) /
+            unidades.length;
 
     return InkWell(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(24),
       onTap: () {
         Navigator.pushNamed(
           context,
-          '/calidad_casa_detalle',
-          arguments: casa,
+          '/calidad_proyecto_detalle',
+          arguments: proyecto.id,
         );
       },
       child: Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: const Color(0xFFF9FBFD),
-          borderRadius: BorderRadius.circular(20),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
           border: Border.all(color: const Color(0xFFE1EAF2)),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF274055).withValues(alpha: 0.02),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
+              color: const Color(0xFF274055).withValues(alpha: 0.04),
+              blurRadius: 12,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
                   padding: const EdgeInsets.all(12),
@@ -592,11 +329,9 @@ class _CasasPageState extends State<CasasPage> {
                     color: const Color(0xFFEAF3FA),
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: Icon(
-                    casa.etiquetaUnidad == 'Casa'
-                        ? Icons.home_work_outlined
-                        : Icons.apartment_outlined,
-                    color: const Color(0xFF2B5876),
+                  child: const Icon(
+                    Icons.domain_outlined,
+                    color: Color(0xFF2B5876),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -605,29 +340,35 @@ class _CasasPageState extends State<CasasPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        casa.nombre,
+                        proyecto.nombre,
                         style: const TextStyle(
-                          fontSize: 17,
+                          fontSize: 18,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF22313F),
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${casa.tipo} · ${casa.estadoGeneral.etiqueta}',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Color(0xFF66788A),
+                      if (proyecto.descripcion != null &&
+                          proyecto.descripcion!.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          proyecto.descripcion!,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF66788A),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Entrega ${_formatearFecha(casa.fechaEntrega)}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF86A5BF),
+                      ],
+                      if (proyecto.fechaInicio != null ||
+                          proyecto.fechaEntrega != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          'Inicio ${_formatearFecha(proyecto.fechaInicio)} · Entrega ${_formatearFecha(proyecto.fechaEntrega)}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF66788A),
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
@@ -638,29 +379,14 @@ class _CasasPageState extends State<CasasPage> {
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(999),
-              child: LinearProgressIndicator(
-                value: avance / 100,
-                minHeight: 12,
-                backgroundColor: const Color(0xFFEAF3FA),
-                valueColor: const AlwaysStoppedAnimation(Color(0xFF2B5876)),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Row(
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
               children: [
-                Text(
-                  'Avance ${avance.toStringAsFixed(1)}%',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF2B5876),
-                  ),
-                ),
-                const Spacer(),
-                _buildStateChip(casa.estadoGeneral),
+                _buildMetricPill('${etapas.length} etapas'),
+                _buildMetricPill('${unidades.length} unidades'),
+                _buildMetricPill('Avance ${avance.toStringAsFixed(1)}%'),
               ],
             ),
           ],
@@ -682,42 +408,6 @@ class _CasasPageState extends State<CasasPage> {
           fontSize: 12,
           fontWeight: FontWeight.w600,
           color: Color(0xFF2B5876),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStateChip(EstadoGeneralCasa estado) {
-    Color background;
-    Color foreground;
-
-    switch (estado) {
-      case EstadoGeneralCasa.pendiente:
-        background = const Color(0xFFE8EEF5);
-        foreground = const Color(0xFF617487);
-      case EstadoGeneralCasa.enProceso:
-        background = const Color(0xFFFCE7C9);
-        foreground = const Color(0xFFA96A12);
-      case EstadoGeneralCasa.observada:
-        background = const Color(0xFFF7D7D8);
-        foreground = const Color(0xFFAE3E44);
-      case EstadoGeneralCasa.terminada:
-        background = const Color(0xFFDCEEDC);
-        foreground = const Color(0xFF2B7A4B);
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        estado.etiqueta,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: foreground,
         ),
       ),
     );
