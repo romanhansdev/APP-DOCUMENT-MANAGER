@@ -37,6 +37,8 @@ class ObservacionCalidad {
     this.espacioNombre,
     this.fotoPath,
     this.fotoBase64,
+    this.senalizacionX,
+    this.senalizacionY,
     this.creadaPor,
     this.estado = EstadoObservacion.pendiente,
     this.fechaLevantamiento,
@@ -58,6 +60,8 @@ class ObservacionCalidad {
   final String descripcion;
   final String? fotoPath;
   final String? fotoBase64;
+  final double? senalizacionX;
+  final double? senalizacionY;
   final String? creadaPor;
   final DateTime fechaCreacion;
   final EstadoObservacion estado;
@@ -80,6 +84,8 @@ class ObservacionCalidad {
     String? descripcion,
     Object? fotoPath = _valorNoDefinidoObservacion,
     Object? fotoBase64 = _valorNoDefinidoObservacion,
+    Object? senalizacionX = _valorNoDefinidoObservacion,
+    Object? senalizacionY = _valorNoDefinidoObservacion,
     Object? creadaPor = _valorNoDefinidoObservacion,
     DateTime? fechaCreacion,
     EstadoObservacion? estado,
@@ -110,6 +116,12 @@ class ObservacionCalidad {
       fotoBase64: fotoBase64 == _valorNoDefinidoObservacion
           ? this.fotoBase64
           : fotoBase64 as String?,
+      senalizacionX: senalizacionX == _valorNoDefinidoObservacion
+          ? this.senalizacionX
+          : senalizacionX as double?,
+      senalizacionY: senalizacionY == _valorNoDefinidoObservacion
+          ? this.senalizacionY
+          : senalizacionY as double?,
       creadaPor: creadaPor == _valorNoDefinidoObservacion
           ? this.creadaPor
           : creadaPor as String?,
@@ -142,6 +154,8 @@ class ObservacionCalidad {
       'descripcion': descripcion,
       'fotoPath': fotoPath,
       'fotoBase64': fotoBase64,
+      'senalizacionX': senalizacionX,
+      'senalizacionY': senalizacionY,
       'creadaPor': creadaPor,
       'fechaCreacion': fechaCreacion.toIso8601String(),
       'estado': estado.index,
@@ -167,6 +181,8 @@ class ObservacionCalidad {
       descripcion: map['descripcion'],
       fotoPath: map['fotoPath'],
       fotoBase64: map['fotoBase64'],
+      senalizacionX: (map['senalizacionX'] as num?)?.toDouble(),
+      senalizacionY: (map['senalizacionY'] as num?)?.toDouble(),
       creadaPor: map['creadaPor'],
       fechaCreacion: DateTime.parse(map['fechaCreacion']),
       estado: EstadoObservacion.values[map['estado']],

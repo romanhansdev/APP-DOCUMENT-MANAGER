@@ -108,8 +108,18 @@ class EspaciosCalidadRepository extends ChangeNotifier {
   }
 
   List<NivelCalidadEspacio> obtenerNivelesPorCasa(String casaId) {
+    if (_nivelesPorCasa.containsKey(casaId)) {
+      final niveles = <NivelCalidadEspacio>{
+        ...?_nivelesPorCasa[casaId],
+        ..._espacios
+            .where((espacio) => espacio.casaId == casaId)
+            .map((espacio) => espacio.nivel),
+      }.toList()
+        ..sort((a, b) => a.index.compareTo(b.index));
+      return niveles;
+    }
+
     final niveles = <NivelCalidadEspacio>{
-      ...?_nivelesPorCasa[casaId],
       ..._espacios
           .where((espacio) => espacio.casaId == casaId)
           .map((espacio) => espacio.nivel),
@@ -145,6 +155,36 @@ class EspaciosCalidadRepository extends ChangeNotifier {
     }
 
     final actualizados = [...actuales, nivel]
+      ..sort((a, b) => a.index.compareTo(b.index));
+    _nivelesPorCasa[casaId] = actualizados;
+    notifyListeners();
+    return true;
+  }
+
+  bool eliminarNivel({
+    required String casaId,
+    required NivelCalidadEspacio nivel,
+  }) {
+    final actuales = obtenerNivelesPorCasa(casaId);
+    if (!actuales.contains(nivel)) {
+      return false;
+    }
+
+    final espaciosEliminados = _espacios
+        .where((espacio) => espacio.casaId == casaId && espacio.nivel == nivel)
+        .map((espacio) => espacio.id)
+        .toSet();
+
+    _espacios.removeWhere(
+      (espacio) => espacio.casaId == casaId && espacio.nivel == nivel,
+    );
+    _revisiones.removeWhere(
+      (_, revision) =>
+          revision.casaId == casaId &&
+          espaciosEliminados.contains(revision.espacioId),
+    );
+
+    final actualizados = actuales.where((item) => item != nivel).toList()
       ..sort((a, b) => a.index.compareTo(b.index));
     _nivelesPorCasa[casaId] = actualizados;
     notifyListeners();

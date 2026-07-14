@@ -319,7 +319,7 @@ class DocumentManagerApp extends StatelessWidget {
             break;
 
           case '/calidad_espacios':
-            if (args is CasaModel) {
+            if (args is CasaModel || args is CalidadEspaciosArgs) {
               return MaterialPageRoute(
                 builder: (_) => const CalidadEspaciosPage(),
                 settings: settings,

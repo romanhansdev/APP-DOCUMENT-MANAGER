@@ -16,7 +16,7 @@ class CasasRepository extends ChangeNotifier {
       planoId: 'plano-tipo-a',
       proyectoId: 'proyecto-pullmahue',
       etapaId: 'etapa-pullmahue-1',
-      fechaEntrega: DateTime(2026, 5, 28),
+      fechaInicio: DateTime(2026, 4, 28),
       partidaIds: [
         'yeso',
         'huinchas',
@@ -37,7 +37,7 @@ class CasasRepository extends ChangeNotifier {
       planoId: 'plano-tipo-a',
       proyectoId: 'proyecto-pullmahue',
       etapaId: 'etapa-pullmahue-1',
-      fechaEntrega: DateTime(2026, 6, 3),
+      fechaInicio: DateTime(2026, 5, 2),
       partidaIds: [
         'yeso',
         'huinchas',
@@ -58,7 +58,7 @@ class CasasRepository extends ChangeNotifier {
       planoId: 'plano-tipo-a',
       proyectoId: 'proyecto-pullmahue',
       etapaId: 'etapa-pullmahue-1',
-      fechaEntrega: DateTime(2026, 6, 10),
+      fechaInicio: DateTime(2026, 5, 5),
       partidaIds: [
         'yeso',
         'huinchas',
@@ -99,6 +99,27 @@ class CasasRepository extends ChangeNotifier {
     return null;
   }
 
+  bool renombrarUnidad({
+    required String casaId,
+    required String nombre,
+  }) {
+    final nombreLimpio = nombre.trim();
+    if (nombreLimpio.isEmpty) {
+      return false;
+    }
+
+    for (var i = 0; i < _casas.length; i++) {
+      final casa = _casas[i];
+      if (casa.id != casaId) {
+        continue;
+      }
+      _casas[i] = casa.copyWith(nombrePersonalizado: nombreLimpio);
+      notifyListeners();
+      return true;
+    }
+    return false;
+  }
+
   CasaModel agregarUnidad({
     required String proyectoId,
     String? etapaId,
@@ -108,7 +129,7 @@ class CasasRepository extends ChangeNotifier {
     EstadoGeneralCasa estadoGeneral = EstadoGeneralCasa.pendiente,
     String planoId = 'plano-tipo-a',
     List<String>? partidaIds,
-    DateTime? fechaEntrega,
+    DateTime? fechaInicio,
   }) {
     final unidad = CasaModel(
       id: 'unidad-${DateTime.now().millisecondsSinceEpoch}',
@@ -120,7 +141,7 @@ class CasasRepository extends ChangeNotifier {
       etapaId: etapaId,
       partidaIds: partidaIds ?? const [],
       etiquetaUnidad: etiquetaUnidad.trim(),
-      fechaEntrega: fechaEntrega,
+      fechaInicio: fechaInicio,
     );
     _casas.add(unidad);
     notifyListeners();

@@ -10,6 +10,16 @@ import '../repositories/observaciones_repository.dart';
 import '../repositories/partidas_repository.dart';
 import '../services/calidad_observaciones_pdf_service.dart';
 
+class CalidadEspaciosArgs {
+  const CalidadEspaciosArgs({
+    required this.casa,
+    this.partidaIdPreferida,
+  });
+
+  final CasaModel casa;
+  final String? partidaIdPreferida;
+}
+
 class CalidadEspaciosPage extends StatefulWidget {
   const CalidadEspaciosPage({super.key});
 
@@ -324,6 +334,62 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
     );
   }
 
+  Future<void> _eliminarNivel({
+    required CasaModel casa,
+    required NivelCalidadEspacio nivel,
+  }) async {
+    final espaciosNivel = _espaciosRepository.obtenerEspaciosPorCasaYNivel(
+      casaId: casa.id,
+      nivel: nivel,
+    );
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Eliminar ${nivel.etiqueta}'),
+        content: Text(
+          espaciosNivel.isEmpty
+              ? 'Se quitará este nivel de la vivienda.'
+              : 'Este nivel tiene ${espaciosNivel.length} espacio(s). Al eliminarlo también se eliminarán sus espacios y revisiones asociadas.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFAE3E44),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmar != true) return;
+
+    final eliminado = _espaciosRepository.eliminarNivel(
+      casaId: casa.id,
+      nivel: nivel,
+    );
+
+    if (!mounted || !eliminado) return;
+
+    final nivelesActualizados =
+        _espaciosRepository.obtenerNivelesPorCasa(casa.id);
+    setState(() {
+      _nivelSeleccionado = nivelesActualizados.contains(_nivelSeleccionado)
+          ? _nivelSeleccionado
+          : nivelesActualizados.first;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('${nivel.etiqueta} eliminado.')),
+    );
+  }
+
   Future<void> _editarEspacio(EspacioCalidadModel espacio) async {
     final controller = TextEditingController(text: espacio.nombre);
     final formKey = GlobalKey<FormState>();
@@ -594,9 +660,12 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
 
   @override
   Widget build(BuildContext context) {
-    final casa = ModalRoute.of(context)!.settings.arguments as CasaModel;
+    final args = ModalRoute.of(context)!.settings.arguments;
+    final casa = args is CalidadEspaciosArgs ? args.casa : args as CasaModel;
+    _partidaSeleccionadaId ??=
+        args is CalidadEspaciosArgs ? args.partidaIdPreferida : null;
     final nivelesCasa = _espaciosRepository.obtenerNivelesPorCasa(casa.id);
-    if (!nivelesCasa.contains(_nivelSeleccionado)) {
+    if (nivelesCasa.isNotEmpty && !nivelesCasa.contains(_nivelSeleccionado)) {
       _nivelSeleccionado = nivelesCasa.first;
     }
     final partidas = casa.partidaIds
@@ -611,15 +680,18 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
         break;
       }
     }
-    final espacios = _espaciosRepository.obtenerEspaciosPorCasaYNivel(
-      casaId: casa.id,
-      nivel: _nivelSeleccionado,
-    );
-    final sugeridosDisponibles =
-        _espaciosRepository.obtenerSugerenciasDisponibles(
-      casaId: casa.id,
-      nivel: _nivelSeleccionado,
-    );
+    final espacios = nivelesCasa.isEmpty
+        ? <EspacioCalidadModel>[]
+        : _espaciosRepository.obtenerEspaciosPorCasaYNivel(
+            casaId: casa.id,
+            nivel: _nivelSeleccionado,
+          );
+    final sugeridosDisponibles = nivelesCasa.isEmpty
+        ? <String>[]
+        : _espaciosRepository.obtenerSugerenciasDisponibles(
+            casaId: casa.id,
+            nivel: _nivelSeleccionado,
+          );
     final totalEspacios = _espaciosRepository.totalEspaciosPorCasa(casa.id);
     final totalObservaciones = _observacionesCasa(casa.id).length;
 
@@ -735,7 +807,9 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
                   runSpacing: 10,
                   children: [
                     ElevatedButton.icon(
-                      onPressed: () => _crearEspacio(casa),
+                      onPressed: nivelesCasa.isEmpty
+                          ? null
+                          : () => _crearEspacio(casa),
                       icon: const Icon(Icons.add_home_work_outlined),
                       label: const Text('Crear espacio'),
                       style: ElevatedButton.styleFrom(
@@ -835,80 +909,86 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
                 Wrap(
                   spacing: 10,
                   runSpacing: 10,
-                  children: nivelesCasa
-                      .map(
-                        (nivel) => ChoiceChip(
-                          label: Text(nivel.etiqueta),
-                          selected: _nivelSeleccionado == nivel,
-                          onSelected: (_) {
-                            setState(() {
-                              _nivelSeleccionado = nivel;
-                            });
-                          },
-                          selectedColor: const Color(0xFFD8EAF8),
-                          labelStyle: TextStyle(
-                            color: _nivelSeleccionado == nivel
-                                ? const Color(0xFF1E4C6B)
-                                : const Color(0xFF536576),
-                            fontWeight: FontWeight.w600,
-                          ),
-                          side: const BorderSide(color: Color(0xFFD6E3EF)),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                      )
-                      .toList(),
+                  children: nivelesCasa.map((nivel) {
+                    return _buildNivelChip(
+                      casa: casa,
+                      nivel: nivel,
+                      seleccionado: _nivelSeleccionado == nivel,
+                    );
+                  }).toList(),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 18),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFE1EAF2)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Espacios sugeridos',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF22313F),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Puedes crear rápido ambientes base para ${_nivelSeleccionado.etiqueta.toLowerCase()}. Después puedes seguir con espacios personalizados.',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    height: 1.4,
-                    color: Color(0xFF66788A),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                if (sugeridosDisponibles.isEmpty)
+          if (nivelesCasa.isEmpty)
+            _buildSinNivelesState(casa)
+          else ...[
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: const Color(0xFFE1EAF2)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   const Text(
-                    'Ya agregaste todos los espacios sugeridos para este nivel.',
+                    'Espacios sugeridos',
                     style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF22313F),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Puedes crear rápido ambientes base para ${_nivelSeleccionado.etiqueta.toLowerCase()}. Después puedes seguir con espacios personalizados.',
+                    style: const TextStyle(
                       fontSize: 13,
+                      height: 1.4,
                       color: Color(0xFF66788A),
                     ),
                   ),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    ...sugeridosDisponibles.map(
-                      (nombre) => ActionChip(
-                        label: Text(nombre),
+                  const SizedBox(height: 14),
+                  if (sugeridosDisponibles.isEmpty)
+                    const Text(
+                      'Ya agregaste todos los espacios sugeridos para este nivel.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF66788A),
+                      ),
+                    ),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      ...sugeridosDisponibles.map(
+                        (nombre) => ActionChip(
+                          label: Text(nombre),
+                          avatar: const Icon(
+                            Icons.add_circle_outline,
+                            size: 18,
+                            color: Color(0xFF2B5876),
+                          ),
+                          side: const BorderSide(color: Color(0xFFD6E3EF)),
+                          backgroundColor: const Color(0xFFF7FBFE),
+                          labelStyle: const TextStyle(
+                            color: Color(0xFF2B5876),
+                            fontWeight: FontWeight.w600,
+                          ),
+                          onPressed: () => _crearEspacioSugerido(
+                            casa: casa,
+                            nivel: _nivelSeleccionado,
+                            nombre: nombre,
+                          ),
+                        ),
+                      ),
+                      ActionChip(
+                        label: const Text('Otro sector'),
                         avatar: const Icon(
-                          Icons.add_circle_outline,
+                          Icons.add,
                           size: 18,
                           color: Color(0xFF2B5876),
                         ),
@@ -916,37 +996,18 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
                         backgroundColor: const Color(0xFFF7FBFE),
                         labelStyle: const TextStyle(
                           color: Color(0xFF2B5876),
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
                         ),
-                        onPressed: () => _crearEspacioSugerido(
-                          casa: casa,
-                          nivel: _nivelSeleccionado,
-                          nombre: nombre,
-                        ),
+                        onPressed: () => _crearEspacio(casa),
                       ),
-                    ),
-                    ActionChip(
-                      label: const Text('Otro sector'),
-                      avatar: const Icon(
-                        Icons.add,
-                        size: 18,
-                        color: Color(0xFF2B5876),
-                      ),
-                      side: const BorderSide(color: Color(0xFFD6E3EF)),
-                      backgroundColor: const Color(0xFFF7FBFE),
-                      labelStyle: const TextStyle(
-                        color: Color(0xFF2B5876),
-                        fontWeight: FontWeight.w700,
-                      ),
-                      onPressed: () => _crearEspacio(casa),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 18),
-          if (espacios.isEmpty)
+            const SizedBox(height: 18),
+          ],
+          if (nivelesCasa.isNotEmpty && espacios.isEmpty)
             _buildEmptyState()
           else
             ...espacios.map(
@@ -1009,6 +1070,121 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
             ],
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildNivelChip({
+    required CasaModel casa,
+    required NivelCalidadEspacio nivel,
+    required bool seleccionado,
+  }) {
+    return Material(
+      color: seleccionado ? const Color(0xFFD8EAF8) : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: Color(0xFFD6E3EF)),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () {
+          setState(() {
+            _nivelSeleccionado = nivel;
+          });
+        },
+        child: Padding(
+          padding: const EdgeInsets.only(left: 12, right: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (seleccionado) ...[
+                const Icon(
+                  Icons.check,
+                  size: 16,
+                  color: Color(0xFF1E4C6B),
+                ),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                nivel.etiqueta,
+                style: TextStyle(
+                  color: seleccionado
+                      ? const Color(0xFF1E4C6B)
+                      : const Color(0xFF536576),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(width: 4),
+              IconButton(
+                onPressed: () => _eliminarNivel(
+                  casa: casa,
+                  nivel: nivel,
+                ),
+                visualDensity: VisualDensity.compact,
+                tooltip: 'Eliminar nivel',
+                icon: const Icon(
+                  Icons.delete_outline,
+                  size: 18,
+                  color: Color(0xFFAE3E44),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSinNivelesState(CasaModel casa) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(26),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFE1EAF2)),
+      ),
+      child: Column(
+        children: [
+          const Icon(
+            Icons.layers_clear_outlined,
+            size: 42,
+            color: Color(0xFF86A5BF),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'No hay niveles activos en esta vivienda.',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF22313F),
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Agrega un nivel para volver a crear espacios y revisar partidas.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.45,
+              color: Color(0xFF66788A),
+            ),
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: () => _agregarNivel(casa),
+            icon: const Icon(Icons.add_business_outlined),
+            label: const Text('Agregar nivel'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF2B5876),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

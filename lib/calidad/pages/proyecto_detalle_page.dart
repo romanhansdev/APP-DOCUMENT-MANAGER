@@ -145,7 +145,7 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
     String etiquetaUnidad = 'Casa';
     var estado = EstadoGeneralCasa.pendiente;
     var etapaSeleccionada = etapaInicial ?? etapas.first;
-    DateTime? fechaEntrega = proyecto.fechaEntrega;
+    DateTime? fechaInicio = proyecto.fechaInicio ?? DateTime.now();
 
     final creada = await showDialog<CasaModel>(
       context: context,
@@ -260,14 +260,14 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
                       const SizedBox(height: 14),
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.flag_outlined),
-                        title: const Text('Entrega de la unidad'),
-                        subtitle: Text(_formatearFecha(fechaEntrega)),
+                        leading: const Icon(Icons.play_circle_outline),
+                        title: const Text('Inicio de la unidad'),
+                        subtitle: Text(_formatearFecha(fechaInicio)),
                         onTap: () async {
-                          final fecha = await _seleccionarFecha(fechaEntrega);
+                          final fecha = await _seleccionarFecha(fechaInicio);
                           if (fecha == null) return;
                           setDialogState(() {
-                            fechaEntrega = fecha;
+                            fechaInicio = fecha;
                           });
                         },
                       ),
@@ -292,7 +292,7 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
                       numero: numeroController.text,
                       tipo: tipoController.text,
                       estadoGeneral: estado,
-                      fechaEntrega: fechaEntrega,
+                      fechaInicio: fechaInicio,
                     );
                     Navigator.pop(context, casa);
                   },
@@ -636,7 +636,7 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Entrega ${_formatearFecha(casa.fechaEntrega)}',
+                        'Inicio ${_formatearFecha(casa.fechaInicio)}',
                         style: const TextStyle(
                           fontSize: 12,
                           color: Color(0xFF86A5BF),
@@ -652,33 +652,100 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(999),
-              child: LinearProgressIndicator(
-                value: avance / 100,
-                minHeight: 12,
-                backgroundColor: const Color(0xFFEAF3FA),
-                valueColor: const AlwaysStoppedAnimation(Color(0xFF2B5876)),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFFE1EAF2)),
               ),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Text(
-                  'Avance ${avance.toStringAsFixed(1)}%',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF2B5876),
+              child: Row(
+                children: [
+                  _buildProgressRing(avance),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Avance de calidad',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF22313F),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(999),
+                          child: LinearProgressIndicator(
+                            value: avance / 100,
+                            minHeight: 8,
+                            backgroundColor: const Color(0xFFEAF3FA),
+                            valueColor: AlwaysStoppedAnimation(
+                              _colorAvance(avance),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            _buildStateChip(casa.estadoGeneral),
+                            _buildMetricPill(
+                              avance >= 100
+                                  ? 'Lista para cierre'
+                                  : 'Pendiente ${(100 - avance).toStringAsFixed(1)}%',
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const Spacer(),
-                _buildStateChip(casa.estadoGeneral),
-              ],
+                ],
+              ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Color _colorAvance(double avance) {
+    if (avance >= 90) return const Color(0xFF2B7A4B);
+    if (avance >= 50) return const Color(0xFF2B5876);
+    if (avance > 0) return const Color(0xFFA96A12);
+    return const Color(0xFF90A5B7);
+  }
+
+  Widget _buildProgressRing(double avance) {
+    return SizedBox(
+      width: 64,
+      height: 64,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          SizedBox(
+            width: 64,
+            height: 64,
+            child: CircularProgressIndicator(
+              value: avance / 100,
+              strokeWidth: 7,
+              backgroundColor: const Color(0xFFEAF3FA),
+              valueColor: AlwaysStoppedAnimation(_colorAvance(avance)),
+            ),
+          ),
+          Text(
+            '${avance.round()}%',
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF22313F),
+            ),
+          ),
+        ],
       ),
     );
   }

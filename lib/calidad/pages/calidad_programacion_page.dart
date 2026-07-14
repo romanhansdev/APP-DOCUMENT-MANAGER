@@ -293,7 +293,7 @@ class _CalidadProgramacionPageState extends State<CalidadProgramacionPage> {
         runSpacing: 10,
         children: [
           _buildInfoPill(casa.nombre),
-          _buildInfoPill('Entrega ${_formatearFecha(casa.fechaEntrega)}'),
+          _buildInfoPill('Inicio ${_formatearFecha(casa.fechaInicio)}'),
           _buildInfoPill('${planes.length} partidas en corrida'),
           _buildInfoPill('$totalTareasHoy tarea(s) hoy'),
         ],

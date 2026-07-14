@@ -164,33 +164,6 @@ class CalidadPage extends StatelessWidget {
               icono: Icons.home_outlined,
               ruta: '/calidad_casas',
             ),
-            const SizedBox(height: 14),
-            _buildNavigationCard(
-              context: context,
-              titulo: 'Galería de avances',
-              subtitulo:
-                  'Resumen general, por casa y por partida con porcentajes.',
-              icono: Icons.insert_chart_outlined_rounded,
-              ruta: '/calidad_galeria',
-            ),
-            const SizedBox(height: 14),
-            _buildNavigationCard(
-              context: context,
-              titulo: 'Plan de avance visual',
-              subtitulo:
-                  'Visualiza el plano, departamentos y estados por partida.',
-              icono: Icons.map_outlined,
-              ruta: '/avance_plano',
-            ),
-            const SizedBox(height: 14),
-            _buildNavigationCard(
-              context: context,
-              titulo: 'Programación',
-              subtitulo:
-                  'Plan diario, semanal y mensual de partidas por casa y espacio.',
-              icono: Icons.event_note_outlined,
-              ruta: '/calidad_planilla_programacion',
-            ),
           ],
         ),
       ),

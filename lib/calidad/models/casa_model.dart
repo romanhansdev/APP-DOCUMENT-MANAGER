@@ -31,7 +31,8 @@ class CasaModel {
     this.proyectoId = 'proyecto-general',
     this.etapaId,
     this.etiquetaUnidad = 'Casa',
-    this.fechaEntrega,
+    this.nombrePersonalizado,
+    this.fechaInicio,
   });
 
   final String id;
@@ -43,9 +44,16 @@ class CasaModel {
   final String proyectoId;
   final String? etapaId;
   final String etiquetaUnidad;
-  final DateTime? fechaEntrega;
+  final String? nombrePersonalizado;
+  final DateTime? fechaInicio;
 
-  String get nombre => '$etiquetaUnidad $numero';
+  String get nombre {
+    final personalizado = nombrePersonalizado?.trim();
+    if (personalizado != null && personalizado.isNotEmpty) {
+      return personalizado;
+    }
+    return '$etiquetaUnidad $numero';
+  }
 
   CasaModel copyWith({
     String? id,
@@ -57,7 +65,8 @@ class CasaModel {
     String? proyectoId,
     Object? etapaId = _valorNoDefinidoCasa,
     String? etiquetaUnidad,
-    DateTime? fechaEntrega,
+    Object? nombrePersonalizado = _valorNoDefinidoCasa,
+    DateTime? fechaInicio,
   }) {
     return CasaModel(
       id: id ?? this.id,
@@ -70,7 +79,10 @@ class CasaModel {
       etapaId:
           etapaId == _valorNoDefinidoCasa ? this.etapaId : etapaId as String?,
       etiquetaUnidad: etiquetaUnidad ?? this.etiquetaUnidad,
-      fechaEntrega: fechaEntrega ?? this.fechaEntrega,
+      nombrePersonalizado: nombrePersonalizado == _valorNoDefinidoCasa
+          ? this.nombrePersonalizado
+          : nombrePersonalizado as String?,
+      fechaInicio: fechaInicio ?? this.fechaInicio,
     );
   }
 }

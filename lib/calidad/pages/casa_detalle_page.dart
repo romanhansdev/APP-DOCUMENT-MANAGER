@@ -11,6 +11,7 @@ import '../repositories/observaciones_repository.dart';
 import '../repositories/plan_partidas_casa_repository.dart';
 import '../repositories/partidas_repository.dart';
 import '../repositories/usuarios_calidad_repository.dart';
+import 'calidad_espacios_page.dart';
 import 'partida_plan_detalle_page.dart';
 
 /// =======================================
@@ -80,6 +81,61 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
       initialDate: inicial ?? hoy,
       firstDate: DateTime(hoy.year - 2),
       lastDate: DateTime(hoy.year + 5),
+    );
+  }
+
+  Future<void> _editarNombreUnidad(CasaModel casa) async {
+    final controller = TextEditingController(text: casa.nombre);
+    final formKey = GlobalKey<FormState>();
+
+    final guardado = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Editar nombre'),
+        content: Form(
+          key: formKey,
+          child: TextFormField(
+            controller: controller,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: 'Nombre visible',
+              hintText: 'Ej: Piso Depto 101',
+              border: OutlineInputBorder(),
+            ),
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) {
+                return 'Ingresa un nombre para la unidad.';
+              }
+              return null;
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (formKey.currentState?.validate() != true) {
+                return;
+              }
+              final actualizado = _casasRepository.renombrarUnidad(
+                casaId: casa.id,
+                nombre: controller.text,
+              );
+              Navigator.pop(context, actualizado);
+            },
+            child: const Text('Guardar'),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted || guardado != true) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Nombre actualizado correctamente.')),
     );
   }
 
@@ -245,6 +301,20 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
       arguments: PartidaPlanDetalleArgs(
         casaId: casa.id,
         partidaId: partida.id,
+      ),
+    );
+  }
+
+  void _abrirEspacios({
+    required CasaModel casa,
+    PartidaCalidadModel? partida,
+  }) {
+    Navigator.pushNamed(
+      context,
+      '/calidad_espacios',
+      arguments: CalidadEspaciosArgs(
+        casa: casa,
+        partidaIdPreferida: partida?.id,
       ),
     );
   }
@@ -755,13 +825,33 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  casa.nombre,
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF22313F),
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        casa.nombre,
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF22313F),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      onPressed: () => _editarNombreUnidad(casa),
+                      icon: const Icon(Icons.edit_outlined),
+                      tooltip: 'Editar nombre',
+                      color: const Color(0xFF2B5876),
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.white.withValues(alpha: 0.74),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -789,12 +879,32 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
                     _buildMetricPill('$totalEspacios espacios'),
                     _buildMetricPill('$totalObservaciones observaciones'),
                     _buildMetricPill(
-                      'Entrega ${_formatearFecha(casa.fechaEntrega)}',
+                      'Inicio ${_formatearFecha(casa.fechaInicio)}',
                     ),
                   ],
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: 15),
+          _buildOptionCard(
+            context: context,
+            titulo: 'Observaciones',
+            subtitulo:
+                'Registra, revisa, levanta e imprime observaciones de esta vivienda.',
+            icono: Icons.camera_alt_outlined,
+            ruta: '/calidad_observaciones',
+            casa: casa,
+          ),
+          const SizedBox(height: 15),
+          _buildOptionCard(
+            context: context,
+            titulo: 'Niveles y espacios',
+            subtitulo:
+                'Primero elige el nivel y recinto de la casa, luego evalua la partida dentro de ese espacio.',
+            icono: Icons.layers_outlined,
+            ruta: '/calidad_espacios',
+            casa: casa,
           ),
           const SizedBox(height: 15),
           Container(
@@ -927,182 +1037,195 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
                           return LayoutBuilder(
                             builder: (context, constraints) {
                               final compacta = constraints.maxWidth < 640;
-                              return Container(
-                                padding: const EdgeInsets.all(16),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF9FBFD),
-                                  borderRadius: BorderRadius.circular(18),
-                                  border: Border.all(
-                                    color: const Color(0xFFE1EAF2),
-                                  ),
+                              return InkWell(
+                                borderRadius: BorderRadius.circular(18),
+                                onTap: () => _abrirEspacios(
+                                  casa: casa,
+                                  partida: partida,
                                 ),
-                                child: compacta
-                                    ? Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.all(10),
-                                                decoration: BoxDecoration(
-                                                  color:
-                                                      const Color(0xFFEAF3FA),
-                                                  borderRadius:
-                                                      BorderRadius.circular(14),
-                                                ),
-                                                child: Text(
-                                                  partida.codigo,
-                                                  style: const TextStyle(
-                                                    fontSize: 11,
-                                                    fontWeight: FontWeight.w700,
-                                                    color: Color(0xFF2B5876),
-                                                  ),
-                                                ),
-                                              ),
-                                              const SizedBox(width: 14),
-                                              Expanded(
-                                                child: Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    Text(
-                                                      partida.nombre,
-                                                      style: const TextStyle(
-                                                        fontSize: 15,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                        color:
-                                                            Color(0xFF22313F),
-                                                      ),
-                                                    ),
-                                                    const SizedBox(height: 4),
-                                                    Text(
-                                                      partida.descripcion
-                                                              .isEmpty
-                                                          ? 'Sin descripcion adicional.'
-                                                          : partida.descripcion,
-                                                      style: const TextStyle(
-                                                        fontSize: 13,
-                                                        color:
-                                                            Color(0xFF66788A),
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 10),
-                                          Wrap(
-                                            spacing: 8,
-                                            runSpacing: 8,
-                                            children: [
-                                              _buildInlinePill(
-                                                'Orden ${plan.orden}',
-                                              ),
-                                              _buildInlinePill(
-                                                'Inicio ${_formatearFecha(plan.fechaInicio)}',
-                                              ),
-                                              _buildInlinePill(
-                                                'Fin ${_formatearFecha(plan.fechaTermino)}',
-                                              ),
-                                              if ((plan.responsable ?? '')
-                                                  .trim()
-                                                  .isNotEmpty)
-                                                _buildInlinePill(
-                                                  'Resp. ${_etiquetaResponsable(plan)}',
-                                                ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 12),
-                                          _buildPartidaAcciones(
-                                            casa: casa,
-                                            partida: partida,
-                                            plan: plan,
-                                            compacta: true,
-                                          ),
-                                        ],
-                                      )
-                                    : Row(
-                                        children: [
-                                          Container(
-                                            padding: const EdgeInsets.all(10),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFFEAF3FA),
-                                              borderRadius:
-                                                  BorderRadius.circular(14),
-                                            ),
-                                            child: Text(
-                                              partida.codigo,
-                                              style: const TextStyle(
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w700,
-                                                color: Color(0xFF2B5876),
-                                              ),
-                                            ),
-                                          ),
-                                          const SizedBox(width: 14),
-                                          Expanded(
-                                            child: Column(
+                                child: Container(
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF9FBFD),
+                                    borderRadius: BorderRadius.circular(18),
+                                    border: Border.all(
+                                      color: const Color(0xFFE1EAF2),
+                                    ),
+                                  ),
+                                  child: compacta
+                                      ? Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
                                               crossAxisAlignment:
                                                   CrossAxisAlignment.start,
                                               children: [
-                                                Text(
-                                                  partida.nombre,
-                                                  style: const TextStyle(
-                                                    fontSize: 15,
-                                                    fontWeight: FontWeight.w700,
-                                                    color: Color(0xFF22313F),
+                                                Container(
+                                                  padding:
+                                                      const EdgeInsets.all(10),
+                                                  decoration: BoxDecoration(
+                                                    color:
+                                                        const Color(0xFFEAF3FA),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            14),
+                                                  ),
+                                                  child: Text(
+                                                    partida.codigo,
+                                                    style: const TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: Color(0xFF2B5876),
+                                                    ),
                                                   ),
                                                 ),
-                                                const SizedBox(height: 4),
-                                                Text(
-                                                  partida.descripcion.isEmpty
-                                                      ? 'Sin descripcion adicional.'
-                                                      : partida.descripcion,
-                                                  style: const TextStyle(
-                                                    fontSize: 13,
-                                                    color: Color(0xFF66788A),
-                                                  ),
-                                                ),
-                                                const SizedBox(height: 8),
-                                                Wrap(
-                                                  spacing: 8,
-                                                  runSpacing: 8,
-                                                  children: [
-                                                    _buildInlinePill(
-                                                      'Orden ${plan.orden}',
-                                                    ),
-                                                    _buildInlinePill(
-                                                      'Inicio ${_formatearFecha(plan.fechaInicio)}',
-                                                    ),
-                                                    _buildInlinePill(
-                                                      'Fin ${_formatearFecha(plan.fechaTermino)}',
-                                                    ),
-                                                    if ((plan.responsable ?? '')
-                                                        .trim()
-                                                        .isNotEmpty)
-                                                      _buildInlinePill(
-                                                        'Resp. ${_etiquetaResponsable(plan)}',
+                                                const SizedBox(width: 14),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                        partida.nombre,
+                                                        style: const TextStyle(
+                                                          fontSize: 15,
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                          color:
+                                                              Color(0xFF22313F),
+                                                        ),
                                                       ),
-                                                  ],
+                                                      const SizedBox(height: 4),
+                                                      Text(
+                                                        partida.descripcion
+                                                                .isEmpty
+                                                            ? 'Sin descripcion adicional.'
+                                                            : partida
+                                                                .descripcion,
+                                                        style: const TextStyle(
+                                                          fontSize: 13,
+                                                          color:
+                                                              Color(0xFF66788A),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
                                                 ),
                                               ],
                                             ),
-                                          ),
-                                          const SizedBox(width: 12),
-                                          _buildPartidaAcciones(
-                                            casa: casa,
-                                            partida: partida,
-                                            plan: plan,
-                                            compacta: false,
-                                          ),
-                                        ],
-                                      ),
+                                            const SizedBox(height: 10),
+                                            Wrap(
+                                              spacing: 8,
+                                              runSpacing: 8,
+                                              children: [
+                                                _buildInlinePill(
+                                                  'Orden ${plan.orden}',
+                                                ),
+                                                _buildInlinePill(
+                                                  'Inicio ${_formatearFecha(plan.fechaInicio)}',
+                                                ),
+                                                _buildInlinePill(
+                                                  'Fin ${_formatearFecha(plan.fechaTermino)}',
+                                                ),
+                                                if ((plan.responsable ?? '')
+                                                    .trim()
+                                                    .isNotEmpty)
+                                                  _buildInlinePill(
+                                                    'Resp. ${_etiquetaResponsable(plan)}',
+                                                  ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 12),
+                                            _buildPartidaAcciones(
+                                              casa: casa,
+                                              partida: partida,
+                                              plan: plan,
+                                              compacta: true,
+                                            ),
+                                          ],
+                                        )
+                                      : Row(
+                                          children: [
+                                            Container(
+                                              padding: const EdgeInsets.all(10),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFEAF3FA),
+                                                borderRadius:
+                                                    BorderRadius.circular(14),
+                                              ),
+                                              child: Text(
+                                                partida.codigo,
+                                                style: const TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: Color(0xFF2B5876),
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 14),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    partida.nombre,
+                                                    style: const TextStyle(
+                                                      fontSize: 15,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: Color(0xFF22313F),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 4),
+                                                  Text(
+                                                    partida.descripcion.isEmpty
+                                                        ? 'Sin descripcion adicional.'
+                                                        : partida.descripcion,
+                                                    style: const TextStyle(
+                                                      fontSize: 13,
+                                                      color: Color(0xFF66788A),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 8),
+                                                  Wrap(
+                                                    spacing: 8,
+                                                    runSpacing: 8,
+                                                    children: [
+                                                      _buildInlinePill(
+                                                        'Orden ${plan.orden}',
+                                                      ),
+                                                      _buildInlinePill(
+                                                        'Inicio ${_formatearFecha(plan.fechaInicio)}',
+                                                      ),
+                                                      _buildInlinePill(
+                                                        'Fin ${_formatearFecha(plan.fechaTermino)}',
+                                                      ),
+                                                      if ((plan.responsable ??
+                                                              '')
+                                                          .trim()
+                                                          .isNotEmpty)
+                                                        _buildInlinePill(
+                                                          'Resp. ${_etiquetaResponsable(plan)}',
+                                                        ),
+                                                    ],
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            const SizedBox(width: 12),
+                                            _buildPartidaAcciones(
+                                              casa: casa,
+                                              partida: partida,
+                                              plan: plan,
+                                              compacta: false,
+                                            ),
+                                          ],
+                                        ),
+                                ),
                               );
                             },
                           );
@@ -1114,25 +1237,6 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
             ),
           ),
           const SizedBox(height: 15),
-          _buildOptionCard(
-            context: context,
-            titulo: 'Niveles y espacios',
-            subtitulo:
-                'Crea primer nivel, segundo nivel y revisa cada recinto por partida.',
-            icono: Icons.layers_outlined,
-            ruta: '/calidad_espacios',
-            casa: casa,
-          ),
-          const SizedBox(height: 15),
-          _buildOptionCard(
-            context: context,
-            titulo: 'Observaciones',
-            subtitulo:
-                'Consulta todas las observaciones registradas de la vivienda.',
-            icono: Icons.camera_alt_outlined,
-            ruta: '/calidad_observaciones',
-            casa: casa,
-          ),
         ],
       ),
     );

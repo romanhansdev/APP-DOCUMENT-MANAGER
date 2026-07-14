@@ -251,7 +251,7 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
                       border: OutlineInputBorder(),
                     ),
                   ),
-                if (casa.fechaEntrega != null)
+                if (casa.fechaInicio != null)
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
@@ -260,7 +260,7 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Text(
-                      'Entrega de la casa: ${_formatearFecha(casa.fechaEntrega)}',
+                      'Inicio de la unidad: ${_formatearFecha(casa.fechaInicio)}',
                       style: const TextStyle(
                         fontSize: 13,
                         color: Color(0xFF66788A),
@@ -500,7 +500,6 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
                     _buildPill('Fin ${_formatearFecha(plan.fechaTermino)}'),
                     if ((plan.responsable ?? '').trim().isNotEmpty)
                       _buildPill('Resp. ${_etiquetaResponsable(plan)}'),
-                    _buildPill('Entrega ${_formatearFecha(casa.fechaEntrega)}'),
                   ],
                 ),
                 const SizedBox(height: 16),

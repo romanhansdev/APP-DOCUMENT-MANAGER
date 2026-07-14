@@ -82,6 +82,24 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
     required PartidaCalidadModel partida,
     required EstadoRevisionPartidaEspacio estado,
   }) async {
+    final observacionesExistentes = _observacionesRepository
+        .obtenerPorCasa(casa.id)
+        .where(
+          (item) =>
+              item.espacioId == espacio.id && item.partidaId == partida.id,
+        )
+        .toList();
+
+    if (estado == EstadoRevisionPartidaEspacio.observada &&
+        observacionesExistentes.isEmpty) {
+      await _agregarObservacion(
+        casa: casa,
+        espacio: espacio,
+        partida: partida,
+      );
+      return;
+    }
+
     _espaciosRepository.guardarRevision(
       casaId: casa.id,
       espacioId: espacio.id,
@@ -884,16 +902,74 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
               ),
             ],
           ),
-          if (observacionesPartida.isNotEmpty) ...[
+          if (observacionesPartida.isNotEmpty ||
+              revision.estado == EstadoRevisionPartidaEspacio.observada) ...[
             const SizedBox(height: 16),
+            _buildObservacionesPartida(
+              observacionesPartida: observacionesPartida,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildObservacionesPartida({
+    required List<ObservacionCalidad> observacionesPartida,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBF5),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFF1D8B5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.report_problem_outlined,
+                color: Color(0xFFA96A12),
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  observacionesPartida.isEmpty
+                      ? 'Observación pendiente de detalle'
+                      : 'Observaciones registradas',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF22313F),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (observacionesPartida.isEmpty)
+            const Text(
+              'Esta partida está marcada como observada, pero aún no tiene descripción asociada. Agrega una observación para dejar el hallazgo trazable.',
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.4,
+                color: Color(0xFF7E5A16),
+              ),
+            )
+          else
             ...observacionesPartida.take(3).map(
                   (observacion) => Container(
                     width: double.infinity,
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF6F9FC),
-                      borderRadius: BorderRadius.circular(18),
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFF1D8B5)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -907,18 +983,20 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        Text(
-                          'Creada por ${observacion.creadaPor ?? 'Sin usuario'}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF66788A),
-                          ),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            _buildPlanPill(observacion.estado.etiqueta),
+                            _buildPlanPill(
+                              'Creada por ${observacion.creadaPor ?? 'Sin usuario'}',
+                            ),
+                          ],
                         ),
                       ],
                     ),
                   ),
                 ),
-          ],
         ],
       ),
     );
