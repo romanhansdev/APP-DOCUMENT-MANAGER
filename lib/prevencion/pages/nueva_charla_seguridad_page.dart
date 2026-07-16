@@ -95,10 +95,12 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
   InputDecoration _inputDecoration({
     required String label,
     String? hint,
+    String? helper,
   }) {
     return InputDecoration(
       labelText: label,
       hintText: hint,
+      helperText: helper,
       filled: true,
       fillColor: Colors.white,
       border: OutlineInputBorder(
@@ -462,7 +464,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
               const SizedBox(height: 8),
               Text(
                 esEjecucionPlanificada
-                    ? 'Completa en terreno la charla definida por el prevencionista para este programa mensual. Confirma asistentes, extras y evidencia.'
+                    ? 'Esta charla ya fue preparada por el prevencionista dentro del programa mensual. En terreno solo confirma asistentes, extras, firmas y evidencia.'
                     : 'Registra la charla del supervisor, los asistentes del turno y una foto de evidencia del registro o del grupo. Puedes partir desde una plantilla base y luego editarla.',
                 style: const TextStyle(
                   fontSize: 15,
@@ -560,7 +562,11 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                 decoration: _inputDecoration(
                   label: 'Supervisor',
                   hint: 'Nombre del supervisor a cargo',
+                  helper: esEjecucionPlanificada
+                      ? 'Asignado previamente por Prevención'
+                      : null,
                 ),
+                readOnly: esEjecucionPlanificada,
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
                     return 'Ingresa el nombre del supervisor';
@@ -575,7 +581,11 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                 decoration: _inputDecoration(
                   label: 'Sector o frente',
                   hint: 'Ej: Obra gruesa, acceso norte, bodega',
+                  helper: esEjecucionPlanificada
+                      ? 'Definido en la planificación mensual'
+                      : null,
                 ),
+                readOnly: esEjecucionPlanificada,
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
                     return 'Ingresa el sector de la charla';
@@ -592,13 +602,14 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                   hint: 'Selecciona una charla base para autocompletar',
                 ),
                 items: [
-                  const DropdownMenuItem<String?>(
-                    value: null,
-                    child: Text(
-                      'Tema libre',
-                      overflow: TextOverflow.ellipsis,
+                  if (!esEjecucionPlanificada)
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text(
+                        'Tema libre',
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
                   ..._plantillas.map(
                     (plantilla) => DropdownMenuItem<String?>(
                       value: plantilla.id,
@@ -610,7 +621,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                     ),
                   ),
                 ],
-                onChanged: _aplicarPlantilla,
+                onChanged: esEjecucionPlanificada ? null : _aplicarPlantilla,
               ),
               if (_plantillaSeleccionada != null) ...[
                 const SizedBox(height: 14),
@@ -716,7 +727,11 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                 decoration: _inputDecoration(
                   label: 'Tema de la charla',
                   hint: 'Ej: uso de EPP, orden y limpieza, trabajo en altura',
+                  helper: esEjecucionPlanificada
+                      ? 'Preparado por el prevencionista'
+                      : null,
                 ),
+                readOnly: esEjecucionPlanificada,
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
                     return 'Indica el tema principal';
@@ -733,7 +748,11 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                   label: 'Objetivo o mensaje principal',
                   hint:
                       'Resume qué conducta o riesgo se quiso reforzar con el equipo',
+                  helper: esEjecucionPlanificada
+                      ? 'Contenido definido antes del turno'
+                      : null,
                 ),
+                readOnly: esEjecucionPlanificada,
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
                     return 'Describe el objetivo de la charla';
@@ -750,7 +769,11 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                   label: 'Acuerdos o instrucciones',
                   hint:
                       'Ej: revisión de EPP, rutas seguras, orden de herramientas',
+                  helper: esEjecucionPlanificada
+                      ? 'Instrucciones base del plan mensual'
+                      : null,
                 ),
+                readOnly: esEjecucionPlanificada,
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
                     return 'Ingresa los acuerdos o instrucciones';

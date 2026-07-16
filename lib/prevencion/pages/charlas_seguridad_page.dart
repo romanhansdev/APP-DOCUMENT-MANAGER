@@ -1390,7 +1390,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
         backgroundColor: const Color(0xFF8E44AD),
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add_comment_outlined),
-        label: Text(esVistaControl ? 'Registrar charla' : 'Charla extra'),
+        label: Text(esVistaControl ? 'Registrar charla' : 'No planificada'),
       ),
       body: SafeArea(
         child: ListView(

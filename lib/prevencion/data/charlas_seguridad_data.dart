@@ -50,7 +50,8 @@ class CharlasSeguridadRepository extends ChangeNotifier {
       id: 'CS-002',
       obraId: 'obra-001',
       obraNombre: 'Pullmahue',
-      registradoPor: 'Daniela Flores',
+      registradoPor: 'Patricio Salinas',
+      supervisorId: 'usr-sup-001',
       plantillaId: 'plantilla-orden-limpieza',
       categoria: 'Condiciones de la faena',
       supervisor: 'Daniela Flores',
@@ -60,11 +61,7 @@ class CharlasSeguridadRepository extends ChangeNotifier {
           'Reducir riesgos de tropiezo y prevenir uso de herramientas eléctricas defectuosas.',
       acuerdos:
           'Separar residuos por cuadrilla y revisar extensiones antes de iniciar faena.',
-      asistentes: [
-        'Mauricio Díaz',
-        'Jorge Carrasco',
-        'Claudio Vera',
-      ],
+      asistentes: const [],
       riesgosClaves: [
         'Caídas al mismo nivel',
         'Golpes contra materiales mal almacenados',
@@ -78,8 +75,13 @@ class CharlasSeguridadRepository extends ChangeNotifier {
         'ACHS: Procedimiento programa orden y limpieza',
       ],
       evidenciaPath: null,
-      fecha: DateTime.now().subtract(const Duration(days: 1, hours: 1)),
-      estado: EstadoCharla.cerrada,
+      fecha: DateTime.now(),
+      generadaDesdePrograma: true,
+      programaMensualId:
+          'PM-${DateTime.now().year}-${DateTime.now().month.toString().padLeft(2, '0')}-obra-001-a',
+      programaMensualNombre:
+          'Programa mensual ${DateTime.now().month.toString().padLeft(2, '0')} - Pullmahue',
+      estado: EstadoCharla.pendiente,
     ),
     CharlaSeguridad(
       id: 'CS-003',
