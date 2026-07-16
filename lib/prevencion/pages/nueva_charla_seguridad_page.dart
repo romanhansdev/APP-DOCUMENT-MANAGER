@@ -11,6 +11,7 @@ import '../data/prevencion_session.dart';
 import '../models/asistente_charla_model.dart';
 import '../models/charla_seguridad_catalogo_model.dart';
 import '../models/charla_seguridad_model.dart';
+import '../models/obra_prevencion_model.dart';
 import '../services/cruce_rrhh_prevencion_service.dart';
 
 class NuevaCharlaSeguridadPage extends StatefulWidget {
@@ -92,6 +93,25 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
         .obtenerPorId(plantillaId);
   }
 
+  DateTime get _fechaCruce {
+    return widget.charlaPlanificada?.fecha ?? DateTime.now();
+  }
+
+  ObraPrevencion? get _obraContexto {
+    final session = PrevencionSession.instance;
+    final obraActiva = session.obraActiva;
+    if (obraActiva != null) {
+      return obraActiva;
+    }
+
+    final charlaPlanificada = widget.charlaPlanificada;
+    if (charlaPlanificada == null) {
+      return null;
+    }
+
+    return session.obtenerObraPorId(charlaPlanificada.obraId);
+  }
+
   InputDecoration _inputDecoration({
     required String label,
     String? hint,
@@ -153,7 +173,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
   }
 
   void _precargarAsistentesRrhh() {
-    final obra = PrevencionSession.instance.obraActiva;
+    final obra = _obraContexto;
     if (obra == null) {
       return;
     }
@@ -163,7 +183,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
       ..addAll(
         _cruceService.asistentesEsperados(
           obra: obra,
-          fecha: DateTime.now(),
+          fecha: _fechaCruce,
         ),
       );
   }
@@ -268,14 +288,14 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
   }
 
   CruceCharlaRrhh? _cruceActual() {
-    final obra = PrevencionSession.instance.obraActiva;
+    final obra = _obraContexto;
     if (obra == null) {
       return null;
     }
 
     return _cruceService.construirCruce(
       obra: obra,
-      fecha: DateTime.now(),
+      fecha: _fechaCruce,
       asistentesCharla: _asistentes,
     );
   }
@@ -385,7 +405,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
     }
 
     final session = PrevencionSession.instance;
-    final obra = session.obraActiva;
+    final obra = _obraContexto;
     final usuario = session.usuarioActivo;
 
     if (obra == null || usuario == null) {
