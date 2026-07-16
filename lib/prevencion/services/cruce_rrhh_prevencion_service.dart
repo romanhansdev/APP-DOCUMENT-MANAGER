@@ -19,24 +19,98 @@ class CruceRrhhPrevencionService {
       fecha,
       obra: obraRrhh,
     );
+    final prestamosDestino = _planillaRepository.obtenerPrestamosMes(
+      fecha,
+      obraDestino: obraRrhh,
+      dia: fecha.day,
+    );
 
-    return registros
-        .where((registro) {
-          final estado = registro.estadoDia(fecha.day);
-          return estado == EstadoAsistenciaPlanilla.presente ||
-              estado == EstadoAsistenciaPlanilla.medioDia ||
-              estado == EstadoAsistenciaPlanilla.pendiente;
-        })
-        .map(
-          (registro) => AsistenteCharla(
-            rut: registro.rut,
-            nombre: registro.nombreCompleto,
-            cargo: registro.cargo,
-            obraOrigen: registro.obra,
-            tipo: TipoAsistenteCharla.trabajadorObra,
-          ),
-        )
-        .toList();
+    return registros.where((registro) {
+      final estado = registro.estadoDia(fecha.day);
+      return estado == EstadoAsistenciaPlanilla.presente ||
+          estado == EstadoAsistenciaPlanilla.medioDia ||
+          estado == EstadoAsistenciaPlanilla.pendiente;
+    }).map(
+      (registro) {
+        final prestamo = prestamosDestino
+            .where(
+              (item) =>
+                  _normalizarRut(item.rut) == _normalizarRut(registro.rut),
+            )
+            .cast<PrestamoTrabajadorPlanilla?>()
+            .firstWhere((item) => item != null, orElse: () => null);
+        return AsistenteCharla(
+          rut: registro.rut,
+          nombre: registro.nombreCompleto,
+          cargo: registro.cargo,
+          obraOrigen: prestamo?.obraOrigen ?? registro.obra,
+          tipo: prestamo == null
+              ? TipoAsistenteCharla.trabajadorObra
+              : TipoAsistenteCharla.prestamo,
+          observacion: prestamo == null
+              ? null
+              : 'A prestamo desde ${prestamo.obraOrigen}',
+        );
+      },
+    ).toList();
+  }
+
+  AsistenteCharla? resolverAsistentePorRut({
+    required ObraPrevencion obra,
+    required DateTime fecha,
+    required String rut,
+  }) {
+    final rutNormalizado = _normalizarRut(rut);
+    if (rutNormalizado.isEmpty) {
+      return null;
+    }
+
+    final obraRrhh = obra.nombreRrhh;
+    final prestamos = _planillaRepository.obtenerPrestamosMes(
+      fecha,
+      obraDestino: obraRrhh,
+      dia: fecha.day,
+    );
+    PrestamoTrabajadorPlanilla? prestamo;
+    for (final item in prestamos) {
+      if (_normalizarRut(item.rut) == rutNormalizado) {
+        prestamo = item;
+        break;
+      }
+    }
+    if (prestamo != null && prestamo.obraDestino == obraRrhh) {
+      return AsistenteCharla(
+        rut: prestamo.rut,
+        nombre: prestamo.nombreTrabajador,
+        cargo: prestamo.cargo,
+        obraOrigen: prestamo.obraOrigen,
+        tipo: TipoAsistenteCharla.prestamo,
+        observacion: 'A prestamo desde ${prestamo.obraOrigen}',
+      );
+    }
+
+    final registros = _planillaRepository.obtenerPlanillaMes(fecha);
+    for (final registro in registros) {
+      if (_normalizarRut(registro.rut) != rutNormalizado) {
+        continue;
+      }
+
+      final esMismaObra = registro.obra == obraRrhh;
+      return AsistenteCharla(
+        rut: registro.rut,
+        nombre: registro.nombreCompleto,
+        cargo: registro.cargo,
+        obraOrigen: registro.obra,
+        tipo: esMismaObra
+            ? TipoAsistenteCharla.trabajadorObra
+            : TipoAsistenteCharla.prestamo,
+        observacion: esMismaObra
+            ? 'Reconocido desde RRHH'
+            : 'Trabajador de ${registro.obra}; confirmar prestamo en RRHH',
+      );
+    }
+
+    return null;
   }
 
   CruceCharlaRrhh construirCruce({
@@ -58,7 +132,7 @@ class CruceRrhhPrevencionService {
     final extras = asistentesCharla
         .where(
           (asistente) =>
-              asistente.tipo != TipoAsistenteCharla.trabajadorObra ||
+              asistente.tipo == TipoAsistenteCharla.visita ||
               asistente.rut == null ||
               !rutsEsperados.contains(asistente.rut),
         )
@@ -72,6 +146,15 @@ class CruceRrhhPrevencionService {
       faltantes: faltantes,
       extras: extras,
     );
+  }
+
+  String _normalizarRut(String rut) {
+    return rut
+        .toLowerCase()
+        .replaceAll('.', '')
+        .replaceAll('-', '')
+        .replaceAll(' ', '')
+        .trim();
   }
 }
 

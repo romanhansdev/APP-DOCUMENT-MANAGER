@@ -154,19 +154,29 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
   }
 
   void _agregarAsistente() {
-    final nombre = _asistenteController.text.trim();
+    final texto = _asistenteController.text.trim();
 
-    if (nombre.isEmpty) {
+    if (texto.isEmpty) {
       return;
     }
 
+    final obra = _obraContexto;
+    final asistenteRrhh = obra == null
+        ? null
+        : _cruceService.resolverAsistentePorRut(
+            obra: obra,
+            fecha: _fechaCruce,
+            rut: texto,
+          );
+
     setState(() {
       _asistentes.add(
-        AsistenteCharla(
-          nombre: nombre,
-          tipo: TipoAsistenteCharla.visita,
-          observacion: 'Agregado manualmente en Prevención',
-        ),
+        asistenteRrhh ??
+            AsistenteCharla(
+              nombre: texto,
+              tipo: TipoAsistenteCharla.visita,
+              observacion: 'Agregado manualmente en Prevención',
+            ),
       );
       _asistenteController.clear();
     });
@@ -877,8 +887,8 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                             controller: _asistenteController,
                             textCapitalization: TextCapitalization.words,
                             decoration: _inputDecoration(
-                              label: 'Nombre del asistente',
-                              hint: 'Ingresa un trabajador o colaborador',
+                              label: 'RUT o nombre del asistente',
+                              hint: 'Si existe en RRHH, se reconoce por RUT',
                             ),
                             onFieldSubmitted: (_) => _agregarAsistente(),
                           ),
