@@ -44,6 +44,7 @@ import 'package:document_manager/calidad/pages/calidad_planilla_programacion_pag
 import 'package:document_manager/calidad/pages/observaciones_page.dart';
 import 'package:document_manager/calidad/pages/partida_plan_detalle_page.dart';
 import 'package:document_manager/calidad/pages/proyecto_detalle_page.dart';
+import 'package:document_manager/calidad/pages/supervisores_calidad_page.dart';
 import 'package:document_manager/calidad/models/casa_model.dart';
 import 'package:document_manager/calidad/models/espacios_calidad_model.dart';
 import 'package:document_manager/features/avance/presentation/pages/avance_plano_page.dart';
@@ -232,6 +233,7 @@ class DocumentManagerApp extends StatelessWidget {
         '/zonas_restringidas': (_) => const ZonasRestringidasPage(),
         '/calidad': (_) => const CalidadAccesoPage(),
         '/calidad_panel': (_) => const CalidadPage(),
+        '/calidad_supervisores': (_) => const SupervisoresCalidadPage(),
         '/calidad_casas': (_) => const CasasPage(),
         '/calidad_galeria': (_) => const CalidadGaleriaPage(),
         '/calidad_programacion': (_) => const CalidadPlanillaProgramacionPage(),

@@ -156,6 +156,17 @@ class CalidadPage extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: 14),
+            if (session.esAdministrador) ...[
+              _buildNavigationCard(
+                context: context,
+                titulo: 'Supervisores',
+                subtitulo:
+                    'Crea accesos, asigna proyectos y gestiona responsables.',
+                icono: Icons.supervisor_account_outlined,
+                ruta: '/calidad_supervisores',
+              ),
+              const SizedBox(height: 14),
+            ],
             _buildNavigationCard(
               context: context,
               titulo: 'Proyectos',
