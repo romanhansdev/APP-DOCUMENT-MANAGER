@@ -101,7 +101,8 @@ class _CargarAsistenciaPageState extends State<CargarAsistenciaPage> {
   }
 
   String _diaEtiqueta(int dia) {
-    final fecha = DateTime(_fechaSeleccionada.year, _fechaSeleccionada.month, dia);
+    final fecha =
+        DateTime(_fechaSeleccionada.year, _fechaSeleccionada.month, dia);
     final etiqueta = DateFormat('EE', 'es_CL').format(fecha);
     return etiqueta.replaceAll('.', '').substring(0, 2).toUpperCase();
   }
@@ -551,9 +552,8 @@ class _CargarAsistenciaPageState extends State<CargarAsistenciaPage> {
         setDialogState(() {
           fotoNombre = nombre;
           fotoBytes = bytes.isEmpty ? null : bytes;
-          errorCargaFoto = bytes.isEmpty
-              ? 'No se pudo leer la imagen seleccionada.'
-              : null;
+          errorCargaFoto =
+              bytes.isEmpty ? 'No se pudo leer la imagen seleccionada.' : null;
         });
       } catch (_) {
         setDialogState(() {
@@ -678,8 +678,7 @@ class _CargarAsistenciaPageState extends State<CargarAsistenciaPage> {
                                     alignment: Alignment.center,
                                     child: const Text(
                                       'No se pudo previsualizar la imagen.',
-                                      style:
-                                          TextStyle(color: RrhhUi.textMuted),
+                                      style: TextStyle(color: RrhhUi.textMuted),
                                     ),
                                   ),
                                 ),
@@ -887,7 +886,8 @@ class _CargarAsistenciaPageState extends State<CargarAsistenciaPage> {
                   spacing: 10,
                   runSpacing: 10,
                   children: [
-                    if (!DateUtils.isSameDay(_fechaSeleccionada, DateTime.now()))
+                    if (!DateUtils.isSameDay(
+                        _fechaSeleccionada, DateTime.now()))
                       OutlinedButton.icon(
                         onPressed: () {
                           setState(() {
@@ -1382,7 +1382,8 @@ class _CargarAsistenciaPageState extends State<CargarAsistenciaPage> {
                                         ? Icons.adjust_rounded
                                         : ausente
                                             ? Icons.cancel_rounded
-                                            : Icons.radio_button_unchecked_rounded,
+                                            : Icons
+                                                .radio_button_unchecked_rounded,
                             size: 16,
                             color: solicitudTicket != null
                                 ? const Color(0xFF9A6A12)
@@ -1681,6 +1682,8 @@ class _CargarAsistenciaPageState extends State<CargarAsistenciaPage> {
         return const Color(0xFF4A7BB7);
       case EstadoAsistenciaPlanilla.ausente:
         return const Color(0xFFC75A5A);
+      case EstadoAsistenciaPlanilla.aPrestamo:
+        return const Color(0xFF7B61A8);
       case EstadoAsistenciaPlanilla.pendiente:
         return RrhhUi.textMuted;
     }

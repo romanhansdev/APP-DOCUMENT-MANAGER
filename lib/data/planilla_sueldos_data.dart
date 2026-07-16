@@ -42,6 +42,7 @@ enum EstadoAsistenciaPlanilla {
   presente,
   medioDia,
   ausente,
+  aPrestamo,
 }
 
 extension EstadoAsistenciaPlanillaX on EstadoAsistenciaPlanilla {
@@ -55,8 +56,40 @@ extension EstadoAsistenciaPlanillaX on EstadoAsistenciaPlanilla {
         return 'Medio dia';
       case EstadoAsistenciaPlanilla.ausente:
         return 'Ausente';
+      case EstadoAsistenciaPlanilla.aPrestamo:
+        return 'A prestamo';
     }
   }
+}
+
+class PrestamoTrabajadorPlanilla {
+  const PrestamoTrabajadorPlanilla({
+    required this.id,
+    required this.rut,
+    required this.nombreTrabajador,
+    required this.cargo,
+    required this.obraOrigen,
+    required this.obraDestino,
+    required this.fecha,
+    required this.estadoDestino,
+    required this.autorizadoPor,
+    required this.fechaRegistro,
+    this.observacion,
+  });
+
+  final String id;
+  final String rut;
+  final String nombreTrabajador;
+  final String cargo;
+  final String obraOrigen;
+  final String obraDestino;
+  final DateTime fecha;
+  final EstadoAsistenciaPlanilla estadoDestino;
+  final String autorizadoPor;
+  final DateTime fechaRegistro;
+  final String? observacion;
+
+  int get dia => fecha.day;
 }
 
 enum EstadoSolicitudAsistenciaPlanilla {
@@ -326,6 +359,7 @@ class RegistroPlanillaTrabajador {
         return 0.5;
       case EstadoAsistenciaPlanilla.ausente:
       case EstadoAsistenciaPlanilla.pendiente:
+      case EstadoAsistenciaPlanilla.aPrestamo:
         return 0;
     }
   }
@@ -363,6 +397,7 @@ class PlanillaSueldosRepository extends ChangeNotifier {
   final Map<String, List<TarifaRespaldoPlanilla>> _respaldosPorMes = {};
   final Map<String, List<TarjaAsistenciaDiaria>> _tarjasPorMes = {};
   final Map<String, List<FotoPersonalGrupal>> _fotosPersonalPorMes = {};
+  final Map<String, List<PrestamoTrabajadorPlanilla>> _prestamosPorMes = {};
   final Map<String, List<SolicitudCambioAsistenciaPlanilla>>
       _solicitudesPorMes = {};
   String claveMes(DateTime fecha) {
@@ -375,7 +410,10 @@ class PlanillaSueldosRepository extends ChangeNotifier {
     final registros =
         _planillasPorMes.putIfAbsent(key, () => _crearBaseMes(fecha));
     _sincronizarPlanillaMes(fecha, registros);
-    return List.unmodifiable(_planillasPorMes[key]!);
+    return List.unmodifiable([
+      ..._planillasPorMes[key]!,
+      ..._crearRegistrosPrestamosMes(fecha),
+    ]);
   }
 
   List<String> obtenerObrasDisponibles(DateTime fecha) {
@@ -395,6 +433,41 @@ class PlanillaSueldosRepository extends ChangeNotifier {
     );
   }
 
+  List<PrestamoTrabajadorPlanilla> obtenerPrestamosMes(
+    DateTime fecha, {
+    String? obraOrigen,
+    String? obraDestino,
+    int? dia,
+  }) {
+    final prestamos = _prestamosPorMes[claveMes(fecha)] ?? const [];
+    final filtrados = prestamos.where((item) {
+      final coincideOrigen = obraOrigen == null || obraOrigen.trim().isEmpty
+          ? true
+          : item.obraOrigen == obraOrigen;
+      final coincideDestino = obraDestino == null || obraDestino.trim().isEmpty
+          ? true
+          : item.obraDestino == obraDestino;
+      final coincideDia = dia == null ? true : item.dia == dia;
+      return coincideOrigen && coincideDestino && coincideDia;
+    }).toList()
+      ..sort((a, b) => b.fechaRegistro.compareTo(a.fechaRegistro));
+    return List.unmodifiable(filtrados);
+  }
+
+  PrestamoTrabajadorPlanilla? obtenerPrestamoTrabajador({
+    required DateTime fecha,
+    required String rut,
+    int? dia,
+  }) {
+    final prestamos = _prestamosPorMes[claveMes(fecha)] ?? const [];
+    for (final item in prestamos) {
+      if (item.rut == rut && (dia == null || item.dia == dia)) {
+        return item;
+      }
+    }
+    return null;
+  }
+
   List<TarifaRespaldoPlanilla> obtenerRespaldosMes(DateTime fecha) {
     final key = claveMes(fecha);
     return List.unmodifiable(_respaldosPorMes[key] ?? const []);
@@ -410,13 +483,11 @@ class PlanillaSueldosRepository extends ChangeNotifier {
     final filtradas = tarjas.where((item) {
       final coincideObra =
           obra == null || obra.trim().isEmpty ? true : item.obra == obra;
-      final coincideDia =
-          dia == null ? true : item.fechaAsistencia.day == dia;
+      final coincideDia = dia == null ? true : item.fechaAsistencia.day == dia;
       return coincideObra && coincideDia;
     }).toList()
       ..sort((a, b) {
-        final fechaComparada =
-            b.fechaAsistencia.compareTo(a.fechaAsistencia);
+        final fechaComparada = b.fechaAsistencia.compareTo(a.fechaAsistencia);
         if (fechaComparada != 0) {
           return fechaComparada;
         }
@@ -428,15 +499,11 @@ class PlanillaSueldosRepository extends ChangeNotifier {
   List<TarjaAsistenciaDiaria> obtenerTodasLasTarjas({
     String? obra,
   }) {
-    final tarjas = _tarjasPorMes.values
-        .expand((items) => items)
-        .where((item) {
-          return obra == null || obra.trim().isEmpty ? true : item.obra == obra;
-        })
-        .toList()
+    final tarjas = _tarjasPorMes.values.expand((items) => items).where((item) {
+      return obra == null || obra.trim().isEmpty ? true : item.obra == obra;
+    }).toList()
       ..sort((a, b) {
-        final fechaComparada =
-            b.fechaAsistencia.compareTo(a.fechaAsistencia);
+        final fechaComparada = b.fechaAsistencia.compareTo(a.fechaAsistencia);
         if (fechaComparada != 0) {
           return fechaComparada;
         }
@@ -455,8 +522,7 @@ class PlanillaSueldosRepository extends ChangeNotifier {
     final filtradas = fotos.where((item) {
       final coincideObra =
           obra == null || obra.trim().isEmpty ? true : item.obra == obra;
-      final coincideDia =
-          dia == null ? true : item.fechaAsistencia.day == dia;
+      final coincideDia = dia == null ? true : item.fechaAsistencia.day == dia;
       return coincideObra && coincideDia;
     }).toList()
       ..sort((a, b) {
@@ -637,6 +703,71 @@ class PlanillaSueldosRepository extends ChangeNotifier {
       notifyListeners();
     }
     return actualizados;
+  }
+
+  bool registrarPrestamoTrabajador({
+    required DateTime fecha,
+    required String rut,
+    required String obraDestino,
+    required EstadoAsistenciaPlanilla estadoDestino,
+    required String autorizadoPor,
+    String? observacion,
+  }) {
+    if (estadoDestino != EstadoAsistenciaPlanilla.presente &&
+        estadoDestino != EstadoAsistenciaPlanilla.medioDia) {
+      return false;
+    }
+
+    final key = claveMes(fecha);
+    final registros =
+        _planillasPorMes.putIfAbsent(key, () => _crearBaseMes(fecha));
+    final dia = fecha.day;
+
+    for (var i = 0; i < registros.length; i++) {
+      final item = registros[i];
+      if (item.rut != rut) {
+        continue;
+      }
+      if (item.obra == obraDestino) {
+        return false;
+      }
+
+      final asistencia = Map<int, EstadoAsistenciaPlanilla>.from(
+        item.asistenciaPorDia,
+      );
+      final marcaciones = Map<int, DateTime>.from(item.marcacionPorDia);
+      asistencia[dia] = EstadoAsistenciaPlanilla.aPrestamo;
+      marcaciones[dia] = DateTime.now();
+      registros[i] = item.copyWith(
+        asistenciaPorDia: asistencia,
+        marcacionPorDia: marcaciones,
+      );
+
+      final prestamos = _prestamosPorMes.putIfAbsent(key, () => []);
+      prestamos.removeWhere(
+        (prestamo) => prestamo.rut == rut && prestamo.dia == dia,
+      );
+      prestamos.add(
+        PrestamoTrabajadorPlanilla(
+          id: 'prestamo-${DateTime.now().millisecondsSinceEpoch}',
+          rut: item.rut,
+          nombreTrabajador: item.nombreCompleto,
+          cargo: item.cargo,
+          obraOrigen: item.obra,
+          obraDestino: obraDestino,
+          fecha: DateTime(fecha.year, fecha.month, dia),
+          estadoDestino: estadoDestino,
+          autorizadoPor: autorizadoPor.trim(),
+          fechaRegistro: DateTime.now(),
+          observacion: observacion?.trim(),
+        ),
+      );
+
+      notifyListeners();
+      return true;
+    }
+
+    return false;
   }
 
   void actualizarDetalleJornada({
@@ -880,6 +1011,37 @@ class PlanillaSueldosRepository extends ChangeNotifier {
       final index = entry.key;
       final trabajador = entry.value;
       return _crearRegistroBase(fecha, trabajador, index);
+    }).toList();
+  }
+
+  List<RegistroPlanillaTrabajador> _crearRegistrosPrestamosMes(
+    DateTime fecha,
+  ) {
+    final prestamos = _prestamosPorMes[claveMes(fecha)] ?? const [];
+    return prestamos.map((prestamo) {
+      final dia = prestamo.dia;
+      return RegistroPlanillaTrabajador(
+        anio: fecha.year,
+        mes: fecha.month,
+        rut: prestamo.rut,
+        nombreCompleto: prestamo.nombreTrabajador,
+        cargo: prestamo.cargo,
+        obra: prestamo.obraDestino,
+        valorHora: _valorDiaSugerido(prestamo.cargo) / 8,
+        valorDia: _valorDiaSugerido(prestamo.cargo),
+        anticipo: 0,
+        asistenciaPorDia: {
+          dia: prestamo.estadoDestino,
+        },
+        marcacionPorDia: {
+          dia: prestamo.fechaRegistro,
+        },
+        detallePorDia: {
+          dia: DetalleJornadaPlanilla(
+            horario: 'Prestamo desde ${prestamo.obraOrigen}',
+          ),
+        },
+      );
     }).toList();
   }
 

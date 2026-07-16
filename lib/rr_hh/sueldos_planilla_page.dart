@@ -1038,10 +1038,14 @@ class _SueldosPlanillaPageState extends State<SueldosPlanillaPage> {
       rut: item.rut,
       soloPendientes: true,
     );
-    final totalPresentes = _contarEstado(item, diasMes, EstadoAsistenciaPlanilla.presente);
-    final totalMedioDia = _contarEstado(item, diasMes, EstadoAsistenciaPlanilla.medioDia);
-    final totalAusentes = _contarEstado(item, diasMes, EstadoAsistenciaPlanilla.ausente);
-    final totalPendientes = _contarEstado(item, diasMes, EstadoAsistenciaPlanilla.pendiente);
+    final totalPresentes =
+        _contarEstado(item, diasMes, EstadoAsistenciaPlanilla.presente);
+    final totalMedioDia =
+        _contarEstado(item, diasMes, EstadoAsistenciaPlanilla.medioDia);
+    final totalAusentes =
+        _contarEstado(item, diasMes, EstadoAsistenciaPlanilla.ausente);
+    final totalPendientes =
+        _contarEstado(item, diasMes, EstadoAsistenciaPlanilla.pendiente);
     final fechasMarcacion = item.marcacionPorDia.values.toList()
       ..sort((a, b) => b.compareTo(a));
     final ultimaMarcacion =
@@ -1461,6 +1465,8 @@ class _SueldosPlanillaPageState extends State<SueldosPlanillaPage> {
         return const Color(0xFF4A7BB7);
       case EstadoAsistenciaPlanilla.ausente:
         return const Color(0xFFC75A5A);
+      case EstadoAsistenciaPlanilla.aPrestamo:
+        return const Color(0xFF7B61A8);
       case EstadoAsistenciaPlanilla.pendiente:
         return RrhhUi.textMuted;
     }
@@ -1484,6 +1490,8 @@ class _SueldosPlanillaPageState extends State<SueldosPlanillaPage> {
         return const Color(0xFF4A7BB7);
       case EstadoAsistenciaPlanilla.ausente:
         return const Color(0xFFC75A5A);
+      case EstadoAsistenciaPlanilla.aPrestamo:
+        return const Color(0xFF7B61A8);
       case EstadoAsistenciaPlanilla.pendiente:
         return RrhhUi.textMuted;
     }
@@ -1497,6 +1505,8 @@ class _SueldosPlanillaPageState extends State<SueldosPlanillaPage> {
         return const Color(0xFFE8F1FF);
       case EstadoAsistenciaPlanilla.ausente:
         return const Color(0xFFFBE5E5);
+      case EstadoAsistenciaPlanilla.aPrestamo:
+        return const Color(0xFFF0EAFF);
       case EstadoAsistenciaPlanilla.pendiente:
         return Colors.white;
     }
@@ -1510,6 +1520,8 @@ class _SueldosPlanillaPageState extends State<SueldosPlanillaPage> {
         return Icons.adjust_rounded;
       case EstadoAsistenciaPlanilla.ausente:
         return Icons.cancel_rounded;
+      case EstadoAsistenciaPlanilla.aPrestamo:
+        return Icons.swap_horiz_rounded;
       case EstadoAsistenciaPlanilla.pendiente:
         return Icons.radio_button_unchecked_rounded;
     }

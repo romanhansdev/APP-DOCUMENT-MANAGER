@@ -61,6 +61,8 @@ class _FotosTrabajadoresPageState extends State<FotosTrabajadoresPage> {
         return const Color(0xFF4A7BB7);
       case EstadoAsistenciaPlanilla.ausente:
         return const Color(0xFFC75A5A);
+      case EstadoAsistenciaPlanilla.aPrestamo:
+        return const Color(0xFF7B61A8);
       case EstadoAsistenciaPlanilla.pendiente:
         return const Color(0xFF8A7A99);
     }
@@ -138,9 +140,8 @@ class _FotosTrabajadoresPageState extends State<FotosTrabajadoresPage> {
         setDialogState(() {
           fotoNombre = nombre;
           fotoBytes = bytes.isEmpty ? null : bytes;
-          errorCargaFoto = bytes.isEmpty
-              ? 'No se pudo leer la imagen seleccionada.'
-              : null;
+          errorCargaFoto =
+              bytes.isEmpty ? 'No se pudo leer la imagen seleccionada.' : null;
         });
       } catch (_) {
         setDialogState(() {
@@ -272,7 +273,8 @@ class _FotosTrabajadoresPageState extends State<FotosTrabajadoresPage> {
                             children: [
                               Expanded(
                                 child: OutlinedButton(
-                                  onPressed: () => Navigator.pop(context, false),
+                                  onPressed: () =>
+                                      Navigator.pop(context, false),
                                   style: RrhhUi.secondaryButtonStyle,
                                   child: const Text('Cancelar'),
                                 ),
@@ -281,7 +283,8 @@ class _FotosTrabajadoresPageState extends State<FotosTrabajadoresPage> {
                               Expanded(
                                 child: ElevatedButton.icon(
                                   onPressed: () {
-                                    if (fotoBytes == null || fotoBytes!.isEmpty) {
+                                    if (fotoBytes == null ||
+                                        fotoBytes!.isEmpty) {
                                       setDialogState(() {
                                         errorCargaFoto =
                                             'Selecciona una foto grupal antes de guardar.';
@@ -428,7 +431,8 @@ class _FotosTrabajadoresPageState extends State<FotosTrabajadoresPage> {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
-                      onPressed: _obraSeleccionada == null ? null : _subirFotoGrupal,
+                      onPressed:
+                          _obraSeleccionada == null ? null : _subirFotoGrupal,
                       style: RrhhUi.primaryButtonStyle,
                       icon: const Icon(Icons.group_add_outlined),
                       label: const Text('Subir foto grupal del personal'),
@@ -507,7 +511,9 @@ class _FotosTrabajadoresPageState extends State<FotosTrabajadoresPage> {
                             _metric(fotoPrincipal.fotoNombre!),
                         ],
                       ),
-                      if ((fotoPrincipal.observacion ?? '').trim().isNotEmpty) ...[
+                      if ((fotoPrincipal.observacion ?? '')
+                          .trim()
+                          .isNotEmpty) ...[
                         const SizedBox(height: 12),
                         Container(
                           width: double.infinity,
@@ -595,8 +601,8 @@ class _FotosTrabajadoresPageState extends State<FotosTrabajadoresPage> {
                                 children: [
                                   _metric(
                                     estado.etiqueta,
-                                    background:
-                                        _colorEstado(estado).withValues(alpha: 0.12),
+                                    background: _colorEstado(estado)
+                                        .withValues(alpha: 0.12),
                                     foreground: _colorEstado(estado),
                                   ),
                                   if (solicitud != null)
