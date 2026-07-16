@@ -13,7 +13,7 @@ class ProgramaPreventivoRepository extends ChangeNotifier {
     ActividadPreventiva(
       id: 'PP-001',
       obraId: 'obra-001',
-      obraNombre: 'Edificio Vista Norte',
+      obraNombre: 'Pullmahue',
       nombreActividad: 'Charla mensual de trabajo en altura',
       descripcion:
           'Actividad preventiva para reforzar uso de líneas de vida y revisión de anclajes.',
@@ -26,14 +26,14 @@ class ProgramaPreventivoRepository extends ChangeNotifier {
       frecuencia: FrecuenciaActividadPreventiva.mensual,
       tipo: TipoActividadPreventiva.actividad,
       programaMensualId: 'PM-2026-04-obra-001-a',
-      programaMensualNombre: 'Programa mensual abril - Edificio Vista Norte',
+      programaMensualNombre: 'Programa mensual abril - Pullmahue',
       programaMensualMes: DateTime.now().month,
       programaMensualAno: DateTime.now().year,
     ),
     ActividadPreventiva(
       id: 'PP-002',
       obraId: 'obra-001',
-      obraNombre: 'Edificio Vista Norte',
+      obraNombre: 'Pullmahue',
       nombreActividad: 'Inspección de señalización de excavación',
       descripcion:
           'Revisión semanal del cierre perimetral y actualización de barreras de control.',
@@ -46,7 +46,7 @@ class ProgramaPreventivoRepository extends ChangeNotifier {
       frecuencia: FrecuenciaActividadPreventiva.semanal,
       tipo: TipoActividadPreventiva.charlaPlanificada,
       programaMensualId: 'PM-2026-04-obra-001-a',
-      programaMensualNombre: 'Programa mensual abril - Edificio Vista Norte',
+      programaMensualNombre: 'Programa mensual abril - Pullmahue',
       programaMensualMes: DateTime.now().month,
       programaMensualAno: DateTime.now().year,
       charlaPlantillaId: 'plantilla-excavaciones',

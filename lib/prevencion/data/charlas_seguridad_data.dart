@@ -175,6 +175,17 @@ class CharlasSeguridadRepository extends ChangeNotifier {
     notifyListeners();
   }
 
+  void actualizarCharla(CharlaSeguridad charlaActualizada) {
+    final index =
+        _charlas.indexWhere((charla) => charla.id == charlaActualizada.id);
+    if (index == -1) {
+      return;
+    }
+
+    _charlas[index] = charlaActualizada;
+    notifyListeners();
+  }
+
   void agregarCharlas(List<CharlaSeguridad> charlas) {
     if (charlas.isEmpty) {
       return;

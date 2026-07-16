@@ -12,7 +12,12 @@ import '../models/charla_seguridad_model.dart';
 import '../services/cruce_rrhh_prevencion_service.dart';
 
 class NuevaCharlaSeguridadPage extends StatefulWidget {
-  const NuevaCharlaSeguridadPage({super.key});
+  const NuevaCharlaSeguridadPage({
+    super.key,
+    this.charlaPlanificada,
+  });
+
+  final CharlaSeguridad? charlaPlanificada;
 
   @override
   State<NuevaCharlaSeguridadPage> createState() =>
@@ -43,12 +48,25 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
   @override
   void initState() {
     super.initState();
-    _idGenerado = CharlasSeguridadRepository.instance.generarNuevoId();
+    final charlaPlanificada = widget.charlaPlanificada;
+    _idGenerado = charlaPlanificada?.id ??
+        CharlasSeguridadRepository.instance.generarNuevoId();
     final usuario = PrevencionSession.instance.usuarioActivo;
-    if (usuario != null) {
+    if (charlaPlanificada != null) {
+      _supervisorController.text = charlaPlanificada.supervisor;
+      _sectorController.text = charlaPlanificada.sector;
+      _temaController.text = charlaPlanificada.tema;
+      _objetivoController.text = charlaPlanificada.objetivo;
+      _acuerdosController.text = charlaPlanificada.acuerdos;
+      _plantillaSeleccionadaId = charlaPlanificada.plantillaId;
+      _evidenciaPath = charlaPlanificada.evidenciaPath;
+      _asistentes.addAll(charlaPlanificada.asistentesDetalle);
+    } else if (usuario != null) {
       _supervisorController.text = usuario.nombre;
     }
-    _precargarAsistentesRrhh();
+    if (_asistentes.isEmpty) {
+      _precargarAsistentesRrhh();
+    }
   }
 
   @override
@@ -282,6 +300,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
       obraId: obra.id,
       obraNombre: obra.nombre,
       registradoPor: usuario.nombre,
+      supervisorId: widget.charlaPlanificada?.supervisorId,
       plantillaId: _plantillaSeleccionada?.id,
       categoria: _plantillaSeleccionada?.categoria,
       supervisor: _supervisorController.text.trim(),
@@ -303,7 +322,10 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
             const [],
       ),
       evidenciaPath: _evidenciaPath,
-      fecha: DateTime.now(),
+      fecha: widget.charlaPlanificada?.fecha ?? DateTime.now(),
+      generadaDesdePrograma: widget.charlaPlanificada?.generadaDesdePrograma,
+      programaMensualId: widget.charlaPlanificada?.programaMensualId,
+      programaMensualNombre: widget.charlaPlanificada?.programaMensualNombre,
       estado: EstadoCharla.realizada,
     );
 
@@ -316,6 +338,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
     final obra = session.obraActiva;
     final usuario = session.usuarioActivo;
     final cruce = _cruceActual();
+    final esEjecucionPlanificada = widget.charlaPlanificada != null;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF6F4F7),
@@ -331,18 +354,22 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              const Text(
-                'Charla diaria de seguridad',
-                style: TextStyle(
+              Text(
+                esEjecucionPlanificada
+                    ? 'Ejecutar charla planificada'
+                    : 'Charla diaria de seguridad',
+                style: const TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.bold,
                   color: Color(0xFF1F1F1F),
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Registra la charla del supervisor, los asistentes del turno y una foto de evidencia del registro o del grupo. Puedes partir desde una plantilla base y luego editarla.',
-                style: TextStyle(
+              Text(
+                esEjecucionPlanificada
+                    ? 'Completa en terreno la charla definida por el prevencionista para este programa mensual. Confirma asistentes, extras y evidencia.'
+                    : 'Registra la charla del supervisor, los asistentes del turno y una foto de evidencia del registro o del grupo. Puedes partir desde una plantilla base y luego editarla.',
+                style: const TextStyle(
                   fontSize: 15,
                   color: Color(0xFF6B6B6B),
                   height: 1.4,
@@ -384,9 +411,11 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                             ),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
-                            'Catálogo base con referencias preventivas sugeridas',
-                            style: TextStyle(
+                          Text(
+                            esEjecucionPlanificada
+                                ? 'Charla cargada desde programa mensual'
+                                : 'Catálogo base con referencias preventivas sugeridas',
+                            style: const TextStyle(
                               fontSize: 12,
                               color: Color(0xFF6E5681),
                             ),
@@ -885,9 +914,11 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                   ),
                 ),
                 icon: const Icon(Icons.save_outlined),
-                label: const Text(
-                  'Guardar charla',
-                  style: TextStyle(
+                label: Text(
+                  esEjecucionPlanificada
+                      ? 'Guardar ejecución'
+                      : 'Guardar charla',
+                  style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                   ),

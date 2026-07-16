@@ -75,6 +75,61 @@ class CharlaSeguridad {
     return generadaDesdePrograma ?? false;
   }
 
+  CharlaSeguridad copyWith({
+    String? id,
+    String? obraId,
+    String? obraNombre,
+    String? registradoPor,
+    String? supervisorId,
+    String? plantillaId,
+    String? categoria,
+    String? supervisor,
+    String? sector,
+    String? tema,
+    String? objetivo,
+    String? acuerdos,
+    List<String>? asistentes,
+    List<AsistenteCharla>? asistentesDetalle,
+    List<String>? riesgosClaves,
+    List<String>? referenciasNormativas,
+    List<String>? fuentesApoyo,
+    String? evidenciaPath,
+    DateTime? fecha,
+    bool? generadaDesdePrograma,
+    String? programaMensualId,
+    String? programaMensualNombre,
+    EstadoCharla? estado,
+  }) {
+    return CharlaSeguridad(
+      id: id ?? this.id,
+      obraId: obraId ?? this.obraId,
+      obraNombre: obraNombre ?? this.obraNombre,
+      registradoPor: registradoPor ?? this.registradoPor,
+      supervisorId: supervisorId ?? this.supervisorId,
+      plantillaId: plantillaId ?? this.plantillaId,
+      categoria: categoria ?? this.categoria,
+      supervisor: supervisor ?? this.supervisor,
+      sector: sector ?? this.sector,
+      tema: tema ?? this.tema,
+      objetivo: objetivo ?? this.objetivo,
+      acuerdos: acuerdos ?? this.acuerdos,
+      asistentes: asistentes ?? this.asistentes,
+      asistentesDetalle: asistentesDetalle ?? this.asistentesDetalle,
+      riesgosClaves: riesgosClaves ?? this.riesgosClaves,
+      referenciasNormativas:
+          referenciasNormativas ?? this.referenciasNormativas,
+      fuentesApoyo: fuentesApoyo ?? this.fuentesApoyo,
+      evidenciaPath: evidenciaPath ?? this.evidenciaPath,
+      fecha: fecha ?? this.fecha,
+      generadaDesdePrograma:
+          generadaDesdePrograma ?? this.generadaDesdePrograma,
+      programaMensualId: programaMensualId ?? this.programaMensualId,
+      programaMensualNombre:
+          programaMensualNombre ?? this.programaMensualNombre,
+      estado: estado ?? this.estado,
+    );
+  }
+
   List<String> get asistentesParaMostrar {
     if (asistentesDetalle.isNotEmpty) {
       return asistentesDetalle.map((asistente) => asistente.nombre).toList();

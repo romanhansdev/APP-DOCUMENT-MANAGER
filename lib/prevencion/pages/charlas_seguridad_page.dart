@@ -74,11 +74,21 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
 
   List<CharlaSeguridad> _charlasBase() {
     final obraId = PrevencionSession.instance.obraActivaId;
-    if (obraId == null) {
-      return _repository.todas;
+    final usuario = PrevencionSession.instance.usuarioActivo;
+    final base =
+        obraId == null ? _repository.todas : _repository.obtenerPorObra(obraId);
+
+    if (usuario == null || usuario.rol != RolPrevencion.supervisor) {
+      return base;
     }
 
-    return _repository.obtenerPorObra(obraId);
+    return base
+        .where(
+          (charla) =>
+              charla.supervisorId == usuario.id ||
+              charla.supervisor == usuario.nombre,
+        )
+        .toList();
   }
 
   List<CharlaSeguridad> _charlasFiltradas() {
@@ -242,6 +252,33 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
     );
   }
 
+  Future<void> _ejecutarCharlaPlanificada(CharlaSeguridad charla) async {
+    final charlaEjecutada = await Navigator.push<CharlaSeguridad>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => NuevaCharlaSeguridadPage(
+          charlaPlanificada: charla,
+        ),
+      ),
+    );
+
+    if (charlaEjecutada == null) {
+      return;
+    }
+
+    _repository.actualizarCharla(charlaEjecutada);
+
+    if (!mounted) {
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Charla planificada ejecutada correctamente'),
+      ),
+    );
+  }
+
   Future<void> _confirmarEliminacion(CharlaSeguridad charla) async {
     final confirmar = await showDialog<bool>(
       context: context,
@@ -279,7 +316,13 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
     }
   }
 
-  String _textoBotonEstado(EstadoCharla estado) {
+  String _textoBotonEstado(CharlaSeguridad charla) {
+    if (charla.estado == EstadoCharla.pendiente &&
+        charla.generadaDesdeProgramaSegura) {
+      return 'Ejecutar charla';
+    }
+
+    final estado = charla.estado;
     switch (estado) {
       case EstadoCharla.pendiente:
         return 'Marcar realizada';
@@ -288,6 +331,19 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
       case EstadoCharla.cerrada:
         return 'Cerrada';
     }
+  }
+
+  VoidCallback? _accionPrincipalCharla(CharlaSeguridad charla) {
+    if (charla.estado == EstadoCharla.cerrada) {
+      return null;
+    }
+
+    if (charla.estado == EstadoCharla.pendiente &&
+        charla.generadaDesdeProgramaSegura) {
+      return () => _ejecutarCharlaPlanificada(charla);
+    }
+
+    return () => _repository.avanzarEstado(charla.id);
   }
 
   Widget _buildResumenCard({
@@ -901,9 +957,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
             children: [
               Expanded(
                 child: ElevatedButton.icon(
-                  onPressed: charla.estado == EstadoCharla.cerrada
-                      ? null
-                      : () => _repository.avanzarEstado(charla.id),
+                  onPressed: _accionPrincipalCharla(charla),
                   style: ElevatedButton.styleFrom(
                     elevation: 0,
                     backgroundColor: colorEstado,
@@ -916,7 +970,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
                     ),
                   ),
                   icon: const Icon(Icons.task_alt_outlined),
-                  label: Text(_textoBotonEstado(charla.estado)),
+                  label: Text(_textoBotonEstado(charla)),
                 ),
               ),
               const SizedBox(width: 10),
@@ -1072,7 +1126,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
         backgroundColor: const Color(0xFF8E44AD),
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add_comment_outlined),
-        label: Text(esVistaControl ? 'Registrar charla' : 'Nueva charla'),
+        label: Text(esVistaControl ? 'Registrar charla' : 'Charla extra'),
       ),
       body: SafeArea(
         child: ListView(
@@ -1082,7 +1136,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
             Text(
               esVistaControl
                   ? 'Historial de charlas por obra'
-                  : 'Charlas diarias por supervisor',
+                  : 'Mis charlas diarias',
               style: const TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
@@ -1093,7 +1147,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
             Text(
               esVistaControl
                   ? 'Revisa todas las charlas ejecutadas en la obra, detecta pendientes y controla evidencia, supervisores y sectores desde una sola vista.'
-                  : 'Lleva el registro autónomo de las charlas de seguridad, con asistentes y evidencia fotográfica del turno.',
+                  : 'Ejecuta las charlas que el prevencionista dejó planificadas para la obra. Confirma asistencia, extras, firmas y evidencia del turno.',
               style: const TextStyle(
                 fontSize: 15,
                 color: Color(0xFF6B6B6B),
