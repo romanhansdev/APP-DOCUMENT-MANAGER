@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/calidad_session.dart';
 import '../models/casa_model.dart';
 import '../models/proyecto_calidad_model.dart';
 import '../repositories/casas_repository.dart';
@@ -76,9 +77,29 @@ class _CasasPageState extends State<CasasPage> {
   }
 
   int _totalPorEstado(EstadoGeneralCasa estado) {
-    return _casasRepository.todas
+    return _casasVisibles()
         .where((casa) => casa.estadoGeneral == estado)
         .length;
+  }
+
+  List<ProyectoCalidadModel> _proyectosVisibles() {
+    final session = CalidadSession.instance;
+    final usuario = session.usuarioActivo;
+    final proyectos = _proyectosRepository.todos;
+    if (usuario == null || session.esAdministrador) {
+      return proyectos;
+    }
+    return proyectos
+        .where((proyecto) => usuario.proyectoIds.contains(proyecto.id))
+        .toList();
+  }
+
+  List<CasaModel> _casasVisibles() {
+    final proyectoIds =
+        _proyectosVisibles().map((proyecto) => proyecto.id).toSet();
+    return _casasRepository.todas
+        .where((casa) => proyectoIds.contains(casa.proyectoId))
+        .toList();
   }
 
   Future<void> _crearProyecto() async {
@@ -191,8 +212,8 @@ class _CasasPageState extends State<CasasPage> {
 
   @override
   Widget build(BuildContext context) {
-    final casas = _casasRepository.todas;
-    final proyectos = _proyectosRepository.todos;
+    final casas = _casasVisibles();
+    final proyectos = _proyectosVisibles();
     final avancePromedio = _avanceService.porcentajeGeneral();
 
     return Scaffold(
@@ -255,32 +276,41 @@ class _CasasPageState extends State<CasasPage> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                ElevatedButton.icon(
-                  onPressed: _crearProyecto,
-                  icon: const Icon(Icons.add_business_outlined),
-                  label: const Text('Crear proyecto'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2B5876),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                if (CalidadSession.instance.esAdministrador)
+                  ElevatedButton.icon(
+                    onPressed: _crearProyecto,
+                    icon: const Icon(Icons.add_business_outlined),
+                    label: const Text('Crear proyecto'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF2B5876),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
           const SizedBox(height: 18),
-          ...proyectos.map(
-            (proyecto) => Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: _buildProyectoCard(proyecto),
+          if (proyectos.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(28),
+              child: Center(
+                child: Text('No tienes proyectos asignados todavía.'),
+              ),
+            )
+          else
+            ...proyectos.map(
+              (proyecto) => Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: _buildProyectoCard(proyecto),
+              ),
             ),
-          ),
         ],
       ),
     );
