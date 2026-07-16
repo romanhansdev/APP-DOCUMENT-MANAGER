@@ -5,6 +5,7 @@ class ObraPrevencion {
   final String mandante;
   final String prevencionistaId;
   final List<String> supervisorIds;
+  final String? rrhhObraNombre;
 
   ObraPrevencion({
     required this.id,
@@ -13,7 +14,10 @@ class ObraPrevencion {
     required this.mandante,
     required this.prevencionistaId,
     required this.supervisorIds,
+    this.rrhhObraNombre,
   });
+
+  String get nombreRrhh => rrhhObraNombre ?? nombre;
 
   ObraPrevencion copyWith({
     String? id,
@@ -22,6 +26,7 @@ class ObraPrevencion {
     String? mandante,
     String? prevencionistaId,
     List<String>? supervisorIds,
+    String? rrhhObraNombre,
   }) {
     return ObraPrevencion(
       id: id ?? this.id,
@@ -30,6 +35,7 @@ class ObraPrevencion {
       mandante: mandante ?? this.mandante,
       prevencionistaId: prevencionistaId ?? this.prevencionistaId,
       supervisorIds: supervisorIds ?? this.supervisorIds,
+      rrhhObraNombre: rrhhObraNombre ?? this.rrhhObraNombre,
     );
   }
 }

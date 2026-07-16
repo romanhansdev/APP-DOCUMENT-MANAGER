@@ -1,3 +1,5 @@
+import 'asistente_charla_model.dart';
+
 enum EstadoCharla {
   pendiente,
   realizada,
@@ -31,6 +33,7 @@ class CharlaSeguridad {
   final String objetivo;
   final String acuerdos;
   final List<String> asistentes;
+  final List<AsistenteCharla> asistentesDetalle;
   final List<String> riesgosClaves;
   final List<String> referenciasNormativas;
   final List<String> fuentesApoyo;
@@ -55,6 +58,7 @@ class CharlaSeguridad {
     required this.objetivo,
     required this.acuerdos,
     required this.asistentes,
+    this.asistentesDetalle = const [],
     this.riesgosClaves = const [],
     this.referenciasNormativas = const [],
     this.fuentesApoyo = const [],
@@ -70,4 +74,24 @@ class CharlaSeguridad {
   bool get generadaDesdeProgramaSegura {
     return generadaDesdePrograma ?? false;
   }
+
+  List<String> get asistentesParaMostrar {
+    if (asistentesDetalle.isNotEmpty) {
+      return asistentesDetalle.map((asistente) => asistente.nombre).toList();
+    }
+    return asistentes;
+  }
+
+  int get totalAsistentes => asistentesDetalle.isNotEmpty
+      ? asistentesDetalle.length
+      : asistentes.length;
+
+  int get totalFirmasDigitales => asistentesDetalle
+      .where((asistente) => asistente.tieneFirmaDigital)
+      .length;
+
+  int get totalExtras => asistentesDetalle
+      .where(
+          (asistente) => asistente.tipo != TipoAsistenteCharla.trabajadorObra)
+      .length;
 }

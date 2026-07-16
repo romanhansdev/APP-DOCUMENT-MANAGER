@@ -6,8 +6,10 @@ import 'package:image_picker/image_picker.dart';
 import '../data/charlas_seguridad_catalogo_data.dart';
 import '../data/charlas_seguridad_data.dart';
 import '../data/prevencion_session.dart';
+import '../models/asistente_charla_model.dart';
 import '../models/charla_seguridad_catalogo_model.dart';
 import '../models/charla_seguridad_model.dart';
+import '../services/cruce_rrhh_prevencion_service.dart';
 
 class NuevaCharlaSeguridadPage extends StatefulWidget {
   const NuevaCharlaSeguridadPage({super.key});
@@ -29,7 +31,8 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
 
   final ImagePicker _picker = ImagePicker();
 
-  final List<String> _asistentes = [];
+  final List<AsistenteCharla> _asistentes = [];
+  final CruceRrhhPrevencionService _cruceService = CruceRrhhPrevencionService();
   final List<PlantillaCharlaSeguridad> _plantillas =
       CharlasSeguridadCatalogoRepository.instance.todas;
   String? _evidenciaPath;
@@ -45,6 +48,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
     if (usuario != null) {
       _supervisorController.text = usuario.nombre;
     }
+    _precargarAsistentesRrhh();
   }
 
   @override
@@ -115,15 +119,78 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
     }
 
     setState(() {
-      _asistentes.add(nombre);
+      _asistentes.add(
+        AsistenteCharla(
+          nombre: nombre,
+          tipo: TipoAsistenteCharla.visita,
+          observacion: 'Agregado manualmente en Prevención',
+        ),
+      );
       _asistenteController.clear();
     });
   }
 
-  void _quitarAsistente(String nombre) {
+  void _precargarAsistentesRrhh() {
+    final obra = PrevencionSession.instance.obraActiva;
+    if (obra == null) {
+      return;
+    }
+
+    _asistentes
+      ..clear()
+      ..addAll(
+        _cruceService.asistentesEsperados(
+          obra: obra,
+          fecha: DateTime.now(),
+        ),
+      );
+  }
+
+  void _quitarAsistente(AsistenteCharla asistente) {
     setState(() {
-      _asistentes.remove(nombre);
+      _asistentes.remove(asistente);
     });
+  }
+
+  CruceCharlaRrhh? _cruceActual() {
+    final obra = PrevencionSession.instance.obraActiva;
+    if (obra == null) {
+      return null;
+    }
+
+    return _cruceService.construirCruce(
+      obra: obra,
+      fecha: DateTime.now(),
+      asistentesCharla: _asistentes,
+    );
+  }
+
+  Widget _buildCrucePill({
+    required IconData icono,
+    required String texto,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.78),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icono, size: 16, color: const Color(0xFF6E5681)),
+          const SizedBox(width: 6),
+          Text(
+            texto,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF503A5D),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _seleccionarFuenteFoto() async {
@@ -222,7 +289,8 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
       tema: _temaController.text.trim(),
       objetivo: _objetivoController.text.trim(),
       acuerdos: _acuerdosController.text.trim(),
-      asistentes: List<String>.from(_asistentes),
+      asistentes: _asistentes.map((asistente) => asistente.nombre).toList(),
+      asistentesDetalle: List<AsistenteCharla>.from(_asistentes),
       riesgosClaves:
           List<String>.from(_plantillaSeleccionada?.riesgosClaves ?? const []),
       referenciasNormativas: List<String>.from(
@@ -247,6 +315,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
     final session = PrevencionSession.instance;
     final obra = session.obraActiva;
     final usuario = session.usuarioActivo;
+    final cruce = _cruceActual();
 
     return Scaffold(
       backgroundColor: const Color(0xFFF6F4F7),
@@ -586,13 +655,53 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Agrégalos manualmente para mantener este módulo de Prevención independiente.',
+                      'Se precargan desde RRHH según la obra activa. Si alguien no pertenece a la dotación, agrégalo manualmente como visita o préstamo.',
                       style: TextStyle(
                         fontSize: 14,
                         color: Color(0xFF6B6B6B),
                         height: 1.4,
                       ),
                     ),
+                    if (cruce != null) ...[
+                      const SizedBox(height: 14),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: cruce.estaCuadrado
+                              ? const Color(0xFFEFF8F1)
+                              : const Color(0xFFFFF7E8),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: cruce.estaCuadrado
+                                ? const Color(0xFFB8DFC0)
+                                : const Color(0xFFEED28C),
+                          ),
+                        ),
+                        child: Wrap(
+                          spacing: 10,
+                          runSpacing: 8,
+                          children: [
+                            _buildCrucePill(
+                              icono: Icons.engineering_outlined,
+                              texto: 'RRHH: ${cruce.totalEsperados}',
+                            ),
+                            _buildCrucePill(
+                              icono: Icons.groups_outlined,
+                              texto: 'Charla: ${cruce.totalCharla}',
+                            ),
+                            _buildCrucePill(
+                              icono: Icons.person_off_outlined,
+                              texto: 'Faltan: ${cruce.totalFaltantes}',
+                            ),
+                            _buildCrucePill(
+                              icono: Icons.person_add_alt_1_outlined,
+                              texto: 'Extras: ${cruce.totalExtras}',
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 14),
                     Row(
                       children: [
@@ -637,10 +746,25 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                         runSpacing: 8,
                         children: _asistentes
                             .map(
-                              (nombre) => Chip(
-                                label: Text(nombre),
-                                onDeleted: () => _quitarAsistente(nombre),
-                                backgroundColor: const Color(0xFFF3ECF7),
+                              (asistente) => Chip(
+                                avatar: Icon(
+                                  asistente.tipo ==
+                                          TipoAsistenteCharla.trabajadorObra
+                                      ? Icons.badge_outlined
+                                      : Icons.person_add_alt_1_outlined,
+                                  size: 18,
+                                  color: const Color(0xFF7B5B89),
+                                ),
+                                label: Text(
+                                  asistente.rut == null
+                                      ? '${asistente.nombre} · ${asistente.tipo.etiqueta}'
+                                      : '${asistente.nombre} · ${asistente.rut}',
+                                ),
+                                onDeleted: () => _quitarAsistente(asistente),
+                                backgroundColor: asistente.tipo ==
+                                        TipoAsistenteCharla.trabajadorObra
+                                    ? const Color(0xFFF3ECF7)
+                                    : const Color(0xFFFFF7E8),
                                 deleteIconColor: const Color(0xFF7B5B89),
                                 labelStyle: const TextStyle(
                                   color: Color(0xFF503A5D),

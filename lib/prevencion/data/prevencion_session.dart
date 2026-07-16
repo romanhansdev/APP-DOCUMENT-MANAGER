@@ -58,11 +58,12 @@ class PrevencionSession extends ChangeNotifier {
   final List<ObraPrevencion> _obras = [
     ObraPrevencion(
       id: 'obra-001',
-      nombre: 'Edificio Vista Norte',
-      ubicacion: 'Santiago',
-      mandante: 'Inmobiliaria VN',
+      nombre: 'Pullmahue',
+      ubicacion: 'Padre Hurtado',
+      mandante: 'Constructora Pullmahue SpA',
       prevencionistaId: 'usr-prev-001',
       supervisorIds: ['usr-sup-001'],
+      rrhhObraNombre: 'Pullmahue',
     ),
     ObraPrevencion(
       id: 'obra-002',

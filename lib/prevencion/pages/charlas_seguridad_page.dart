@@ -197,7 +197,8 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
       charla.objetivo,
       charla.acuerdos,
       charla.registradoPor,
-      ...charla.asistentes,
+      ...charla.asistentesParaMostrar,
+      ...charla.asistentesDetalle.map((asistente) => asistente.rut ?? ''),
       ...charla.riesgosClaves,
     ].join(' '));
 
@@ -792,8 +793,18 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
             children: [
               _buildInfoPill(
                 icono: Icons.groups_outlined,
-                texto: '${charla.asistentes.length} asistentes',
+                texto: '${charla.totalAsistentes} asistentes',
               ),
+              if (charla.totalExtras > 0)
+                _buildInfoPill(
+                  icono: Icons.person_add_alt_1_outlined,
+                  texto: '${charla.totalExtras} extra',
+                ),
+              if (charla.totalFirmasDigitales > 0)
+                _buildInfoPill(
+                  icono: Icons.draw_outlined,
+                  texto: '${charla.totalFirmasDigitales} firmas',
+                ),
               _buildInfoPill(
                 icono: Icons.badge_outlined,
                 texto: charla.registradoPor,
@@ -815,7 +826,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
             ],
           ),
           const SizedBox(height: 14),
-          if (charla.asistentes.isEmpty && charla.generadaDesdeProgramaSegura)
+          if (charla.totalAsistentes == 0 && charla.generadaDesdeProgramaSegura)
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(12),
@@ -836,7 +847,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: charla.asistentes
+              children: charla.asistentesParaMostrar
                   .map(
                     (asistente) => Chip(
                       label: Text(asistente),

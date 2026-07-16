@@ -12,7 +12,7 @@ class CharlasSeguridadRepository extends ChangeNotifier {
     CharlaSeguridad(
       id: 'CS-001',
       obraId: 'obra-001',
-      obraNombre: 'Edificio Vista Norte',
+      obraNombre: 'Pullmahue',
       registradoPor: 'Patricio Salinas',
       plantillaId: 'plantilla-excavaciones',
       categoria: 'Movimiento de tierra',
@@ -49,7 +49,7 @@ class CharlasSeguridadRepository extends ChangeNotifier {
     CharlaSeguridad(
       id: 'CS-002',
       obraId: 'obra-001',
-      obraNombre: 'Edificio Vista Norte',
+      obraNombre: 'Pullmahue',
       registradoPor: 'Daniela Flores',
       plantillaId: 'plantilla-orden-limpieza',
       categoria: 'Condiciones de la faena',
