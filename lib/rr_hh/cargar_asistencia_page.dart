@@ -243,6 +243,145 @@ class _CargarAsistenciaPageState extends State<CargarAsistenciaPage> {
     );
   }
 
+  Future<void> _enviarAPrestamo(RegistroPlanillaTrabajador item) async {
+    final obrasDestino = _repository
+        .obtenerObrasDisponibles(_fechaSeleccionada)
+        .where((obra) => obra != item.obra)
+        .toList();
+
+    if (obrasDestino.isEmpty) {
+      return;
+    }
+
+    final observacionController = TextEditingController();
+    var obraDestino = obrasDestino.first;
+    var estadoDestino = EstadoAsistenciaPlanilla.presente;
+
+    final guardado = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Enviar a prestamo'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.nombreCompleto,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: RrhhUi.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Desde ${item.obra} para el dia ${_fechaSeleccionada.day}.',
+                  style: const TextStyle(color: RrhhUi.textMuted),
+                ),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  initialValue: obraDestino,
+                  decoration: RrhhUi.inputDecoration('Obra destino'),
+                  items: obrasDestino
+                      .map(
+                        (obra) => DropdownMenuItem(
+                          value: obra,
+                          child: Text(obra),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value == null) {
+                      return;
+                    }
+                    setDialogState(() {
+                      obraDestino = value;
+                    });
+                  },
+                ),
+                const SizedBox(height: 14),
+                DropdownButtonFormField<EstadoAsistenciaPlanilla>(
+                  initialValue: estadoDestino,
+                  decoration: RrhhUi.inputDecoration('Jornada en destino'),
+                  items: const [
+                    DropdownMenuItem(
+                      value: EstadoAsistenciaPlanilla.presente,
+                      child: Text('Dia completo'),
+                    ),
+                    DropdownMenuItem(
+                      value: EstadoAsistenciaPlanilla.medioDia,
+                      child: Text('Medio dia'),
+                    ),
+                  ],
+                  onChanged: (value) {
+                    if (value == null) {
+                      return;
+                    }
+                    setDialogState(() {
+                      estadoDestino = value;
+                    });
+                  },
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: observacionController,
+                  minLines: 2,
+                  maxLines: 3,
+                  decoration: RrhhUi.inputDecoration(
+                    'Observacion',
+                    helper: 'Motivo, cuadrilla o autorizacion interna.',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: RrhhUi.primaryButtonStyle,
+              child: const Text('Confirmar prestamo'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (guardado != true) {
+      observacionController.dispose();
+      return;
+    }
+
+    final usuario = _session.usuarioActivo?.nombre ?? 'Supervisor RRHH';
+    final registrado = _repository.registrarPrestamoTrabajador(
+      fecha: _fechaSeleccionada,
+      rut: item.rut,
+      obraDestino: obraDestino,
+      estadoDestino: estadoDestino,
+      autorizadoPor: usuario,
+      observacion: observacionController.text,
+    );
+    observacionController.dispose();
+
+    if (!mounted) {
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          registrado
+              ? '${item.nombreCompleto} fue enviado a prestamo a $obraDestino.'
+              : 'No se pudo registrar el prestamo para este trabajador.',
+        ),
+      ),
+    );
+  }
+
   bool _coincideFiltroTrabajador(
     RegistroPlanillaTrabajador item,
     int dia,
@@ -795,7 +934,17 @@ class _CargarAsistenciaPageState extends State<CargarAsistenciaPage> {
         .where(
             (item) => item.estadoDia(dia) == EstadoAsistenciaPlanilla.ausente)
         .length;
-    final pendientes = trabajadores.length - presentes - mediosDias - ausentes;
+    final prestamosBase = trabajadores
+        .where(
+            (item) => item.estadoDia(dia) == EstadoAsistenciaPlanilla.aPrestamo)
+        .length;
+    final pendientes =
+        trabajadores.length - presentes - mediosDias - ausentes - prestamosBase;
+    final prestamosDestino = _repository.obtenerPrestamosMes(
+      _fechaSeleccionada,
+      obraDestino: _obraSeleccionada,
+      dia: dia,
+    );
     final tarjasDia = _repository.obtenerTarjasAsistenciaDiaria(
       _fechaSeleccionada,
       obra: _obraSeleccionada,
@@ -979,6 +1128,9 @@ class _CargarAsistenciaPageState extends State<CargarAsistenciaPage> {
                       },
                     ),
                     _metric(
+                      'Prestamos ${prestamosBase + prestamosDestino.length}',
+                    ),
+                    _metric(
                       'Pendientes $pendientes',
                       activo:
                           _filtroResumen == FiltroResumenAsistencia.pendientes,
@@ -1123,8 +1275,16 @@ class _CargarAsistenciaPageState extends State<CargarAsistenciaPage> {
       rut: item.rut,
       dia: dia,
     );
+    final prestamoDia = _repository.obtenerPrestamoTrabajador(
+      fecha: _fechaSeleccionada,
+      rut: item.rut,
+      dia: dia,
+    );
     final fechaMarcacion = item.fechaMarcacionDia(dia);
     final diasMes = _diasDelMes(_fechaSeleccionada);
+    final estaPrestadoDesdeObra =
+        item.estadoDia(dia) == EstadoAsistenciaPlanilla.aPrestamo;
+    final esRegistroDestinoPrestamo = prestamoDia?.obraDestino == item.obra;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -1257,7 +1417,9 @@ class _CargarAsistenciaPageState extends State<CargarAsistenciaPage> {
                           ? 'Se considera ${_currencyFormat.format(item.valorDia / 2)} por medio dia.'
                           : estado == EstadoAsistenciaPlanilla.ausente
                               ? 'No se suma pago en este dia.'
-                              : 'Pendiente de validar por supervisor.',
+                              : estado == EstadoAsistenciaPlanilla.aPrestamo
+                                  ? 'Trabaja en ${prestamoDia?.obraDestino ?? 'otra obra'} durante esta jornada.'
+                                  : 'Pendiente de validar por supervisor.',
                 ),
               ),
             ],
@@ -1474,9 +1636,27 @@ class _CargarAsistenciaPageState extends State<CargarAsistenciaPage> {
                 icon: const Icon(Icons.schedule_rounded),
                 label: const Text('Jornada y extras'),
               ),
+              OutlinedButton.icon(
+                onPressed: _puedeEditarAsistencia &&
+                        !estaPrestadoDesdeObra &&
+                        !esRegistroDestinoPrestamo
+                    ? () => _enviarAPrestamo(item)
+                    : null,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF7B61A8),
+                  side: const BorderSide(color: Color(0xFF7B61A8)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                icon: const Icon(Icons.swap_horiz_rounded),
+                label: const Text('Enviar a prestamo'),
+              ),
             ],
           ),
-          if (item.detalleDia(dia).horario.trim().isNotEmpty ||
+          if (estaPrestadoDesdeObra ||
+              esRegistroDestinoPrestamo ||
+              item.detalleDia(dia).horario.trim().isNotEmpty ||
               item.detalleDia(dia).horasExtras > 0 ||
               item.esDiaExtraordinario(dia)) ...[
             const SizedBox(height: 12),
@@ -1484,6 +1664,10 @@ class _CargarAsistenciaPageState extends State<CargarAsistenciaPage> {
               spacing: 8,
               runSpacing: 8,
               children: [
+                if (estaPrestadoDesdeObra && prestamoDia != null)
+                  _metric('A prestamo en ${prestamoDia.obraDestino}'),
+                if (esRegistroDestinoPrestamo && prestamoDia != null)
+                  _metric('Prestamo desde ${prestamoDia.obraOrigen}'),
                 if (item.detalleDia(dia).horario.trim().isNotEmpty)
                   _metric('Horario ${item.detalleDia(dia).horario}'),
                 if (item.detalleDia(dia).horasExtras > 0)
