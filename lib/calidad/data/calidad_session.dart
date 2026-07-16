@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../data/app_session.dart';
 import '../models/calidad_usuario_model.dart';
 import '../repositories/usuarios_calidad_repository.dart';
 
@@ -16,13 +17,14 @@ class CalidadSession extends ChangeNotifier {
   List<UsuarioCalidad> get usuariosDemo =>
       List<UsuarioCalidad>.unmodifiable(_usuariosRepository.todos);
 
-  UsuarioCalidad? get usuarioActivo => _usuarioActivo;
+  UsuarioCalidad? get usuarioActivo =>
+      _usuarioActivo ?? AppSession.instance.usuarioCalidad;
 
-  bool get tieneSesion => _usuarioActivo != null;
+  bool get tieneSesion => usuarioActivo != null;
 
-  bool get esAdministrador => _usuarioActivo?.rol == RolCalidad.administrador;
+  bool get esAdministrador => usuarioActivo?.rol == RolCalidad.administrador;
 
-  bool get esSupervisor => _usuarioActivo?.rol == RolCalidad.supervisor;
+  bool get esSupervisor => usuarioActivo?.rol == RolCalidad.supervisor;
 
   String? iniciarSesion({
     required String username,
@@ -38,32 +40,30 @@ class CalidadSession extends ChangeNotifier {
       return 'Ingresa el pin de acceso.';
     }
 
-    final usuario =
-        _usuariosRepository.todos.cast<UsuarioCalidad?>().firstWhere(
-              (item) =>
-                  item != null &&
-                  item.activo &&
-                  item.username.toLowerCase() == usuarioNormalizado &&
-                  item.pin == clave,
-              orElse: () => null,
-            );
+    final usuario = _usuariosRepository.autenticarModuloCalidad(
+      usuarioOEmail: usuarioNormalizado,
+      pin: clave,
+    );
 
     if (usuario == null) {
       return 'Usuario o pin inválido para el módulo de Calidad.';
     }
 
     _usuarioActivo = usuario;
+    AppSession.instance.sincronizarUsuarioCalidad(usuario);
     notifyListeners();
     return null;
   }
 
   void seleccionarUsuario(UsuarioCalidad usuario) {
     _usuarioActivo = usuario;
+    AppSession.instance.sincronizarUsuarioCalidad(usuario);
     notifyListeners();
   }
 
   void cerrarSesion() {
     _usuarioActivo = null;
+    AppSession.instance.cerrarSesion();
     notifyListeners();
   }
 }

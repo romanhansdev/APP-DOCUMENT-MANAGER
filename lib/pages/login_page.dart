@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../data/app_session.dart';
+
 const Color _loginBg = Color(0xFFF5F1E8);
 const Color _loginBgSoft = Color(0xFFEEE7D9);
 const Color _loginBgLight = Color(0xFFFBF8F2);
@@ -23,6 +25,7 @@ class _LoginPageState extends State<LoginPage> {
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   bool _passwordVisible = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -32,7 +35,25 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void _ingresar() {
+    final error = AppSession.instance.iniciarSesion(
+      email: _usernameController.text,
+      password: _passwordController.text,
+    );
+    if (error != null) {
+      setState(() {
+        _error = error;
+      });
+      return;
+    }
     Navigator.pushReplacementNamed(context, '/home');
+  }
+
+  void _rellenarDemoAdmin() {
+    setState(() {
+      _usernameController.text = 'camila@lossauces.cl';
+      _passwordController.text = 'demo1234';
+      _error = null;
+    });
   }
 
   @override
@@ -358,14 +379,15 @@ class _LoginPageState extends State<LoginPage> {
             ),
           ),
           const SizedBox(height: 24),
-          _buildFieldLabel('Usuario'),
+          _buildFieldLabel('Correo'),
           const SizedBox(height: 10),
           TextField(
             controller: _usernameController,
+            keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
             decoration: _buildInputDecoration(
-              hint: 'Ingresa tu usuario',
-              icon: Icons.person_outline_rounded,
+              hint: 'Ej: camila@lossauces.cl',
+              icon: Icons.mail_outline_rounded,
             ),
           ),
           const SizedBox(height: 18),
@@ -394,28 +416,50 @@ class _LoginPageState extends State<LoginPage> {
               ),
             ),
           ),
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              _error!,
+              style: const TextStyle(
+                color: Color(0xFFB83A3A),
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
           const SizedBox(height: 14),
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: _loginAccentSoft,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: const Text(
-                  'Acceso interno',
-                  style: TextStyle(
-                    color: _loginAccent,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12,
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: InkWell(
+                    onTap: _rellenarDemoAdmin,
+                    borderRadius: BorderRadius.circular(999),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _loginAccentSoft,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: const Text(
+                        'Demo: camila@lossauces.cl / demo1234',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: _loginAccent,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               TextButton(
                 onPressed: () {},
                 style: TextButton.styleFrom(

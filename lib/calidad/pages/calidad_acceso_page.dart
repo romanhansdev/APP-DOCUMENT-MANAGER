@@ -41,6 +41,13 @@ class _CalidadAccesoPageState extends State<CalidadAccesoPage> {
     );
   }
 
+  void _rellenarDemo(UsuarioCalidad usuario) {
+    setState(() {
+      _usernameController.text = usuario.email;
+      _pinController.text = usuario.pin;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -87,7 +94,7 @@ class _CalidadAccesoPageState extends State<CalidadAccesoPage> {
                     ),
                     SizedBox(height: 8),
                     Text(
-                      'Desde aquí entran administradores y supervisores de obra para trabajar el módulo con permisos diferenciados.',
+                      'Si entras directo al módulo, usa correo o usuario interno más PIN. Desde el login principal se entra con correo y clave global.',
                       style: TextStyle(
                         fontSize: 14,
                         height: 1.45,
@@ -127,8 +134,8 @@ class _CalidadAccesoPageState extends State<CalidadAccesoPage> {
                     TextField(
                       controller: _usernameController,
                       decoration: _inputDecoration(
-                        label: 'Usuario',
-                        icon: Icons.person_outline_rounded,
+                        label: 'Correo o usuario',
+                        icon: Icons.mail_outline_rounded,
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -191,7 +198,7 @@ class _CalidadAccesoPageState extends State<CalidadAccesoPage> {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Puedes entrar rápido tocando uno de estos perfiles.',
+                      'Toca un perfil para autocompletar el login de demo.',
                       style: TextStyle(
                         color: Color(0xFF66788A),
                         height: 1.4,
@@ -203,7 +210,7 @@ class _CalidadAccesoPageState extends State<CalidadAccesoPage> {
                         padding: const EdgeInsets.only(bottom: 12),
                         child: _UsuarioDemoCard(
                           usuario: usuario,
-                          onTap: () => _session.seleccionarUsuario(usuario),
+                          onTap: () => _rellenarDemo(usuario),
                         ),
                       ),
                     ),
@@ -287,7 +294,7 @@ class _UsuarioDemoCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${usuario.rol.etiqueta} · ${usuario.username} / ${usuario.pin}',
+                    '${usuario.rol.etiqueta} · ${usuario.email} / PIN ${usuario.pin}',
                     style: const TextStyle(
                       color: Color(0xFF66788A),
                       fontSize: 13,
