@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:signature/signature.dart';
 
 import '../data/charlas_seguridad_catalogo_data.dart';
 import '../data/charlas_seguridad_data.dart';
@@ -168,6 +170,99 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
     setState(() {
       _asistentes.remove(asistente);
     });
+  }
+
+  Future<void> _firmarAsistente(AsistenteCharla asistente) async {
+    final controller = SignatureController(
+      penStrokeWidth: 3,
+      penColor: Colors.black,
+      exportBackgroundColor: Colors.white,
+    );
+
+    try {
+      final firmaDataUrl = await showDialog<String>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text('Firma de ${asistente.nombre}'),
+          content: SizedBox(
+            width: 520,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'El trabajador firma aquí para respaldar que asistió a la charla diaria.',
+                  style: TextStyle(
+                    color: Color(0xFF666666),
+                    height: 1.35,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  height: 220,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFD7D7D7)),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Signature(
+                      controller: controller,
+                      backgroundColor: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: controller.clear,
+              child: const Text('Borrar'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton.icon(
+              onPressed: () async {
+                if (controller.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Primero debe firmar.')),
+                  );
+                  return;
+                }
+                final bytes = await controller.toPngBytes();
+                if (bytes == null || !context.mounted) {
+                  return;
+                }
+                Navigator.pop(
+                  context,
+                  'data:image/png;base64,${base64Encode(bytes)}',
+                );
+              },
+              icon: const Icon(Icons.draw_outlined),
+              label: const Text('Guardar firma'),
+            ),
+          ],
+        ),
+      );
+
+      if (firmaDataUrl == null || !mounted) {
+        return;
+      }
+
+      setState(() {
+        final index = _asistentes.indexOf(asistente);
+        if (index == -1) {
+          return;
+        }
+        _asistentes[index] = asistente.copyWith(firmaPath: firmaDataUrl);
+      });
+    } finally {
+      controller.dispose();
+    }
   }
 
   CruceCharlaRrhh? _cruceActual() {
@@ -770,33 +865,88 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                         ),
                       )
                     else
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
+                      Column(
                         children: _asistentes
                             .map(
-                              (asistente) => Chip(
-                                avatar: Icon(
-                                  asistente.tipo ==
-                                          TipoAsistenteCharla.trabajadorObra
-                                      ? Icons.badge_outlined
-                                      : Icons.person_add_alt_1_outlined,
-                                  size: 18,
-                                  color: const Color(0xFF7B5B89),
-                                ),
-                                label: Text(
-                                  asistente.rut == null
-                                      ? '${asistente.nombre} · ${asistente.tipo.etiqueta}'
-                                      : '${asistente.nombre} · ${asistente.rut}',
-                                ),
-                                onDeleted: () => _quitarAsistente(asistente),
-                                backgroundColor: asistente.tipo ==
-                                        TipoAsistenteCharla.trabajadorObra
-                                    ? const Color(0xFFF3ECF7)
-                                    : const Color(0xFFFFF7E8),
-                                deleteIconColor: const Color(0xFF7B5B89),
-                                labelStyle: const TextStyle(
-                                  color: Color(0xFF503A5D),
+                              (asistente) => Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: asistente.tipo ==
+                                            TipoAsistenteCharla.trabajadorObra
+                                        ? const Color(0xFFF8F2FB)
+                                        : const Color(0xFFFFF8EB),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: asistente.tieneFirmaDigital
+                                          ? const Color(0xFFB8DFC0)
+                                          : const Color(0xFFE4D8EA),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        asistente.tieneFirmaDigital
+                                            ? Icons.verified_outlined
+                                            : asistente.tipo ==
+                                                    TipoAsistenteCharla
+                                                        .trabajadorObra
+                                                ? Icons.badge_outlined
+                                                : Icons
+                                                    .person_add_alt_1_outlined,
+                                        color: asistente.tieneFirmaDigital
+                                            ? const Color(0xFF2E9E62)
+                                            : const Color(0xFF7B5B89),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              asistente.nombre,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                                color: Color(0xFF33243C),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              [
+                                                if (asistente.rut != null)
+                                                  asistente.rut!,
+                                                asistente.tipo.etiqueta,
+                                                asistente.tieneFirmaDigital
+                                                    ? 'Firmado'
+                                                    : 'Firma pendiente',
+                                              ].join(' · '),
+                                              style: const TextStyle(
+                                                fontSize: 12,
+                                                color: Color(0xFF6B5A72),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      TextButton.icon(
+                                        onPressed: () =>
+                                            _firmarAsistente(asistente),
+                                        icon: const Icon(Icons.draw_outlined),
+                                        label: Text(
+                                          asistente.tieneFirmaDigital
+                                              ? 'Re-firmar'
+                                              : 'Firmar',
+                                        ),
+                                      ),
+                                      IconButton(
+                                        onPressed: () =>
+                                            _quitarAsistente(asistente),
+                                        icon: const Icon(Icons.close),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             )

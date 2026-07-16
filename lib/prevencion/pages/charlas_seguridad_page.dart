@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -6,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../data/charlas_seguridad_data.dart';
 import '../data/prevencion_session.dart';
+import '../models/asistente_charla_model.dart';
 import '../models/charla_seguridad_model.dart';
 import '../models/usuario_prevencion_model.dart';
 import 'nueva_charla_seguridad_page.dart';
@@ -303,6 +305,254 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
     if (confirmar == true) {
       _repository.eliminarCharla(charla.id);
     }
+  }
+
+  void _abrirEvidencias(CharlaSeguridad charla) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        final firmados = charla.asistentesDetalle
+            .where((asistente) => asistente.tieneFirmaDigital)
+            .length;
+        final pendientes = charla.totalAsistentes - firmados;
+
+        return SafeArea(
+          child: DraggableScrollableSheet(
+            expand: false,
+            initialChildSize: 0.82,
+            minChildSize: 0.45,
+            maxChildSize: 0.95,
+            builder: (context, scrollController) {
+              return ListView(
+                controller: scrollController,
+                padding: const EdgeInsets.all(20),
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF3ECF7),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Icon(
+                          Icons.folder_copy_outlined,
+                          color: Color(0xFF8E44AD),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Evidencias de charla',
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF1F1F1F),
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              '${charla.id} · ${charla.obraNombre}',
+                              style: const TextStyle(
+                                color: Color(0xFF666666),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _buildInfoPill(
+                        icono: Icons.groups_outlined,
+                        texto: '${charla.totalAsistentes} asistentes',
+                      ),
+                      _buildInfoPill(
+                        icono: Icons.draw_outlined,
+                        texto: '$firmados firmados',
+                      ),
+                      _buildInfoPill(
+                        icono: Icons.pending_actions_outlined,
+                        texto: '$pendientes pendientes',
+                      ),
+                      _buildInfoPill(
+                        icono: Icons.photo_camera_back_outlined,
+                        texto: charla.evidenciaPath == null
+                            ? 'Sin foto papel'
+                            : 'Foto papel cargada',
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  _buildEvidenceSectionTitle(
+                    icono: Icons.photo_camera_back_outlined,
+                    titulo: 'Foto del registro firmado en terreno',
+                  ),
+                  const SizedBox(height: 10),
+                  if (charla.evidenciaPath == null)
+                    _buildEvidenceEmpty(
+                      'Todavía no se adjuntó foto del papel firmado.',
+                    )
+                  else
+                    _buildEvidenceImage(charla.evidenciaPath!),
+                  const SizedBox(height: 22),
+                  _buildEvidenceSectionTitle(
+                    icono: Icons.draw_outlined,
+                    titulo: 'Firmas digitales de asistentes',
+                  ),
+                  const SizedBox(height: 10),
+                  if (charla.asistentesDetalle.isEmpty)
+                    _buildEvidenceEmpty(
+                      'Esta charla todavía no registra asistentes detallados.',
+                    )
+                  else
+                    ...charla.asistentesDetalle.map(_buildFirmaTile),
+                ],
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildEvidenceSectionTitle({
+    required IconData icono,
+    required String titulo,
+  }) {
+    return Row(
+      children: [
+        Icon(icono, size: 20, color: const Color(0xFF8E44AD)),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            titulo,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF1F1F1F),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEvidenceEmpty(String texto) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF7F7F7),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Text(
+        texto,
+        style: const TextStyle(color: Color(0xFF666666)),
+      ),
+    );
+  }
+
+  Widget _buildEvidenceImage(String source) {
+    final image = source.startsWith('data:image/')
+        ? Image.memory(
+            base64Decode(source.split(',').last),
+            width: double.infinity,
+            height: 190,
+            fit: BoxFit.contain,
+          )
+        : Image.file(
+            File(source),
+            width: double.infinity,
+            height: 190,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) =>
+                _buildEvidenceEmpty('No se pudo abrir esta imagen.'),
+          );
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        color: const Color(0xFFF7F7F7),
+        child: image,
+      ),
+    );
+  }
+
+  Widget _buildFirmaTile(AsistenteCharla asistente) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: asistente.tieneFirmaDigital
+              ? const Color(0xFFB8DFC0)
+              : const Color(0xFFE4E4E4),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                asistente.tieneFirmaDigital
+                    ? Icons.verified_outlined
+                    : Icons.pending_actions_outlined,
+                color: asistente.tieneFirmaDigital
+                    ? const Color(0xFF2E9E62)
+                    : const Color(0xFFE67E22),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      asistente.nombre,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF1F1F1F),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      [
+                        if (asistente.rut != null) asistente.rut!,
+                        asistente.tipo.etiqueta,
+                      ].join(' · '),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF666666),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (asistente.tieneFirmaDigital) ...[
+            const SizedBox(height: 12),
+            _buildEvidenceImage(asistente.firmaPath!),
+          ],
+        ],
+      ),
+    );
   }
 
   IconData _iconoEstado(EstadoCharla estado) {
@@ -953,6 +1203,20 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
             ),
           ],
           const SizedBox(height: 18),
+          OutlinedButton.icon(
+            onPressed: () => _abrirEvidencias(charla),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFF8E44AD),
+              side: const BorderSide(color: Color(0xFFD8C4E6)),
+              minimumSize: const Size(double.infinity, 46),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            icon: const Icon(Icons.folder_copy_outlined),
+            label: const Text('Ver evidencias y firmas'),
+          ),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
