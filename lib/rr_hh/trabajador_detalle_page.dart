@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
 
+import '../data/documentos_trabajador_data.dart';
 import '../data/trabajadores_data.dart';
 import '../data/contratos_data.dart';
 import '../data/rrhh_fecha_ingreso_helper.dart';
@@ -23,7 +25,8 @@ class TrabajadorDetallePage extends StatelessWidget {
     if (estadoActual == 'Finiquito en proceso' ||
         estadoActual == 'Por finiquitar' ||
         estadoActual == 'Finiquitado') {
-      final fechaProgramada = ContratosData.obtenerFechaFiniquitoProgramada(rut);
+      final fechaProgramada =
+          ContratosData.obtenerFechaFiniquitoProgramada(rut);
       final fechaTexto = fechaProgramada == null
           ? ''
           : ' para ${_formatearFecha(fechaProgramada)}';
@@ -89,7 +92,8 @@ class TrabajadorDetallePage extends StatelessWidget {
                     onTap: () async {
                       final seleccion = await showDatePicker(
                         context: dialogContext,
-                        initialDate: DateTime.now().add(const Duration(days: 1)),
+                        initialDate:
+                            DateTime.now().add(const Duration(days: 1)),
                         firstDate: DateTime.now(),
                         lastDate: DateTime.now().add(const Duration(days: 365)),
                       );
@@ -182,6 +186,60 @@ class TrabajadorDetallePage extends StatelessWidget {
     );
   }
 
+  Future<void> _cargarFiniquito(
+    BuildContext context, {
+    required String rut,
+    required String nombreCompleto,
+  }) async {
+    final result = await FilePicker.platform.pickFiles(
+      allowMultiple: false,
+      type: FileType.custom,
+      allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+    );
+
+    if (result == null || result.files.isEmpty) {
+      return;
+    }
+
+    final file = result.files.single;
+    DocumentosTrabajadorData.agregarDocumento(
+      rutTrabajador: rut,
+      tipoDocumento: 'Finiquito',
+      nombreArchivo: file.name,
+      archivoPath: file.path,
+      descripcion: 'Finiquito cargado desde ficha del trabajador',
+    );
+
+    final contratoActualizado = ContratosData.marcarFiniquitado(rut);
+    TrabajadoresData.actualizarEstadoTrabajador(
+      rut,
+      'Finiquitado',
+      fechaFiniquitoProgramada:
+          ContratosData.obtenerFechaFiniquitoProgramada(rut) ?? DateTime.now(),
+    );
+
+    if (!context.mounted) {
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          contratoActualizado
+              ? 'Finiquito cargado y $nombreCompleto quedo finiquitado.'
+              : 'Finiquito cargado como documento del trabajador.',
+        ),
+        backgroundColor: Colors.green,
+      ),
+    );
+
+    Navigator.pushReplacementNamed(
+      context,
+      '/trabajador_detalle',
+      arguments: rut,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // ============================
@@ -237,6 +295,12 @@ class TrabajadorDetallePage extends StatelessWidget {
         ContratosData.obtenerFechaFiniquitoProgramada(rutTrabajador);
     final DateTime? fechaSolicitudFiniquito =
         ContratosData.obtenerFechaSolicitudFiniquito(rutTrabajador);
+    final bool puedeCargarFiniquito =
+        estadoContrato == 'Finiquito en proceso' ||
+            estadoContrato == 'Por finiquitar' ||
+            estadoContrato == 'Finiquitado' ||
+            fechaFiniquito != null ||
+            motivoFiniquito.isNotEmpty;
 
     return Scaffold(
       appBar: RrhhUi.appBar('Detalle del trabajador'),
@@ -414,6 +478,20 @@ class TrabajadorDetallePage extends StatelessWidget {
                 estadoActual: estadoContrato,
               ),
             ),
+            if (puedeCargarFiniquito) ...[
+              const SizedBox(height: 10),
+              _actionCard(
+                icon: Icons.upload_file_rounded,
+                title: 'Cargar finiquito',
+                subtitle:
+                    'Adjunta el archivo firmado y guardalo en la carpeta del trabajador.',
+                onTap: () => _cargarFiniquito(
+                  context,
+                  rut: rutTrabajador,
+                  nombreCompleto: '$nombres $apellidos',
+                ),
+              ),
+            ],
           ],
         ),
       ),

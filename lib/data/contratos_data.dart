@@ -302,6 +302,18 @@ class ContratosData {
     return true;
   }
 
+  static bool marcarFiniquitado(String rut) {
+    final contrato = obtenerContratoBasePreferido(rut);
+    if (contrato == null) {
+      return false;
+    }
+
+    contrato['estadoManual'] = 'Finiquitado';
+    contrato['estado'] = 'Finiquitado';
+    contrato['fechaFiniquitoProgramada'] ??= DateTime.now();
+    return true;
+  }
+
   // =========================================================
   // CALCULAR ESTADO DEL CONTRATO
   // =========================================================
@@ -321,9 +333,7 @@ class ContratosData {
     if (fechaFiniquito != null) {
       final hoy = _soloFecha(DateTime.now());
       final programada = _soloFecha(fechaFiniquito);
-      return programada.isAfter(hoy)
-          ? 'Finiquito en proceso'
-          : 'Finiquitado';
+      return programada.isAfter(hoy) ? 'Finiquito en proceso' : 'Finiquitado';
     }
 
     final estadoManual = contrato['estadoManual']?.toString().trim();
