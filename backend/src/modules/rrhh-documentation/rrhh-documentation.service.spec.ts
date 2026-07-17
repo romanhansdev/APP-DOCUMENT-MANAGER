@@ -1,5 +1,5 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { strict as assert } from 'node:assert';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 
 import { RrhhDocumentationService } from './rrhh-documentation.service';
