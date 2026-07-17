@@ -609,8 +609,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
   bool _coincideEstado(String estado) {
     if (_estadoSeleccionado == 'Todos') return true;
     if (_estadoSeleccionado == estado) return true;
-    return _estadoSeleccionado == 'Por finiquitar' &&
-        estado == 'Finiquito en proceso';
+    return false;
   }
 
   bool _cumpleFiltroRangoFecha(DateTime? fecha) {
@@ -728,11 +727,6 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
           _panelResumenDocumental(resumenGeneral),
           const SizedBox(height: 16),
           _accesosRapidosDocumentacion(),
-          const SizedBox(height: 16),
-          if (alertas.isNotEmpty) ...[
-            _panelAlertas(alertas),
-            const SizedBox(height: 16),
-          ],
           Container(
             padding: const EdgeInsets.all(16),
             decoration: RrhhUi.cardDecoration(),
@@ -1011,6 +1005,10 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
                 ),
               );
             }),
+          if (alertas.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _panelAlertas(alertas),
+          ],
         ],
       ),
     );
@@ -1198,6 +1196,10 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
       children: accesos.map((acceso) {
         final seleccionado = _categoriaSeleccionada == acceso.categoria &&
             _estadoSeleccionado == acceso.estado;
+        final total = _contarAccesoRapido(
+          categoria: acceso.categoria,
+          estado: acceso.estado,
+        );
         return FilterChip(
           selected: seleccionado,
           avatar: Icon(
@@ -1205,7 +1207,14 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
             size: 18,
             color: seleccionado ? Colors.white : RrhhUi.primaryDark,
           ),
-          label: Text(acceso.label),
+          label: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(acceso.label),
+              const SizedBox(width: 6),
+              _contadorChip(total, seleccionado),
+            ],
+          ),
           selectedColor: RrhhUi.primary,
           checkmarkColor: Colors.white,
           labelStyle: TextStyle(
@@ -1226,6 +1235,78 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
           },
         );
       }).toList(),
+    );
+  }
+
+  int _contarAccesoRapido({
+    required String categoria,
+    required String estado,
+  }) {
+    var total = 0;
+
+    for (final trabajador in TrabajadoresData.obtenerTrabajadores()) {
+      final rut = (trabajador['rut'] ?? '').toString();
+      final estadoTrabajador = ContratosData.obtenerEstadoLaboral(
+        rut,
+        trabajador: trabajador,
+      );
+
+      if (estado != 'Todos' && estadoTrabajador != estado) {
+        continue;
+      }
+
+      switch (categoria) {
+        case 'Contrato':
+          if (ContratosData.obtenerContratosPorRut(rut)
+              .any((item) => item['esAnexo'] == false)) {
+            total++;
+          }
+          break;
+        case 'Anexo':
+          if (ContratosData.obtenerContratosPorRut(rut)
+              .any((item) => item['esAnexo'] == true)) {
+            total++;
+          }
+          break;
+        case 'Finiquito':
+          if (estadoTrabajador == 'Finiquitado' ||
+              estadoTrabajador == 'Finiquito en proceso' ||
+              estadoTrabajador == 'Por finiquitar') {
+            total++;
+          }
+          break;
+        case 'Documento del trabajador':
+          if (DocumentosTrabajadorData.obtenerDocumentosPorRut(rut)
+              .isNotEmpty) {
+            total++;
+          }
+          break;
+        case 'Trabajador':
+        default:
+          total++;
+      }
+    }
+
+    return total;
+  }
+
+  Widget _contadorChip(int total, bool seleccionado) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: seleccionado
+            ? Colors.white.withValues(alpha: 0.18)
+            : RrhhUi.surfaceSoft,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        total.toString(),
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+          color: seleccionado ? Colors.white : RrhhUi.primaryDark,
+        ),
+      ),
     );
   }
 
