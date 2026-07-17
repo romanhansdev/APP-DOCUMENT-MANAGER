@@ -23,7 +23,6 @@ class TrabajadorDetallePage extends StatelessWidget {
     required String estadoActual,
   }) async {
     if (estadoActual == 'Finiquito en proceso' ||
-        estadoActual == 'Por finiquitar' ||
         estadoActual == 'Finiquitado') {
       final fechaProgramada =
           ContratosData.obtenerFechaFiniquitoProgramada(rut);
@@ -281,7 +280,7 @@ class TrabajadorDetallePage extends StatelessWidget {
         ContratosData.obtenerContratoBasePreferido(rutTrabajador);
 
     final String tipoContrato = contratoBase?['tipo'] ?? 'Sin contrato';
-    final String estadoContrato = ContratosData.obtenerEstadoLaboral(
+    final String estadoContrato = ContratosData.obtenerEstadoOperacional(
       rutTrabajador,
       trabajador: trabajador,
     );
@@ -297,7 +296,6 @@ class TrabajadorDetallePage extends StatelessWidget {
         ContratosData.obtenerFechaSolicitudFiniquito(rutTrabajador);
     final bool puedeCargarFiniquito =
         estadoContrato == 'Finiquito en proceso' ||
-            estadoContrato == 'Por finiquitar' ||
             estadoContrato == 'Finiquitado' ||
             fechaFiniquito != null ||
             motivoFiniquito.isNotEmpty;

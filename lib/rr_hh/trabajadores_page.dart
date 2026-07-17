@@ -32,9 +32,9 @@ class _TrabajadoresPageState extends State<TrabajadoresPage> {
     required String estadoActual,
   }) async {
     if (estadoActual == 'Finiquito en proceso' ||
-        estadoActual == 'Por finiquitar' ||
         estadoActual == 'Finiquitado') {
-      final fechaProgramada = ContratosData.obtenerFechaFiniquitoProgramada(rut);
+      final fechaProgramada =
+          ContratosData.obtenerFechaFiniquitoProgramada(rut);
       final fechaTexto = fechaProgramada == null
           ? ''
           : ' para ${_formatearFecha(fechaProgramada)}';
@@ -100,7 +100,8 @@ class _TrabajadoresPageState extends State<TrabajadoresPage> {
                     onTap: () async {
                       final seleccion = await showDatePicker(
                         context: dialogContext,
-                        initialDate: DateTime.now().add(const Duration(days: 1)),
+                        initialDate:
+                            DateTime.now().add(const Duration(days: 1)),
                         firstDate: DateTime.now(),
                         lastDate: DateTime.now().add(const Duration(days: 365)),
                       );
@@ -199,7 +200,7 @@ class _TrabajadoresPageState extends State<TrabajadoresPage> {
     final trabajadoresFiltrados = trabajadores.where((trabajador) {
       final rut = (trabajador['rut'] ?? '').toString();
       final contratoBase = ContratosData.obtenerContratoBasePreferido(rut);
-      final estadoContrato = ContratosData.obtenerEstadoLaboral(
+      final estadoContrato = ContratosData.obtenerEstadoOperacional(
         rut,
         trabajador: trabajador,
       );
@@ -313,7 +314,7 @@ class _TrabajadoresPageState extends State<TrabajadoresPage> {
                                 contratoBase?['tipo'] ?? 'Sin contrato';
 
                             final String estadoContrato =
-                                ContratosData.obtenerEstadoLaboral(
+                                ContratosData.obtenerEstadoOperacional(
                               rut,
                               trabajador: trabajador,
                             );

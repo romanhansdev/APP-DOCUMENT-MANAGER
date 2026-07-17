@@ -195,6 +195,24 @@ class ContratosData {
     return 'Sin contrato';
   }
 
+  static String obtenerEstadoOperacional(
+    String rut, {
+    Map<String, dynamic>? trabajador,
+  }) {
+    final contrato = obtenerContratoBasePreferido(rut);
+    final estadoManual = contrato?['estadoManual']?.toString().trim();
+    if (estadoManual == 'Por finiquitar') {
+      return 'Por finiquitar';
+    }
+
+    final estadoTrabajador = trabajador?['estado']?.toString().trim();
+    if (estadoTrabajador == 'Por finiquitar') {
+      return 'Por finiquitar';
+    }
+
+    return obtenerEstadoLaboral(rut, trabajador: trabajador);
+  }
+
   static String obtenerMotivoFiniquito(String rut) {
     final contrato = obtenerContratoBasePreferido(rut);
     return (contrato?['finiquitoMotivo'] ?? '').toString().trim();

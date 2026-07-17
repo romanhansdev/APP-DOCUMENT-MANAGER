@@ -2,7 +2,10 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:open_file/open_file.dart';
 
+import '../data/contratos_data.dart';
 import '../data/documentos_trabajador_data.dart';
+import '../data/rrhh_fecha_ingreso_helper.dart';
+import '../data/trabajadores_data.dart';
 import 'rrhh_ui.dart';
 
 class DocumentosTrabajadorPage extends StatefulWidget {
@@ -137,92 +140,324 @@ class _DocumentosTrabajadorPageState extends State<DocumentosTrabajadorPage> {
 
   @override
   Widget build(BuildContext context) {
+    final trabajador = TrabajadoresData.obtenerPorRut(widget.rutTrabajador);
     final documentos =
         DocumentosTrabajadorData.obtenerDocumentosPorRut(widget.rutTrabajador);
+    final contratos =
+        ContratosData.obtenerContratosPorRut(widget.rutTrabajador);
+    final contratoBase = ContratosData.obtenerContratoBasePreferido(
+      widget.rutTrabajador,
+    );
+    final contratosBase =
+        contratos.where((contrato) => contrato['esAnexo'] == false).toList();
+    final anexos =
+        contratos.where((contrato) => contrato['esAnexo'] == true).toList();
+    final finiquitos = documentos
+        .where(
+          (documento) => (documento['tipoDocumento'] ?? '')
+              .toString()
+              .toLowerCase()
+              .contains('finiquito'),
+        )
+        .toList();
+    final documentosPersonales = documentos
+        .where(
+          (documento) => !(documento['tipoDocumento'] ?? '')
+              .toString()
+              .toLowerCase()
+              .contains('finiquito'),
+        )
+        .toList();
 
     return Scaffold(
       appBar: RrhhUi.appBar('Documentos del trabajador'),
       backgroundColor: RrhhUi.background,
-      body: Padding(
+      body: ListView(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: RrhhUi.cardDecoration(
-                color: RrhhUi.surfaceSoft,
-                highlighted: true,
-              ),
-              child: Text(
-                'RUT: ${widget.rutTrabajador}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: RrhhUi.textPrimary,
-                ),
-              ),
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: RrhhUi.cardDecoration(
+              color: RrhhUi.surfaceSoft,
+              highlighted: true,
             ),
-            const SizedBox(height: 16),
-            ElevatedButton.icon(
-              onPressed: _subirDocumento,
-              icon: const Icon(Icons.upload_file),
-              label: const Text('Subir documento'),
-              style: RrhhUi.primaryButtonStyle,
-            ),
-            const SizedBox(height: 20),
-            Expanded(
-              child: documentos.isEmpty
-                  ? const Center(
-                      child: Text(
-                        'No hay documentos cargados',
-                        style: TextStyle(color: Colors.grey),
+            child: trabajador == null
+                ? Text(
+                    'RUT: ${widget.rutTrabajador}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: RrhhUi.textPrimary,
+                    ),
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${trabajador['nombres'] ?? ''} ${trabajador['apellidos'] ?? ''}',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: RrhhUi.textPrimary,
+                        ),
                       ),
-                    )
-                  : ListView.builder(
-                      itemCount: documentos.length,
-                      itemBuilder: (_, index) {
-                        final doc = documentos[index];
-                        final tipo = (doc['tipoDocumento'] ?? 'Documento').toString();
-                        final descripcion =
-                            (doc['descripcion'] ?? '').toString().trim();
-                        final fecha = _formatearFecha(doc['fechaCarga']);
-
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          decoration: RrhhUi.cardDecoration(),
-                          child: ListTile(
-                            leading: Container(
-                              height: 46,
-                              width: 46,
-                              decoration: BoxDecoration(
-                                color: RrhhUi.surfaceSoft,
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: const Icon(
-                                Icons.folder_open_rounded,
-                                color: RrhhUi.primaryDark,
-                              ),
-                            ),
-                            title: Text(doc['nombreArchivo'] ?? 'Documento'),
-                            subtitle: Text(
-                              descripcion.isEmpty
-                                  ? '$tipo • Cargado el $fecha'
-                                  : '$tipo • $descripcion\nCargado el $fecha',
-                            ),
-                            isThreeLine: descripcion.isNotEmpty,
-                            trailing: IconButton(
-                              icon: const Icon(Icons.open_in_new, color: RrhhUi.textMuted),
-                              onPressed: () => _abrirDocumento(doc),
+                      const SizedBox(height: 6),
+                      Text(
+                        'RUT: ${widget.rutTrabajador}',
+                        style: const TextStyle(color: RrhhUi.textMuted),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 8,
+                        children: [
+                          _datoPill(
+                            Icons.business_rounded,
+                            (trabajador['empresa'] ?? 'Sin empresa').toString(),
+                          ),
+                          _datoPill(
+                            Icons.location_on_outlined,
+                            (trabajador['hito'] ?? 'Sin obra').toString(),
+                          ),
+                          _datoPill(
+                            Icons.event_outlined,
+                            formatearFechaIngresoTrabajador(
+                              trabajador,
+                              contratoBase: contratoBase,
                             ),
                           ),
-                        );
-                      },
-                    ),
+                        ],
+                      ),
+                    ],
+                  ),
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: _subirDocumento,
+            icon: const Icon(Icons.upload_file),
+            label: const Text('Subir documento'),
+            style: RrhhUi.primaryButtonStyle,
+          ),
+          const SizedBox(height: 18),
+          _folderSection(
+            icon: Icons.badge_outlined,
+            title: 'Documentos personales',
+            subtitle: 'Carnet, antecedentes, AFP, salud, residencia y otros',
+            count: documentosPersonales.length,
+            emptyText: 'No hay documentos personales cargados.',
+            children: documentosPersonales
+                .map((documento) => _documentTile(documento))
+                .toList(),
+          ),
+          const SizedBox(height: 12),
+          _folderSection(
+            icon: Icons.description_outlined,
+            title: 'Contratos',
+            subtitle: 'Contrato base y renovaciones del trabajador',
+            count: contratosBase.length,
+            emptyText: 'No hay contrato base cargado.',
+            children: contratosBase
+                .map((contrato) => _contractTile(contrato, esAnexo: false))
+                .toList(),
+          ),
+          const SizedBox(height: 12),
+          _folderSection(
+            icon: Icons.attach_file_rounded,
+            title: 'Anexos',
+            subtitle: 'Cambios de jornada, cargo, obra o condiciones',
+            count: anexos.length,
+            emptyText: 'No hay anexos cargados.',
+            children: anexos
+                .map((contrato) => _contractTile(contrato, esAnexo: true))
+                .toList(),
+          ),
+          const SizedBox(height: 12),
+          _folderSection(
+            icon: Icons.assignment_turned_in_outlined,
+            title: 'Finiquito',
+            subtitle: 'Solicitud, respaldo firmado y cierre documental',
+            count: finiquitos.length,
+            emptyText: 'No hay finiquito cargado.',
+            children: finiquitos
+                .map((documento) => _documentTile(documento))
+                .toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _datoPill(IconData icon, String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: RrhhUi.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: RrhhUi.primaryDark),
+          const SizedBox(width: 6),
+          Text(
+            text,
+            style: const TextStyle(
+              color: RrhhUi.textPrimary,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
             ),
-          ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _folderSection({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required int count,
+    required String emptyText,
+    required List<Widget> children,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: RrhhUi.cardDecoration(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                height: 42,
+                width: 42,
+                decoration: BoxDecoration(
+                  color: RrhhUi.surfaceSoft,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: RrhhUi.primaryDark),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: RrhhUi.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: RrhhUi.textMuted,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: RrhhUi.surfaceSoft,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  count.toString(),
+                  style: const TextStyle(
+                    color: RrhhUi.primaryDark,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (children.isEmpty)
+            Text(emptyText, style: const TextStyle(color: RrhhUi.textMuted))
+          else
+            ...children,
+        ],
+      ),
+    );
+  }
+
+  Widget _documentTile(Map<String, dynamic> doc) {
+    final tipo = (doc['tipoDocumento'] ?? 'Documento').toString();
+    final descripcion = (doc['descripcion'] ?? '').toString().trim();
+    final fecha = _formatearFecha(doc['fechaCarga']);
+
+    return _folderItem(
+      icon: Icons.insert_drive_file_outlined,
+      title: (doc['nombreArchivo'] ?? 'Documento').toString(),
+      subtitle: descripcion.isEmpty
+          ? '$tipo · Cargado el $fecha'
+          : '$tipo · $descripcion\nCargado el $fecha',
+      onOpen: () => _abrirDocumento(doc),
+    );
+  }
+
+  Widget _contractTile(Map<String, dynamic> contrato, {required bool esAnexo}) {
+    final tipo = esAnexo ? 'Anexo contractual' : 'Contrato base';
+    final inicio = _formatearFecha(contrato['fechaInicio']);
+    final termino = _formatearFecha(contrato['fechaTermino']);
+    final estado = (contrato['estado'] ?? '-').toString();
+
+    return _folderItem(
+      icon: esAnexo ? Icons.attach_file_rounded : Icons.description_outlined,
+      title: esAnexo ? tipo : (contrato['tipo'] ?? tipo).toString(),
+      subtitle: esAnexo
+          ? 'Desde $inicio hasta $termino\nEstado: $estado'
+          : 'Inicio: $inicio${termino == '-' ? '' : '\nTermino: $termino'}\nEstado: $estado',
+      onOpen: () => _abrirContrato(contrato),
+    );
+  }
+
+  Widget _folderItem({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onOpen,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: RrhhUi.surfaceSoft.withValues(alpha: 0.42),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: RrhhUi.border),
+      ),
+      child: ListTile(
+        leading: Icon(icon, color: RrhhUi.primaryDark),
+        title: Text(title),
+        subtitle: Text(subtitle),
+        isThreeLine: subtitle.contains('\n'),
+        trailing: IconButton(
+          icon: const Icon(Icons.open_in_new, color: RrhhUi.textMuted),
+          onPressed: onOpen,
         ),
       ),
     );
+  }
+
+  Future<void> _abrirContrato(Map<String, dynamic> contrato) async {
+    final path = contrato['archivoPath']?.toString().trim();
+    if (path == null || path.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Este contrato aun no tiene un archivo adjunto.'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    await OpenFile.open(path);
   }
 }

@@ -34,7 +34,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
     final nombreCompleto =
         '${trabajador['nombres'] ?? ''} ${trabajador['apellidos'] ?? ''}'
             .trim();
-    final estado = ContratosData.obtenerEstadoLaboral(
+    final estado = ContratosData.obtenerEstadoOperacional(
       rut,
       trabajador: trabajador,
     );
@@ -159,7 +159,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
       final apellidos = (trabajador['apellidos'] ?? '').toString();
       final nombreCompleto = '$nombres $apellidos'.trim();
       final empresa = (trabajador['empresa'] ?? '').toString();
-      final estadoTrabajador = ContratosData.obtenerEstadoLaboral(
+      final estadoTrabajador = ContratosData.obtenerEstadoOperacional(
         rut,
         trabajador: trabajador,
       );
@@ -301,7 +301,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
       final trabajador = TrabajadoresData.obtenerPorRut(rut);
       if (trabajador == null) continue;
 
-      final estadoTrabajador = ContratosData.obtenerEstadoLaboral(
+      final estadoTrabajador = ContratosData.obtenerEstadoOperacional(
         rut,
         trabajador: trabajador,
       );
@@ -361,7 +361,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
       final empresa = (trabajador['empresa'] ?? '').toString();
       final obra = (trabajador['hito'] ?? '').toString();
       final cargo = (trabajador['cargo'] ?? '').toString();
-      final estado = ContratosData.obtenerEstadoLaboral(
+      final estado = ContratosData.obtenerEstadoOperacional(
         rut,
         trabajador: trabajador,
       );
@@ -418,7 +418,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
 
     for (final trabajador in trabajadores) {
       final rut = (trabajador['rut'] ?? '').toString();
-      final estado = ContratosData.obtenerEstadoLaboral(
+      final estado = ContratosData.obtenerEstadoOperacional(
         rut,
         trabajador: trabajador,
       );
@@ -544,7 +544,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
       final contrato = ContratosData.obtenerContratoBasePreferido(rut);
       if (contrato == null) continue;
 
-      final estado = ContratosData.obtenerEstadoLaboral(
+      final estado = ContratosData.obtenerEstadoOperacional(
         rut,
         trabajador: trabajador,
       );
@@ -1246,7 +1246,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
 
     for (final trabajador in TrabajadoresData.obtenerTrabajadores()) {
       final rut = (trabajador['rut'] ?? '').toString();
-      final estadoTrabajador = ContratosData.obtenerEstadoLaboral(
+      final estadoTrabajador = ContratosData.obtenerEstadoOperacional(
         rut,
         trabajador: trabajador,
       );

@@ -48,7 +48,7 @@ class _ContratosTrabajadorPageState extends State<ContratosTrabajadorPage> {
 
     final contratoBase = contratoBasePreferido;
     final bool tieneContratoBase = contratoBase != null;
-    final String estadoContratoBase = ContratosData.obtenerEstadoLaboral(
+    final String estadoContratoBase = ContratosData.obtenerEstadoOperacional(
       widget.rutTrabajador,
     );
     final _GestionContractual gestion = _resolverGestionContractual(
@@ -240,15 +240,18 @@ class _ContratosTrabajadorPageState extends State<ContratosTrabajadorPage> {
       );
     }
 
-    if (estadoContratoBase == 'Finiquito en proceso' ||
+    if (estadoContratoBase == 'Por finiquitar' ||
+        estadoContratoBase == 'Finiquito en proceso' ||
         estadoContratoBase == 'Finiquitado') {
       return _GestionContractual(
         titulo: estadoContratoBase == 'Finiquitado'
             ? 'Contrato cerrado'
-            : 'Finiquito en proceso',
+            : estadoContratoBase,
         descripcion: estadoContratoBase == 'Finiquitado'
             ? 'Este trabajador ya figura como finiquitado. Solo corresponde revisar respaldo y documentos historicos.'
-            : 'Este trabajador tiene un finiquito solicitado. Antes de cargar una renovacion, revisa si el cierre sigue vigente o si corresponde reabrir el flujo.',
+            : estadoContratoBase == 'Por finiquitar'
+                ? 'Este trabajador esta marcado para iniciar cierre. Primero solicita el finiquito con motivo y fecha programada.'
+                : 'Este trabajador tiene un finiquito solicitado. Antes de cargar una renovacion, revisa si el cierre sigue vigente o si corresponde reabrir el flujo.',
         botonPrincipal: 'Sin acciones contractuales',
         modoPrincipal: null,
         icono: estadoContratoBase == 'Finiquitado'
