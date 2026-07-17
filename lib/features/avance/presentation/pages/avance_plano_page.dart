@@ -5,11 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/platform/pdf_exporter.dart';
 import '../../data/models/avance_estado.dart';
 import '../../data/models/avance_partida_model.dart';
 import '../../data/models/departamento_model.dart';
 import '../../data/models/partida_model.dart';
 import '../../data/models/plano_model.dart';
+import '../../services/avance_plano_pdf_service.dart';
 import 'administrar_partidas_page.dart';
 import '../providers/avance_providers.dart';
 import '../widgets/avance_legend.dart';
@@ -36,8 +38,66 @@ class _AvancePlanoPageState extends ConsumerState<AvancePlanoPage> {
   int? _partidaId;
   bool _editMode = false;
   bool _planoAmplio = false;
+  bool _exportandoPdf = false;
   List<Offset> _draftPoints = [];
   DepartamentoModel? _redibujandoDepartamento;
+
+  Future<void> _exportarPdf({
+    required PlanoModel plano,
+    required PartidaModel partida,
+    required List<DepartamentoModel> departamentos,
+  }) async {
+    if (_exportandoPdf) {
+      return;
+    }
+    setState(() => _exportandoPdf = true);
+
+    try {
+      final repository = ref.read(avanceRepositoryProvider);
+      final avances = await Future.wait(
+        departamentos.map(
+          (departamento) =>
+              repository.obtenerAvanceDepartamento(departamento.id),
+        ),
+      );
+      final avancePorDepartamento = <int, AvancePartidaModel>{};
+
+      for (var i = 0; i < departamentos.length; i++) {
+        final avancePartida = avances[i].where(
+          (avance) => avance.partidaId == partida.id,
+        );
+        if (avancePartida.isNotEmpty) {
+          avancePorDepartamento[departamentos[i].id] = avancePartida.first;
+        }
+      }
+
+      final export = await AvancePlanoPdfService.build(
+        plano: plano,
+        partida: partida,
+        departamentos: departamentos,
+        avancePorDepartamento: avancePorDepartamento,
+      );
+
+      await exportPdfBytes(
+        bytes: export.bytes,
+        filename: export.filename,
+      );
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('PDF exportado: ${export.filename}')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('No se pudo exportar el PDF: $error')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _exportandoPdf = false);
+      }
+    }
+  }
 
   Future<void> _abrirEstadoDepartamento(
     DepartamentoModel departamento,
@@ -657,6 +717,37 @@ class _AvancePlanoPageState extends ConsumerState<AvancePlanoPage> {
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
+                                          IconButton.filled(
+                                            tooltip: 'Exportar PDF',
+                                            onPressed: partidaActiva == null ||
+                                                    _exportandoPdf
+                                                ? null
+                                                : () => _exportarPdf(
+                                                      plano: selectedPlano,
+                                                      partida: partidaActiva,
+                                                      departamentos:
+                                                          departamentos,
+                                                    ),
+                                            icon: _exportandoPdf
+                                                ? const SizedBox(
+                                                    width: 16,
+                                                    height: 16,
+                                                    child:
+                                                        CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                    ),
+                                                  )
+                                                : const Icon(
+                                                    Icons
+                                                        .picture_as_pdf_outlined,
+                                                  ),
+                                            style: IconButton.styleFrom(
+                                              backgroundColor:
+                                                  const Color(0xFF194762),
+                                              foregroundColor: Colors.white,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
                                           FilledButton.icon(
                                             onPressed: _crearPartidaRapida,
                                             icon: const Icon(Icons.add),
