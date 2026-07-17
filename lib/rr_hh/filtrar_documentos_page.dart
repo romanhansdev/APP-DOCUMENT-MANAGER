@@ -713,7 +713,11 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
     final resultados = _construirResultados();
     final alertas = _obtenerAlertasFiniquito();
     final trabajadoresExportables = _trabajadoresFiltradosParaExportar();
-    final resumen = _construirResumenDocumental(trabajadoresExportables);
+    final resumenGeneral = _construirResumenDocumental(
+      TrabajadoresData.obtenerTrabajadores(),
+    );
+    final resumenFiltrado =
+        _construirResumenDocumental(trabajadoresExportables);
 
     return Scaffold(
       appBar: RrhhUi.appBar('Documentacion de trabajadores'),
@@ -721,7 +725,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          _panelResumenDocumental(resumen),
+          _panelResumenDocumental(resumenGeneral),
           const SizedBox(height: 16),
           _accesosRapidosDocumentacion(),
           const SizedBox(height: 16),
@@ -918,7 +922,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
                   },
                 ),
                 const SizedBox(height: 12),
-                _accionesExportacion(resumen),
+                _accionesExportacion(resumenFiltrado),
                 const SizedBox(height: 4),
                 Align(
                   alignment: Alignment.centerLeft,
