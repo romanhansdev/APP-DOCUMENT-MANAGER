@@ -286,7 +286,7 @@ class DocumentacionTrabajadoresZipService {
           'Filtro aplicado: ${filtroEtiqueta.isEmpty ? 'Todos' : filtroEtiqueta}',
           'Trabajadores: ${trabajadores.length}',
           '',
-          'Cada carpeta representa un trabajador e incluye manifiestos de contratos, anexos, documentos y finiquito cuando aplica.',
+          'Cada carpeta representa un trabajador y separa datos, documentos personales, contratos, anexos y finiquito cuando aplica.',
         ].join('\n'),
       ),
     );
@@ -300,29 +300,18 @@ class DocumentacionTrabajadoresZipService {
 
       archive.addFile(
         _textFile(
-          '$carpeta/datos_trabajador.txt',
+          '$carpeta/00_datos_trabajador/datos_trabajador.txt',
           _buildDatosTrabajador(trabajador),
         ),
       );
 
-      archive.addFile(
-        _textFile(
-          '$carpeta/contratos_y_anexos.csv',
-          _buildContratosCsv(trabajador),
-        ),
-      );
-
-      archive.addFile(
-        _textFile(
-          '$carpeta/documentos.csv',
-          _buildDocumentosCsv(trabajador),
-        ),
-      );
+      _addDocumentosTrabajador(archive, carpeta, trabajador);
+      _addContratosYAnexos(archive, carpeta, trabajador);
 
       final finiquito = _buildFiniquitoTxt(trabajador);
       if (finiquito != null) {
         archive.addFile(
-          _textFile('$carpeta/finiquito/finiquito.txt', finiquito),
+          _textFile('$carpeta/04_finiquito/finiquito.txt', finiquito),
         );
       }
     }
@@ -341,6 +330,114 @@ class DocumentacionTrabajadoresZipService {
   static ArchiveFile _textFile(String path, String content) {
     final bytes = utf8.encode(content);
     return ArchiveFile(path, bytes.length, bytes);
+  }
+
+  static void _addDocumentosTrabajador(
+    Archive archive,
+    String carpeta,
+    Map<String, dynamic> trabajador,
+  ) {
+    final rut = (trabajador['rut'] ?? '').toString();
+    final documentos = DocumentosTrabajadorData.obtenerDocumentosPorRut(rut);
+    const base = '01_documentos_del_trabajador';
+
+    archive.addFile(
+      _textFile(
+        '$carpeta/$base/manifiesto_documentos.csv',
+        _buildDocumentosCsv(trabajador),
+      ),
+    );
+
+    if (documentos.isEmpty) {
+      archive.addFile(
+        _textFile(
+          '$carpeta/$base/sin_documentos_cargados.txt',
+          'Este trabajador no tiene documentos personales cargados en la base local.',
+        ),
+      );
+      return;
+    }
+
+    for (var i = 0; i < documentos.length; i++) {
+      final documento = documentos[i];
+      final tipo = (documento['tipoDocumento'] ?? 'Documento').toString();
+      final nombreArchivo =
+          (documento['nombreArchivo'] ?? 'documento.txt').toString();
+      final subcarpeta = _documentFolder(tipo);
+      final nombreSalida =
+          '${(i + 1).toString().padLeft(2, '0')}_${_folderName(nombreArchivo)}.txt';
+
+      archive.addFile(
+        _textFile(
+          '$carpeta/$base/$subcarpeta/$nombreSalida',
+          _buildDocumentoTxt(documento),
+        ),
+      );
+    }
+  }
+
+  static void _addContratosYAnexos(
+    Archive archive,
+    String carpeta,
+    Map<String, dynamic> trabajador,
+  ) {
+    final rut = (trabajador['rut'] ?? '').toString();
+    final contratos = ContratosData.obtenerContratosPorRut(rut);
+    final contratosBase =
+        contratos.where((item) => item['esAnexo'] == false).toList();
+    final anexos = contratos.where((item) => item['esAnexo'] == true).toList();
+
+    archive.addFile(
+      _textFile(
+        '$carpeta/02_contratos/manifiesto_contratos.csv',
+        _buildContratosCsv(trabajador, incluirAnexos: false),
+      ),
+    );
+    archive.addFile(
+      _textFile(
+        '$carpeta/03_anexos/manifiesto_anexos.csv',
+        _buildContratosCsv(trabajador, soloAnexos: true),
+      ),
+    );
+
+    if (contratosBase.isEmpty) {
+      archive.addFile(
+        _textFile(
+          '$carpeta/02_contratos/sin_contrato_cargado.txt',
+          'Este trabajador no tiene contrato base cargado en la base local.',
+        ),
+      );
+    } else {
+      for (var i = 0; i < contratosBase.length; i++) {
+        final contrato = contratosBase[i];
+        final tipo = (contrato['tipo'] ?? 'Contrato').toString();
+        archive.addFile(
+          _textFile(
+            '$carpeta/02_contratos/${(i + 1).toString().padLeft(2, '0')}_${_folderName(tipo)}.txt',
+            _buildContratoTxt(contrato, trabajador),
+          ),
+        );
+      }
+    }
+
+    if (anexos.isEmpty) {
+      archive.addFile(
+        _textFile(
+          '$carpeta/03_anexos/sin_anexos_cargados.txt',
+          'Este trabajador no tiene anexos cargados en la base local.',
+        ),
+      );
+    } else {
+      for (var i = 0; i < anexos.length; i++) {
+        final anexo = anexos[i];
+        archive.addFile(
+          _textFile(
+            '$carpeta/03_anexos/${(i + 1).toString().padLeft(2, '0')}_anexo.txt',
+            _buildContratoTxt(anexo, trabajador),
+          ),
+        );
+      }
+    }
   }
 
   static String _buildDatosTrabajador(Map<String, dynamic> trabajador) {
@@ -381,7 +478,11 @@ class DocumentacionTrabajadoresZipService {
     return lines.map((row) => '${row[0]}: ${row[1]}').join('\n');
   }
 
-  static String _buildContratosCsv(Map<String, dynamic> trabajador) {
+  static String _buildContratosCsv(
+    Map<String, dynamic> trabajador, {
+    bool incluirAnexos = true,
+    bool soloAnexos = false,
+  }) {
     final rut = (trabajador['rut'] ?? '').toString();
     final rows = <List<String>>[
       [
@@ -398,7 +499,16 @@ class DocumentacionTrabajadoresZipService {
       ],
     ];
 
-    for (final contrato in ContratosData.obtenerContratosPorRut(rut)) {
+    final contratos = ContratosData.obtenerContratosPorRut(rut).where((
+      contrato,
+    ) {
+      final esAnexo = contrato['esAnexo'] == true;
+      if (soloAnexos) return esAnexo;
+      if (!incluirAnexos) return !esAnexo;
+      return true;
+    });
+
+    for (final contrato in contratos) {
       rows.add([
         rut,
         DocumentacionTrabajadoresExcelService._nombreCompleto(trabajador),
@@ -418,6 +528,47 @@ class DocumentacionTrabajadoresZipService {
     }
 
     return _toCsv(rows);
+  }
+
+  static String _buildContratoTxt(
+    Map<String, dynamic> contrato,
+    Map<String, dynamic> trabajador,
+  ) {
+    final rut = (trabajador['rut'] ?? '').toString();
+    final esAnexo = contrato['esAnexo'] == true;
+    final lines = [
+      ['RUT', rut],
+      [
+        'Trabajador',
+        DocumentacionTrabajadoresExcelService._nombreCompleto(trabajador),
+      ],
+      ['Tipo documento', esAnexo ? 'Anexo' : 'Contrato'],
+      ['Tipo contrato', (contrato['tipo'] ?? '').toString()],
+      ['Estado', (contrato['estado'] ?? '').toString()],
+      [
+        'Empresa',
+        (contrato['empresa'] ?? trabajador['empresa'] ?? '').toString()
+      ],
+      ['Obra', (contrato['hito'] ?? trabajador['hito'] ?? '').toString()],
+      [
+        'Fecha inicio',
+        DocumentacionTrabajadoresExcelService._formatFecha(
+          contrato['fechaInicio'],
+        ),
+      ],
+      [
+        'Fecha termino',
+        DocumentacionTrabajadoresExcelService._formatFecha(
+          contrato['fechaTermino'],
+        ),
+      ],
+      [
+        'Archivo origen',
+        (contrato['archivoPath'] ?? 'Sin archivo adjunto').toString()
+      ],
+    ];
+
+    return lines.map((row) => '${row[0]}: ${row[1]}').join('\n');
   }
 
   static String _buildDocumentosCsv(Map<String, dynamic> trabajador) {
@@ -450,6 +601,26 @@ class DocumentacionTrabajadoresZipService {
     }
 
     return _toCsv(rows);
+  }
+
+  static String _buildDocumentoTxt(Map<String, dynamic> documento) {
+    final lines = [
+      ['Tipo documento', (documento['tipoDocumento'] ?? '').toString()],
+      ['Nombre archivo', (documento['nombreArchivo'] ?? '').toString()],
+      ['Descripcion', (documento['descripcion'] ?? '').toString()],
+      [
+        'Fecha carga',
+        DocumentacionTrabajadoresExcelService._formatFecha(
+          documento['fechaCarga'],
+        ),
+      ],
+      [
+        'Archivo origen',
+        (documento['archivoPath'] ?? 'Sin archivo adjunto').toString()
+      ],
+    ];
+
+    return lines.map((row) => '${row[0]}: ${row[1]}').join('\n');
   }
 
   static String? _buildFiniquitoTxt(Map<String, dynamic> trabajador) {
@@ -493,5 +664,19 @@ class DocumentacionTrabajadoresZipService {
         .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
         .replaceAll(RegExp(r'_+'), '_')
         .replaceAll(RegExp(r'^_|_$'), '');
+  }
+
+  static String _documentFolder(String tipo) {
+    final normalized = tipo.toLowerCase();
+    if (normalized.contains('personal')) return 'cedula_identidad';
+    if (normalized.contains('antecedente')) return 'antecedentes';
+    if (normalized.contains('afp')) return 'certificados_afp';
+    if (normalized.contains('fonasa') || normalized.contains('salud')) {
+      return 'certificados_salud';
+    }
+    if (normalized.contains('residencia')) return 'residencia';
+    if (normalized.contains('finiquito')) return 'finiquitos';
+    if (normalized.contains('laboral')) return 'documentos_laborales';
+    return 'otros_documentos';
   }
 }
