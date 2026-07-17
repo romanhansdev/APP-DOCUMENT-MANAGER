@@ -11,7 +11,8 @@ const envSchema = z.object({
   JWT_REFRESH_SECRET: z.string().default('change-me-refresh'),
   JWT_ACCESS_TTL: z.string().default('15m'),
   JWT_REFRESH_TTL: z.string().default('30d'),
+  CORS_ORIGINS: z.string().default('http://localhost:3000,http://localhost:5173'),
+  JSON_BODY_LIMIT: z.string().default('1mb'),
 });
 
 export const env = envSchema.parse(process.env);
-
