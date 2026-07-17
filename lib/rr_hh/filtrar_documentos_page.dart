@@ -917,6 +917,8 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
                     );
                   },
                 ),
+                const SizedBox(height: 12),
+                _accionesExportacion(resumen),
                 const SizedBox(height: 4),
                 Align(
                   alignment: Alignment.centerLeft,
@@ -933,8 +935,6 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          _accionesExportacion(resumen),
           const SizedBox(height: 16),
           Text(
             '${resultados.length} resultado(s)',
@@ -1226,63 +1226,59 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
   }
 
   Widget _accionesExportacion(_ResumenDocumental resumen) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: RrhhUi.cardDecoration(),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final compact = constraints.maxWidth < 760;
-          final excelButton = ElevatedButton.icon(
-            onPressed: _exportandoExcel ? null : _exportarExcelDocumentacion,
-            style: RrhhUi.primaryButtonStyle,
-            icon: _exportandoExcel
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.table_view_rounded),
-            label: Text(
-              _exportandoExcel ? 'Exportando...' : 'Exportar listado Excel',
-            ),
-          );
-          final packageButton = OutlinedButton.icon(
-            onPressed: resumen.trabajadores == 0 || _exportandoZip
-                ? null
-                : _prepararPaqueteDocumental,
-            style: RrhhUi.secondaryButtonStyle,
-            icon: _exportandoZip
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.archive_rounded),
-            label: Text(
-              _exportandoZip ? 'Preparando...' : 'Preparar paquete documental',
-            ),
-          );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 760;
+        final excelButton = ElevatedButton.icon(
+          onPressed: _exportandoExcel ? null : _exportarExcelDocumentacion,
+          style: RrhhUi.primaryButtonStyle,
+          icon: _exportandoExcel
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.download_rounded),
+          label: Text(
+            _exportandoExcel ? 'Descargando...' : 'Descargar Excel filtrado',
+          ),
+        );
+        final packageButton = OutlinedButton.icon(
+          onPressed: resumen.trabajadores == 0 || _exportandoZip
+              ? null
+              : _prepararPaqueteDocumental,
+          style: RrhhUi.secondaryButtonStyle,
+          icon: _exportandoZip
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.archive_rounded),
+          label: Text(
+            _exportandoZip ? 'Preparando...' : 'Descargar ZIP documental',
+          ),
+        );
 
-          if (compact) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                excelButton,
-                const SizedBox(height: 10),
-                packageButton,
-              ],
-            );
-          }
-
-          return Row(
+        if (compact) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(child: excelButton),
-              const SizedBox(width: 12),
-              Expanded(child: packageButton),
+              excelButton,
+              const SizedBox(height: 10),
+              packageButton,
             ],
           );
-        },
-      ),
+        }
+
+        return Row(
+          children: [
+            Expanded(child: excelButton),
+            const SizedBox(width: 12),
+            Expanded(child: packageButton),
+          ],
+        );
+      },
     );
   }
 
