@@ -63,15 +63,14 @@ Pendiente antes de producción:
 - migración controlada por pipeline
 - pruebas e2e contra base de datos
 
-## Cuando instales Node.js
+## Instalación local
 
 1. Instala `Node.js 20+`
-2. Entra a `backend/`
-3. Ejecuta:
+2. Desde la raíz del repo ejecuta:
 
 ```bash
-npm install
-npm run start:dev
+pnpm --dir backend install
+pnpm --dir backend start:dev
 ```
 
 ## Variables de entorno
@@ -88,4 +87,33 @@ docker compose up -d
 
 El esquema inicial queda en:
 
-- [001_initial_schema.sql](/Users/hansroman/Desktop/App-Flutter/document_manager/backend/database/init/001_initial_schema.sql)
+- [001_initial_schema.sql](/Users/hansroman/Desktop/App-Flutter/Documet manager web/backend/database/init/001_initial_schema.sql)
+
+Migraciones RRHH:
+
+- [003_rrhh_documentation.sql](/Users/hansroman/Desktop/App-Flutter/Documet manager web/backend/database/migrations/003_rrhh_documentation.sql)
+
+## Validación del backend
+
+Antes de subir cambios de backend a `main`, corre esta suite desde la raíz del repo:
+
+```bash
+CI=true pnpm --dir backend peers check
+CI=true pnpm --dir backend lint
+CI=true pnpm --dir backend build
+CI=true pnpm --dir backend test
+CI=true pnpm --dir backend audit --audit-level moderate
+```
+
+Para validar migraciones con Docker/PostgreSQL:
+
+```bash
+docker compose up -d postgres
+docker exec document_manager_postgres createdb -U admin document_manager_validation
+docker exec document_manager_postgres psql -v ON_ERROR_STOP=1 -U admin -d document_manager_validation -f /docker-entrypoint-initdb.d/001_initial_schema.sql
+docker cp backend/database/migrations/003_rrhh_documentation.sql document_manager_postgres:/tmp/003_rrhh_documentation.sql
+docker exec document_manager_postgres psql -v ON_ERROR_STOP=1 -U admin -d document_manager_validation -f /tmp/003_rrhh_documentation.sql
+docker exec document_manager_postgres psql -v ON_ERROR_STOP=1 -U admin -d document_manager_validation -f /tmp/003_rrhh_documentation.sql
+```
+
+La segunda ejecución de `003_rrhh_documentation.sql` confirma que la migración es idempotente y puede reintentarse sin romper el despliegue.
