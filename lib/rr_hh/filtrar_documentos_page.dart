@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../core/platform/binary_file_exporter.dart';
 import '../data/contratos_data.dart';
 import '../data/documentos_trabajador_data.dart';
 import '../data/historial_busquedas_data.dart';
 import '../data/rrhh_fecha_ingreso_helper.dart';
 import '../data/trabajadores_data.dart';
 import 'rrhh_ui.dart';
+import 'services/documentacion_trabajadores_excel_service.dart';
 
 class FiltrarDocumentosPage extends StatefulWidget {
   const FiltrarDocumentosPage({super.key});
@@ -17,6 +19,8 @@ class FiltrarDocumentosPage extends StatefulWidget {
 class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
   final TextEditingController _busquedaController = TextEditingController();
   final TextEditingController _rutController = TextEditingController();
+  bool _exportandoExcel = false;
+  bool _exportandoZip = false;
 
   void _registrarAperturaResultado(_ResultadoFiltro resultado) {
     if (resultado.ruta != '/trabajador_detalle') {
@@ -40,7 +44,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
       nombreCompleto: nombreCompleto,
       estado: estado,
       obra: obra,
-      origen: 'Filtro de documentos',
+      origen: 'Documentacion de trabajadores',
     );
   }
 
@@ -49,6 +53,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
     'Todo',
     'Contrato',
     'Anexo',
+    'Finiquito',
     'Documento del trabajador',
   ];
 
@@ -57,6 +62,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
     'Vigente',
     'Finiquito en proceso',
     'Finiquitado',
+    'Por finiquitar',
     'Vencido',
   ];
 
@@ -250,6 +256,42 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
           );
         }
       }
+
+      final esFlujoFiniquito = estadoTrabajador == 'Finiquitado' ||
+          estadoTrabajador == 'Finiquito en proceso' ||
+          estadoTrabajador == 'Por finiquitar';
+      if (esFlujoFiniquito && _coincideCategoria('Finiquito')) {
+        final fechaFiniquito =
+            ContratosData.obtenerFechaFiniquitoProgramada(rut) ??
+                _parseFecha(contratoBase?['fechaTermino']);
+        final motivo = ContratosData.obtenerMotivoFiniquito(rut);
+        if (_coincideTexto(
+          termino,
+          [
+            nombreCompleto,
+            rut,
+            empresa,
+            obra,
+            estadoTrabajador,
+            motivo,
+            _formatearFecha(fechaFiniquito),
+          ],
+        )) {
+          resultados.add(
+            _ResultadoFiltro(
+              categoria: 'Finiquito',
+              titulo: 'Finiquito - $nombreCompleto',
+              subtitulo: 'RUT: $rut'
+                  '\nEmpresa: $empresa${obra.isEmpty ? '' : '\nObra: $obra'}'
+                  '\nFecha: ${_formatearFecha(fechaFiniquito)}'
+                  '${motivo.isEmpty ? '' : '\nMotivo: $motivo'}',
+              estado: estadoTrabajador,
+              ruta: '/documentos_trabajador',
+              argumentos: rut,
+            ),
+          );
+        }
+      }
     }
 
     for (final documento in DocumentosTrabajadorData.obtenerTodos()) {
@@ -306,6 +348,192 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
     return resultados;
   }
 
+  List<Map<String, dynamic>> _trabajadoresFiltradosParaExportar() {
+    final termino = _busquedaController.text.trim().toLowerCase();
+    final rutBuscado = _rutController.text.trim().toLowerCase();
+    final trabajadores = <Map<String, dynamic>>[];
+
+    for (final trabajador in TrabajadoresData.obtenerTrabajadores()) {
+      final rut = (trabajador['rut'] ?? '').toString();
+      final nombres = (trabajador['nombres'] ?? '').toString();
+      final apellidos = (trabajador['apellidos'] ?? '').toString();
+      final nombreCompleto = '$nombres $apellidos'.trim();
+      final empresa = (trabajador['empresa'] ?? '').toString();
+      final obra = (trabajador['hito'] ?? '').toString();
+      final cargo = (trabajador['cargo'] ?? '').toString();
+      final estado = ContratosData.obtenerEstadoLaboral(
+        rut,
+        trabajador: trabajador,
+      );
+      final contratoBase = ContratosData.obtenerContratoBasePreferido(rut);
+      final fechaIngreso = resolverFechaIngresoTrabajador(
+        trabajador,
+        contratoBase: contratoBase,
+      );
+
+      if (!_cumpleFiltroRangoFecha(fechaIngreso)) continue;
+      if (!_coincideRut(rutBuscado, rut)) continue;
+      if (!_coincideEstado(estado)) continue;
+      if (!_coincideTrabajadorConCategoria(rut, estado)) continue;
+      if (!_coincideTexto(
+        termino,
+        [nombreCompleto, rut, empresa, obra, cargo, estado],
+      )) {
+        continue;
+      }
+
+      trabajadores.add(trabajador);
+    }
+
+    return trabajadores;
+  }
+
+  bool _coincideTrabajadorConCategoria(String rut, String estado) {
+    switch (_categoriaSeleccionada) {
+      case 'Contrato':
+        return ContratosData.obtenerContratosPorRut(rut)
+            .any((item) => item['esAnexo'] == false);
+      case 'Anexo':
+        return ContratosData.obtenerContratosPorRut(rut)
+            .any((item) => item['esAnexo'] == true);
+      case 'Finiquito':
+        return estado == 'Finiquitado' ||
+            estado == 'Finiquito en proceso' ||
+            estado == 'Por finiquitar';
+      case 'Documento del trabajador':
+        return DocumentosTrabajadorData.obtenerDocumentosPorRut(rut).isNotEmpty;
+      default:
+        return true;
+    }
+  }
+
+  _ResumenDocumental _construirResumenDocumental(
+    List<Map<String, dynamic>> trabajadores,
+  ) {
+    var finiquitados = 0;
+    var enProceso = 0;
+    var contratos = 0;
+    var anexos = 0;
+    var documentos = 0;
+
+    for (final trabajador in trabajadores) {
+      final rut = (trabajador['rut'] ?? '').toString();
+      final estado = ContratosData.obtenerEstadoLaboral(
+        rut,
+        trabajador: trabajador,
+      );
+      if (estado == 'Finiquitado') {
+        finiquitados++;
+      }
+      if (estado == 'Finiquito en proceso' || estado == 'Por finiquitar') {
+        enProceso++;
+      }
+
+      final contratosTrabajador = ContratosData.obtenerContratosPorRut(rut);
+      contratos +=
+          contratosTrabajador.where((item) => item['esAnexo'] == false).length;
+      anexos +=
+          contratosTrabajador.where((item) => item['esAnexo'] == true).length;
+      documentos +=
+          DocumentosTrabajadorData.obtenerDocumentosPorRut(rut).length;
+    }
+
+    return _ResumenDocumental(
+      trabajadores: trabajadores.length,
+      finiquitados: finiquitados,
+      finiquitosEnProceso: enProceso,
+      contratos: contratos,
+      anexos: anexos,
+      documentos: documentos,
+    );
+  }
+
+  Future<void> _exportarExcelDocumentacion() async {
+    if (_exportandoExcel) return;
+
+    final trabajadores = _trabajadoresFiltradosParaExportar();
+    if (trabajadores.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No hay trabajadores para exportar con estos filtros.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _exportandoExcel = true);
+    try {
+      final export = DocumentacionTrabajadoresExcelService.build(
+        trabajadores: trabajadores,
+        filtroEtiqueta: _construirResumenBusqueda(),
+      );
+      await exportBinaryFile(
+        bytes: export.bytes,
+        filename: export.filename,
+        mimeType:
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Listado exportado: ${export.filename}')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo exportar la documentacion a Excel.'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _exportandoExcel = false);
+      }
+    }
+  }
+
+  Future<void> _prepararPaqueteDocumental() async {
+    if (_exportandoZip) return;
+
+    final trabajadores = _trabajadoresFiltradosParaExportar();
+    if (trabajadores.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content:
+              Text('No hay trabajadores para empaquetar con estos filtros.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _exportandoZip = true);
+    try {
+      final export = DocumentacionTrabajadoresZipService.build(
+        trabajadores: trabajadores,
+        filtroEtiqueta: _construirResumenBusqueda(),
+      );
+      await exportBinaryFile(
+        bytes: export.bytes,
+        filename: export.filename,
+        mimeType: 'application/zip',
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Paquete exportado: ${export.filename}')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo preparar el paquete documental.'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _exportandoZip = false);
+      }
+    }
+  }
+
   List<_AlertaFiniquito> _obtenerAlertasFiniquito() {
     final hoy = DateTime.now();
     final limite = hoy.add(const Duration(days: 45));
@@ -322,9 +550,8 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
       );
       if (estado == 'Finiquitado') continue;
 
-      final fechaTermino =
-          ContratosData.obtenerFechaFiniquitoProgramada(rut) ??
-              _parseFecha(contrato['fechaTermino']);
+      final fechaTermino = ContratosData.obtenerFechaFiniquitoProgramada(rut) ??
+          _parseFecha(contrato['fechaTermino']);
       if (fechaTermino == null) continue;
 
       final terminaPronto =
@@ -380,7 +607,10 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
   }
 
   bool _coincideEstado(String estado) {
-    return _estadoSeleccionado == 'Todos' || _estadoSeleccionado == estado;
+    if (_estadoSeleccionado == 'Todos') return true;
+    if (_estadoSeleccionado == estado) return true;
+    return _estadoSeleccionado == 'Por finiquitar' &&
+        estado == 'Finiquito en proceso';
   }
 
   bool _cumpleFiltroRangoFecha(DateTime? fecha) {
@@ -459,6 +689,8 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
         return Colors.deepPurple;
       case 'Anexo':
         return Colors.teal;
+      case 'Finiquito':
+        return Colors.redAccent;
       case 'Documento del trabajador':
         return Colors.blueGrey;
       default:
@@ -480,13 +712,19 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
   Widget build(BuildContext context) {
     final resultados = _construirResultados();
     final alertas = _obtenerAlertasFiniquito();
+    final trabajadoresExportables = _trabajadoresFiltradosParaExportar();
+    final resumen = _construirResumenDocumental(trabajadoresExportables);
 
     return Scaffold(
-      appBar: RrhhUi.appBar('Filtrar documentos'),
+      appBar: RrhhUi.appBar('Documentacion de trabajadores'),
       backgroundColor: RrhhUi.background,
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          _panelResumenDocumental(resumen),
+          const SizedBox(height: 16),
+          _accesosRapidosDocumentacion(),
+          const SizedBox(height: 16),
           if (alertas.isNotEmpty) ...[
             _panelAlertas(alertas),
             const SizedBox(height: 16),
@@ -499,7 +737,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
                 DropdownButtonFormField<String>(
                   initialValue: _categoriaSeleccionada,
                   decoration: RrhhUi.inputDecoration(
-                    'Que estas buscando',
+                    'Carpeta documental',
                     icon: Icons.tune_rounded,
                   ),
                   items: _categorias
@@ -519,7 +757,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
                 const Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    'Puedes buscar automaticamente al cambiar los filtros o usar el boton Buscar.',
+                    'Trabajadores, contratos, anexos, finiquitos y documentos alojados por carpeta.',
                     style: TextStyle(
                       fontSize: 12,
                       color: RrhhUi.textMuted,
@@ -531,7 +769,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
                 TextField(
                   controller: _busquedaController,
                   decoration: RrhhUi.inputDecoration(
-                    'Nombre, empresa, obra o archivo',
+                    'Nombre, empresa, obra, cargo o archivo',
                     icon: Icons.search_rounded,
                   ),
                 ),
@@ -695,6 +933,8 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
               ],
             ),
           ),
+          const SizedBox(height: 12),
+          _accionesExportacion(resumen),
           const SizedBox(height: 16),
           Text(
             '${resultados.length} resultado(s)',
@@ -768,6 +1008,280 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
               );
             }),
         ],
+      ),
+    );
+  }
+
+  Widget _panelResumenDocumental(_ResumenDocumental resumen) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: RrhhUi.cardDecoration(
+        color: RrhhUi.surfaceSoft,
+        highlighted: true,
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 760;
+          final cards = [
+            _metricCard(
+              icon: Icons.groups_rounded,
+              label: 'Trabajadores',
+              value: resumen.trabajadores.toString(),
+              color: Colors.indigo,
+            ),
+            _metricCard(
+              icon: Icons.assignment_turned_in_rounded,
+              label: 'Finiquitados',
+              value: resumen.finiquitados.toString(),
+              color: Colors.redAccent,
+            ),
+            _metricCard(
+              icon: Icons.pending_actions_rounded,
+              label: 'En proceso',
+              value: resumen.finiquitosEnProceso.toString(),
+              color: Colors.orange,
+            ),
+            _metricCard(
+              icon: Icons.folder_copy_rounded,
+              label: 'Docs.',
+              value: resumen.totalRespaldos.toString(),
+              color: Colors.blueGrey,
+            ),
+          ];
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Documentacion de trabajadores',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: RrhhUi.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Base documental conectada por trabajador, empresa, obra, contrato, anexo y finiquito.',
+                style: TextStyle(color: RrhhUi.textMuted, height: 1.35),
+              ),
+              const SizedBox(height: 14),
+              if (compact)
+                Column(
+                  children: cards
+                      .map(
+                        (card) => Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: card,
+                        ),
+                      )
+                      .toList(),
+                )
+              else
+                Row(
+                  children: cards
+                      .map(
+                        (card) => Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 10),
+                            child: card,
+                          ),
+                        ),
+                      )
+                      .toList(),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _metricCard({
+    required IconData icon,
+    required String label,
+    required String value,
+    required Color color,
+  }) {
+    return Container(
+      constraints: const BoxConstraints(minHeight: 74),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: RrhhUi.border),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            backgroundColor: color.withValues(alpha: 0.12),
+            child: Icon(icon, color: color, size: 20),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: RrhhUi.textPrimary,
+                  ),
+                ),
+                Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: RrhhUi.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _accesosRapidosDocumentacion() {
+    final accesos = [
+      (
+        label: 'Todos',
+        icon: Icons.groups_rounded,
+        categoria: 'Trabajador',
+        estado: 'Todos',
+      ),
+      (
+        label: 'Finiquitados',
+        icon: Icons.assignment_turned_in_rounded,
+        categoria: 'Finiquito',
+        estado: 'Finiquitado',
+      ),
+      (
+        label: 'Finiquitos en proceso',
+        icon: Icons.pending_actions_rounded,
+        categoria: 'Finiquito',
+        estado: 'Finiquito en proceso',
+      ),
+      (
+        label: 'Por finiquitar',
+        icon: Icons.event_busy_rounded,
+        categoria: 'Finiquito',
+        estado: 'Por finiquitar',
+      ),
+      (
+        label: 'Con anexos',
+        icon: Icons.attach_file_rounded,
+        categoria: 'Anexo',
+        estado: 'Todos',
+      ),
+      (
+        label: 'Documentos',
+        icon: Icons.folder_open_rounded,
+        categoria: 'Documento del trabajador',
+        estado: 'Todos',
+      ),
+    ];
+
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      children: accesos.map((acceso) {
+        final seleccionado = _categoriaSeleccionada == acceso.categoria &&
+            _estadoSeleccionado == acceso.estado;
+        return FilterChip(
+          selected: seleccionado,
+          avatar: Icon(
+            acceso.icon,
+            size: 18,
+            color: seleccionado ? Colors.white : RrhhUi.primaryDark,
+          ),
+          label: Text(acceso.label),
+          selectedColor: RrhhUi.primary,
+          checkmarkColor: Colors.white,
+          labelStyle: TextStyle(
+            color: seleccionado ? Colors.white : RrhhUi.textPrimary,
+            fontWeight: FontWeight.w600,
+          ),
+          backgroundColor: Colors.white,
+          side: const BorderSide(color: RrhhUi.border),
+          onSelected: (_) {
+            setState(() {
+              _busquedaController.clear();
+              _rutController.clear();
+              _fechaIngresoDesde = null;
+              _fechaIngresoHasta = null;
+              _categoriaSeleccionada = acceso.categoria;
+              _estadoSeleccionado = acceso.estado;
+            });
+          },
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _accionesExportacion(_ResumenDocumental resumen) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: RrhhUi.cardDecoration(),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 760;
+          final excelButton = ElevatedButton.icon(
+            onPressed: _exportandoExcel ? null : _exportarExcelDocumentacion,
+            style: RrhhUi.primaryButtonStyle,
+            icon: _exportandoExcel
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.table_view_rounded),
+            label: Text(
+              _exportandoExcel ? 'Exportando...' : 'Exportar listado Excel',
+            ),
+          );
+          final packageButton = OutlinedButton.icon(
+            onPressed: resumen.trabajadores == 0 || _exportandoZip
+                ? null
+                : _prepararPaqueteDocumental,
+            style: RrhhUi.secondaryButtonStyle,
+            icon: _exportandoZip
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.archive_rounded),
+            label: Text(
+              _exportandoZip ? 'Preparando...' : 'Preparar paquete documental',
+            ),
+          );
+
+          if (compact) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                excelButton,
+                const SizedBox(height: 10),
+                packageButton,
+              ],
+            );
+          }
+
+          return Row(
+            children: [
+              Expanded(child: excelButton),
+              const SizedBox(width: 12),
+              Expanded(child: packageButton),
+            ],
+          );
+        },
       ),
     );
   }
@@ -887,6 +1401,8 @@ class _ResultadoFiltro {
         return Icons.description;
       case 'Anexo':
         return Icons.attach_file;
+      case 'Finiquito':
+        return Icons.assignment_turned_in_rounded;
       case 'Documento del trabajador':
         return Icons.folder_open;
       default:
@@ -915,4 +1431,24 @@ class _AlertaFiniquito {
     required this.diasRestantes,
     required this.esUrgente,
   });
+}
+
+class _ResumenDocumental {
+  final int trabajadores;
+  final int finiquitados;
+  final int finiquitosEnProceso;
+  final int contratos;
+  final int anexos;
+  final int documentos;
+
+  const _ResumenDocumental({
+    required this.trabajadores,
+    required this.finiquitados,
+    required this.finiquitosEnProceso,
+    required this.contratos,
+    required this.anexos,
+    required this.documentos,
+  });
+
+  int get totalRespaldos => contratos + anexos + documentos;
 }

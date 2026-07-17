@@ -90,7 +90,7 @@ class _HistorialPageState extends State<HistorialPage> {
               child: busquedas.isEmpty
                   ? const Center(
                       child: Text(
-                        'Todavia no se han registrado busquedas.\nUsa Filtrar documentos y presiona Buscar.',
+                        'Todavia no se han registrado busquedas.\nUsa Documentacion de trabajadores y presiona Buscar.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: Colors.grey),
                       ),

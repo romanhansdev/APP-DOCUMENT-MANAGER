@@ -67,7 +67,7 @@ class DocumentManagerPage extends StatelessWidget {
                 _menuButton(
                   context,
                   icon: Icons.filter_list_alt,
-                  label: 'Filtrar documentos', // NUEVO acceso
+                  label: 'Documentacion de trabajadores',
                   route: '/filtrar',
                 ),
               ],
@@ -113,9 +113,7 @@ class DocumentManagerPage extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.grey.shade100,
             borderRadius: BorderRadius.circular(12),
-            boxShadow: const [
-              BoxShadow(color: Colors.black12, blurRadius: 4)
-            ],
+            boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 4)],
           ),
           child: Column(
             children: [

@@ -120,9 +120,10 @@ class RRHHMenuPage extends StatelessWidget {
                       ),
                       if (session.esAdministrador)
                         (
-                          icon: Icons.tune_rounded,
-                          label: 'Filtrar documentos',
-                          subtitle: 'Busqueda por RUT, estado y fechas',
+                          icon: Icons.folder_shared_rounded,
+                          label: 'Documentacion de trabajadores',
+                          subtitle:
+                              'Contratos, anexos, documentos y finiquitos',
                           route: '/filtrar_documentos',
                         ),
                       (
