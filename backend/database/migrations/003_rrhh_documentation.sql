@@ -40,16 +40,28 @@ ALTER TABLE employees
   ADD COLUMN IF NOT EXISTS hired_at DATE,
   ADD COLUMN IF NOT EXISTS terminated_at DATE;
 
-ALTER TABLE employees
-  ALTER COLUMN status DROP DEFAULT;
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'employees'
+      AND column_name = 'status'
+      AND udt_name <> 'employee_status'
+  ) THEN
+    ALTER TABLE employees
+      ALTER COLUMN status DROP DEFAULT;
 
-ALTER TABLE employees
-  ALTER COLUMN status TYPE employee_status
-  USING CASE status
-    WHEN 'active' THEN 'vigente'::employee_status
-    WHEN 'inactive' THEN 'vencido'::employee_status
-    ELSE 'vigente'::employee_status
-  END;
+    ALTER TABLE employees
+      ALTER COLUMN status TYPE employee_status
+      USING CASE status
+        WHEN 'active' THEN 'vigente'::employee_status
+        WHEN 'inactive' THEN 'vencido'::employee_status
+        ELSE 'vigente'::employee_status
+      END;
+  END IF;
+END $$;
 
 ALTER TABLE employees
   ALTER COLUMN status SET DEFAULT 'vigente'::employee_status;
@@ -67,16 +79,28 @@ ALTER TABLE employee_documents
   ADD COLUMN IF NOT EXISTS uploaded_by UUID REFERENCES users(id),
   ADD COLUMN IF NOT EXISTS uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
-ALTER TABLE employee_documents
-  ALTER COLUMN document_type TYPE employee_document_type
-  USING CASE document_type
-    WHEN 'Antecedente' THEN 'antecedente'::employee_document_type
-    WHEN 'Documento personal' THEN 'documento_personal'::employee_document_type
-    WHEN 'Documento laboral' THEN 'documento_laboral'::employee_document_type
-    WHEN 'Certificado' THEN 'certificado'::employee_document_type
-    WHEN 'Finiquito' THEN 'finiquito'::employee_document_type
-    ELSE 'otro'::employee_document_type
-  END;
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'employee_documents'
+      AND column_name = 'document_type'
+      AND udt_name <> 'employee_document_type'
+  ) THEN
+    ALTER TABLE employee_documents
+      ALTER COLUMN document_type TYPE employee_document_type
+      USING CASE document_type
+        WHEN 'Antecedente' THEN 'antecedente'::employee_document_type
+        WHEN 'Documento personal' THEN 'documento_personal'::employee_document_type
+        WHEN 'Documento laboral' THEN 'documento_laboral'::employee_document_type
+        WHEN 'Certificado' THEN 'certificado'::employee_document_type
+        WHEN 'Finiquito' THEN 'finiquito'::employee_document_type
+        ELSE 'otro'::employee_document_type
+      END;
+  END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS employee_terminations (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
