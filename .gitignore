@@ -50,4 +50,5 @@ app.*.map.json
 # Node / backend dependencies
 node_modules/
 **/node_modules/
+backend/dist/
 .pnpm-store/
