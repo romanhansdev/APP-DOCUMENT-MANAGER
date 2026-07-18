@@ -55,6 +55,7 @@ import 'package:document_manager/features/avance/presentation/pages/avance_plano
 import 'package:document_manager/prevencion/pages/prevencion_menu_page.dart';
 import 'package:document_manager/prevencion/pages/riesgos_page.dart';
 import 'package:document_manager/prevencion/pages/charlas_seguridad_page.dart';
+import 'package:document_manager/prevencion/pages/cargar_charlas_diarias_page.dart';
 import 'package:document_manager/prevencion/pages/base_riesgos_page.dart';
 import 'package:document_manager/prevencion/pages/gestion_usuarios_prevencion_page.dart';
 import 'package:document_manager/prevencion/pages/metricas_seguridad_page.dart';
@@ -221,6 +222,7 @@ class DocumentManagerApp extends StatelessWidget {
         '/metricas_seguridad': (_) => const MetricasSeguridadPage(),
         '/riesgos': (_) => const RiesgosPage(),
         '/charlas_seguridad': (_) => const CharlasSeguridadPage(),
+        '/cargar_charlas_diarias': (_) => const CargarCharlasDiariasPage(),
         '/calidad': (_) => const CalidadAccesoPage(),
         '/calidad_panel': (_) => const CalidadPage(),
         '/calidad_supervisores': (_) => const SupervisoresCalidadPage(),

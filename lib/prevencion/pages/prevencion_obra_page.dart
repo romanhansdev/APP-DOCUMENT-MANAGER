@@ -101,15 +101,24 @@ class PrevencionObraContent extends StatelessWidget {
         color: const Color(0xFFD94B4B),
         ruta: '/riesgos',
       ),
-      _ModuloCardData(
-        titulo: 'Charlas de Seguridad',
-        subtitulo: usuario.rol == RolPrevencion.supervisor
-            ? 'Ejecuta charlas asignadas y adjunta evidencia de terreno.'
-            : 'Charlas diarias y evidencia del turno.',
-        icono: Icons.groups,
-        color: const Color(0xFF8E44AD),
-        ruta: '/charlas_seguridad',
-      ),
+      if (usuario.rol == RolPrevencion.prevencionista)
+        _ModuloCardData(
+          titulo: 'Cargar Charlas Diarias',
+          subtitulo: 'Programa charlas del mes desde catálogo por obra.',
+          icono: Icons.event_available_outlined,
+          color: const Color(0xFF8E44AD),
+          ruta: '/cargar_charlas_diarias',
+        )
+      else
+        _ModuloCardData(
+          titulo: 'Charlas de Seguridad',
+          subtitulo: usuario.rol == RolPrevencion.supervisor
+              ? 'Ejecuta charlas asignadas y adjunta evidencia de terreno.'
+              : 'Revisa charlas diarias y evidencia del turno.',
+          icono: Icons.groups,
+          color: const Color(0xFF8E44AD),
+          ruta: '/charlas_seguridad',
+        ),
     ];
 
     return SafeArea(

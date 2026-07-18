@@ -135,6 +135,27 @@ class CharlasSeguridadRepository extends ChangeNotifier {
     return todas.where((charla) => charla.obraId == obraId).toList();
   }
 
+  int contarCharlasDelMes({
+    required String obraId,
+    required int mes,
+    required int anio,
+  }) {
+    return _charlas.where((charla) {
+      return charla.obraId == obraId &&
+          charla.fecha.month == mes &&
+          charla.fecha.year == anio;
+    }).length;
+  }
+
+  bool cumpleMinimoMensual({
+    required String obraId,
+    required int mes,
+    required int anio,
+    int minimo = 20,
+  }) {
+    return contarCharlasDelMes(obraId: obraId, mes: mes, anio: anio) >= minimo;
+  }
+
   int get total => _charlas.length;
 
   int get pendientes => _charlas

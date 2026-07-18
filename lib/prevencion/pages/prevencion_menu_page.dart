@@ -325,8 +325,8 @@ class PrevencionMenuPage extends StatelessWidget {
               ),
               _buildAccesoModuloButton(
                 context: context,
-                titulo: 'Charlas de Seguridad',
-                ruta: '/charlas_seguridad',
+                titulo: 'Cargar Charlas Diarias',
+                ruta: '/cargar_charlas_diarias',
                 color: const Color(0xFF8E44AD),
               ),
               _buildAccesoModuloButton(

@@ -90,8 +90,9 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
     return base
         .where(
           (charla) =>
-              charla.supervisorId == usuario.id ||
-              charla.supervisor == usuario.nombre,
+              charla.estado == EstadoCharla.pendiente &&
+              (charla.supervisorId == usuario.id ||
+                  charla.supervisor == usuario.nombre),
         )
         .toList();
   }
@@ -232,31 +233,6 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
     final sectores = charlas.map((charla) => charla.sector).toSet().toList()
       ..sort();
     return sectores;
-  }
-
-  Future<void> _crearNuevaCharla() async {
-    final nuevaCharla = await Navigator.push<CharlaSeguridad>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const NuevaCharlaSeguridadPage(),
-      ),
-    );
-
-    if (nuevaCharla == null) {
-      return;
-    }
-
-    _repository.agregarCharla(nuevaCharla);
-
-    if (!mounted) {
-      return;
-    }
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Charla registrada correctamente'),
-      ),
-    );
   }
 
   Future<void> _ejecutarCharlaPlanificada(CharlaSeguridad charla) async {
@@ -1507,13 +1483,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
           esVistaControl ? 'Historial de Charlas' : 'Charlas de Seguridad',
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _crearNuevaCharla,
-        backgroundColor: const Color(0xFF8E44AD),
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add_comment_outlined),
-        label: Text(esVistaControl ? 'Registrar charla' : 'No planificada'),
-      ),
+      floatingActionButton: null,
       body: SafeArea(
         child: ListView(
           controller: _scrollController,
