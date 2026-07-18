@@ -89,6 +89,80 @@ export class RrhhDocumentationService {
       version: 1,
       updatedAt: new Date().toISOString(),
     },
+    {
+      id: '10000000-0000-0000-0000-000000000003',
+      tenantId: DEMO_TENANT_ID,
+      rut: '12000411-3',
+      fullName: 'Daniela Paz Contreras Silva',
+      company: 'Constructora Pullmahue SpA',
+      project: 'Pullmahue',
+      jobTitle: 'Prevencionista de apoyo',
+      status: 'finiquitado',
+      hiredAt: '2026-01-03',
+      terminatedAt: '2026-07-09',
+      contracts: [
+        {
+          id: '20000000-0000-0000-0000-000000000004',
+          type: 'contrato',
+          contractType: 'Plazo fijo',
+          status: 'finiquitado',
+          startDate: '2026-01-03',
+          endDate: '2026-07-09',
+          storageKey:
+            'tenants/demo/workers/12000411-3/02_contratos/contrato_plazo_fijo.pdf',
+        },
+      ],
+      documents: [
+        {
+          id: '30000000-0000-0000-0000-000000000001',
+          type: 'documento_personal',
+          fileName: 'cedula_identidad_daniela_contreras.pdf',
+          mimeType: 'application/pdf',
+          sizeBytes: 204800,
+          storageKey:
+            'tenants/demo/workers/12000411-3/01_documentos_del_trabajador/cedula_identidad.pdf',
+          uploadedAt: '2026-01-03T12:00:00.000Z',
+          uploadedBy: DEMO_ADMIN_ID,
+          description: 'Fotocopia de carnet por ambos lados',
+        },
+        {
+          id: '30000000-0000-0000-0000-000000000002',
+          type: 'certificado',
+          fileName: 'certificado_afp_daniela_contreras.pdf',
+          mimeType: 'application/pdf',
+          sizeBytes: 102400,
+          storageKey:
+            'tenants/demo/workers/12000411-3/01_documentos_del_trabajador/certificados_afp.pdf',
+          uploadedAt: '2026-01-03T12:10:00.000Z',
+          uploadedBy: DEMO_ADMIN_ID,
+          description: 'Certificado AFP vigente',
+        },
+        {
+          id: '30000000-0000-0000-0000-000000000003',
+          type: 'finiquito',
+          fileName: 'finiquito_daniela_contreras.pdf',
+          mimeType: 'application/pdf',
+          sizeBytes: 409600,
+          storageKey:
+            'tenants/demo/workers/12000411-3/04_finiquito/finiquito_firmado.pdf',
+          uploadedAt: '2026-07-09T16:30:00.000Z',
+          uploadedBy: DEMO_ADMIN_ID,
+          description: 'Finiquito firmado y cargado en carpeta del trabajador',
+        },
+      ],
+      termination: {
+        status: 'uploaded',
+        requestedAt: '2026-07-01T10:00:00.000Z',
+        requestedBy: DEMO_ADMIN_ID,
+        scheduledFor: '2026-07-09',
+        reason: 'Termino de contrato plazo fijo',
+        uploadedAt: '2026-07-09T16:30:00.000Z',
+        uploadedBy: DEMO_ADMIN_ID,
+        documentId: '30000000-0000-0000-0000-000000000003',
+      },
+      version: 1,
+      updatedAt: new Date().toISOString(),
+    },
   ];
 
   private auditEvents: AuditEvent[] = [];
@@ -135,7 +209,19 @@ export class RrhhDocumentationService {
         rut: worker.rut,
         folderName: this.folderName(`${worker.fullName}_${worker.rut}`),
         status: worker.status,
+        termination: worker.termination
+          ? {
+              status: worker.termination.status,
+              scheduledFor: worker.termination.scheduledFor,
+              uploadedDocumentId: worker.termination.documentId ?? null,
+            }
+          : null,
         files: [
+          {
+            kind: 'datos_trabajador',
+            id: worker.id,
+            storageKey: null,
+          },
           ...worker.contracts.map((contract) => ({
             kind: contract.type,
             id: contract.id,
