@@ -286,6 +286,13 @@ class PrevencionSession extends ChangeNotifier {
       );
     }
 
+    if (rol == RolPrevencion.supervisor && obrasSeleccionadas.length != 1) {
+      return (
+        usuario: null,
+        error: 'Cada supervisor debe quedar asignado a una sola obra.',
+      );
+    }
+
     final hayObraNoPermitida = obrasSeleccionadas.any(
       (obraId) => !obrasPermitidas.contains(obraId),
     );

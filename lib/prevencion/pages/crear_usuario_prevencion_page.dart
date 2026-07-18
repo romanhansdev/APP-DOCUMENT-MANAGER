@@ -26,6 +26,35 @@ class _CrearUsuarioPrevencionPageState
   RolPrevencion? _rolObjetivo;
   final Set<String> _obrasSeleccionadas = <String>{};
 
+  void _seleccionarRol(RolPrevencion rol) {
+    setState(() {
+      _rolObjetivo = rol;
+      if (rol == RolPrevencion.supervisor && _obrasSeleccionadas.length > 1) {
+        final primeraObra = _obrasSeleccionadas.first;
+        _obrasSeleccionadas
+          ..clear()
+          ..add(primeraObra);
+      }
+    });
+  }
+
+  void _seleccionarObra(ObraPrevencion obra, bool value) {
+    setState(() {
+      if (_rolObjetivo == RolPrevencion.supervisor) {
+        _obrasSeleccionadas
+          ..clear()
+          ..add(obra.id);
+        return;
+      }
+
+      if (value) {
+        _obrasSeleccionadas.add(obra.id);
+      } else {
+        _obrasSeleccionadas.remove(obra.id);
+      }
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -178,9 +207,7 @@ class _CrearUsuarioPrevencionPageState
                                   label: Text(rol.etiqueta),
                                   selected: _rolObjetivo == rol,
                                   onSelected: (_) {
-                                    setState(() {
-                                      _rolObjetivo = rol;
-                                    });
+                                    _seleccionarRol(rol);
                                   },
                                 );
                               }).toList(),
@@ -291,7 +318,7 @@ class _CrearUsuarioPrevencionPageState
                             rolObjetivo == RolPrevencion.prevencionista
                                 ? 'Las obras seleccionadas quedarán reasignadas al nuevo prevencionista.'
                                 : rolObjetivo == RolPrevencion.supervisor
-                                    ? 'El supervisor quedará habilitado para operar en las obras seleccionadas.'
+                                    ? 'Selecciona la obra única donde este supervisor podrá operar.'
                                     : 'El administrador tendrá visibilidad sobre las obras seleccionadas.',
                             style: const TextStyle(
                               fontSize: 13,
@@ -310,17 +337,22 @@ class _CrearUsuarioPrevencionPageState
                                 label: Text(obra.nombre),
                                 selected: selected,
                                 onSelected: (value) {
-                                  setState(() {
-                                    if (value) {
-                                      _obrasSeleccionadas.add(obra.id);
-                                    } else {
-                                      _obrasSeleccionadas.remove(obra.id);
-                                    }
-                                  });
+                                  _seleccionarObra(obra, value);
                                 },
                               );
                             }).toList(),
                           ),
+                          if (rolObjetivo == RolPrevencion.supervisor)
+                            const Padding(
+                              padding: EdgeInsets.only(top: 10),
+                              child: Text(
+                                'Cada supervisor queda asociado a una sola obra.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF6B6B6B),
+                                ),
+                              ),
+                            ),
                           if (_obrasSeleccionadas.isEmpty)
                             const Padding(
                               padding: EdgeInsets.only(top: 10),
