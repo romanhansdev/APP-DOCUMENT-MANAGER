@@ -38,6 +38,8 @@ class CharlaSeguridad {
   final List<String> referenciasNormativas;
   final List<String> fuentesApoyo;
   final String? evidenciaPath;
+  final String? fotoPersonalPath;
+  final String? fotoRegistroFirmadoPath;
   final DateTime fecha;
   final bool? generadaDesdePrograma;
   final String? programaMensualId;
@@ -63,6 +65,8 @@ class CharlaSeguridad {
     this.referenciasNormativas = const [],
     this.fuentesApoyo = const [],
     required this.evidenciaPath,
+    this.fotoPersonalPath,
+    this.fotoRegistroFirmadoPath,
     required this.fecha,
     this.generadaDesdePrograma,
     this.programaMensualId,
@@ -94,6 +98,8 @@ class CharlaSeguridad {
     List<String>? referenciasNormativas,
     List<String>? fuentesApoyo,
     String? evidenciaPath,
+    String? fotoPersonalPath,
+    String? fotoRegistroFirmadoPath,
     DateTime? fecha,
     bool? generadaDesdePrograma,
     String? programaMensualId,
@@ -120,6 +126,9 @@ class CharlaSeguridad {
           referenciasNormativas ?? this.referenciasNormativas,
       fuentesApoyo: fuentesApoyo ?? this.fuentesApoyo,
       evidenciaPath: evidenciaPath ?? this.evidenciaPath,
+      fotoPersonalPath: fotoPersonalPath ?? this.fotoPersonalPath,
+      fotoRegistroFirmadoPath:
+          fotoRegistroFirmadoPath ?? this.fotoRegistroFirmadoPath,
       fecha: fecha ?? this.fecha,
       generadaDesdePrograma:
           generadaDesdePrograma ?? this.generadaDesdePrograma,
@@ -149,4 +158,12 @@ class CharlaSeguridad {
       .where(
           (asistente) => asistente.tipo != TipoAsistenteCharla.trabajadorObra)
       .length;
+
+  String? get fotoRegistroFirmadoSegura {
+    return fotoRegistroFirmadoPath ?? evidenciaPath;
+  }
+
+  bool get tieneEvidenciaTerrenoCompleta {
+    return fotoPersonalPath != null && fotoRegistroFirmadoSegura != null;
+  }
 }

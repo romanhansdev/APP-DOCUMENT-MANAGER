@@ -110,8 +110,10 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
 
       final coincideEvidencia = switch (_filtroEvidencia) {
         FiltroEvidenciaCharla.todas => true,
-        FiltroEvidenciaCharla.conEvidencia => charla.evidenciaPath != null,
-        FiltroEvidenciaCharla.sinEvidencia => charla.evidenciaPath == null,
+        FiltroEvidenciaCharla.conEvidencia =>
+          charla.tieneEvidenciaTerrenoCompleta,
+        FiltroEvidenciaCharla.sinEvidencia =>
+          !charla.tieneEvidenciaTerrenoCompleta,
       };
 
       final coincideSupervisor = _supervisorSeleccionado == null ||
@@ -390,7 +392,13 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
                       ),
                       _buildInfoPill(
                         icono: Icons.photo_camera_back_outlined,
-                        texto: charla.evidenciaPath == null
+                        texto: charla.fotoPersonalPath == null
+                            ? 'Sin foto personal'
+                            : 'Foto personal cargada',
+                      ),
+                      _buildInfoPill(
+                        icono: Icons.assignment_turned_in_outlined,
+                        texto: charla.fotoRegistroFirmadoSegura == null
                             ? 'Sin foto papel'
                             : 'Foto papel cargada',
                       ),
@@ -398,16 +406,28 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
                   ),
                   const SizedBox(height: 18),
                   _buildEvidenceSectionTitle(
+                    icono: Icons.groups_outlined,
+                    titulo: 'Foto del personal presente',
+                  ),
+                  const SizedBox(height: 10),
+                  if (charla.fotoPersonalPath == null)
+                    _buildEvidenceEmpty(
+                      'Todavía no se adjuntó foto del personal presente.',
+                    )
+                  else
+                    _buildEvidenceImage(charla.fotoPersonalPath!),
+                  const SizedBox(height: 22),
+                  _buildEvidenceSectionTitle(
                     icono: Icons.photo_camera_back_outlined,
                     titulo: 'Foto del registro firmado en terreno',
                   ),
                   const SizedBox(height: 10),
-                  if (charla.evidenciaPath == null)
+                  if (charla.fotoRegistroFirmadoSegura == null)
                     _buildEvidenceEmpty(
                       'Todavía no se adjuntó foto del papel firmado.',
                     )
                   else
-                    _buildEvidenceImage(charla.evidenciaPath!),
+                    _buildEvidenceImage(charla.fotoRegistroFirmadoSegura!),
                   const SizedBox(height: 22),
                   _buildEvidenceSectionTitle(
                     icono: Icons.draw_outlined,
@@ -489,6 +509,27 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
         color: const Color(0xFFF7F7F7),
         child: image,
       ),
+    );
+  }
+
+  Widget _buildPreviewEvidenciaCard({
+    required String titulo,
+    required String path,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          titulo,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF503A5D),
+          ),
+        ),
+        const SizedBox(height: 8),
+        _buildEvidenceImage(path),
+      ],
     );
   }
 
@@ -1121,8 +1162,9 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
               ),
               _buildInfoPill(
                 icono: Icons.photo_camera_back_outlined,
-                texto:
-                    charla.evidenciaPath == null ? 'Sin foto' : 'Con evidencia',
+                texto: charla.tieneEvidenciaTerrenoCompleta
+                    ? 'Evidencia completa'
+                    : 'Evidencia incompleta',
               ),
               if (charla.generadaDesdeProgramaSegura)
                 _buildInfoPill(
@@ -1165,41 +1207,37 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
                   )
                   .toList(),
             ),
-          if (charla.evidenciaPath != null) ...[
+          if (charla.fotoPersonalPath != null ||
+              charla.fotoRegistroFirmadoSegura != null) ...[
             const SizedBox(height: 14),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: Image.file(
-                File(charla.evidenciaPath!),
-                width: double.infinity,
-                height: 190,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) {
-                  return Container(
-                    width: double.infinity,
-                    height: 190,
-                    color: const Color(0xFFF1F1F1),
-                    alignment: Alignment.center,
-                    child: const Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.broken_image_outlined,
-                          color: Color(0xFF808080),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final ancho = constraints.maxWidth > 620
+                    ? (constraints.maxWidth - 10) / 2
+                    : constraints.maxWidth;
+                return Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    if (charla.fotoPersonalPath != null)
+                      SizedBox(
+                        width: ancho,
+                        child: _buildPreviewEvidenciaCard(
+                          titulo: 'Personal presente',
+                          path: charla.fotoPersonalPath!,
                         ),
-                        SizedBox(height: 6),
-                        Text(
-                          'Foto no disponible',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF666666),
-                          ),
+                      ),
+                    if (charla.fotoRegistroFirmadoSegura != null)
+                      SizedBox(
+                        width: ancho,
+                        child: _buildPreviewEvidenciaCard(
+                          titulo: 'Registro firmado',
+                          path: charla.fotoRegistroFirmadoSegura!,
                         ),
-                      ],
-                    ),
-                  );
-                },
-              ),
+                      ),
+                  ],
+                );
+              },
             ),
           ],
           const SizedBox(height: 18),
@@ -1329,13 +1367,14 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
     final pendientes = charlasBase
         .where((charla) => charla.estado == EstadoCharla.pendiente)
         .length;
-    final sinEvidencia =
-        charlasBase.where((charla) => charla.evidenciaPath == null).length;
+    final sinEvidencia = charlasBase
+        .where((charla) => !charla.tieneEvidenciaTerrenoCompleta)
+        .length;
     final conEvidencia = charlasBase.length - sinEvidencia;
     final realizadasSinEvidencia = charlasBase
         .where((charla) =>
             charla.estado != EstadoCharla.pendiente &&
-            charla.evidenciaPath == null)
+            !charla.tieneEvidenciaTerrenoCompleta)
         .length;
     final supervisoresObra = obra == null
         ? const <UsuarioPrevencion>[]
@@ -1361,9 +1400,9 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
         _buildAlertaCard(
           icono: Icons.photo_camera_back_outlined,
           color: const Color(0xFFD94B4B),
-          titulo: 'Charlas sin evidencia',
+          titulo: 'Charlas con evidencia incompleta',
           descripcion:
-              '$realizadasSinEvidencia charla(s) realizada(s) o cerrada(s) no tienen respaldo fotográfico.',
+              '$realizadasSinEvidencia charla(s) realizada(s) o cerrada(s) no tienen foto del personal y registro físico firmado.',
         ),
       if (pendientes > 0)
         _buildAlertaCard(

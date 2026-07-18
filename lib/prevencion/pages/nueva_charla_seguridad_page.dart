@@ -43,7 +43,8 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
   final CruceRrhhPrevencionService _cruceService = CruceRrhhPrevencionService();
   final List<PlantillaCharlaSeguridad> _plantillas =
       CharlasSeguridadCatalogoRepository.instance.todas;
-  String? _evidenciaPath;
+  String? _fotoPersonalPath;
+  String? _fotoRegistroFirmadoPath;
   String? _plantillaSeleccionadaId;
   bool _procesandoFoto = false;
   late final String _idGenerado;
@@ -62,7 +63,8 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
       _objetivoController.text = charlaPlanificada.objetivo;
       _acuerdosController.text = charlaPlanificada.acuerdos;
       _plantillaSeleccionadaId = charlaPlanificada.plantillaId;
-      _evidenciaPath = charlaPlanificada.evidenciaPath;
+      _fotoPersonalPath = charlaPlanificada.fotoPersonalPath;
+      _fotoRegistroFirmadoPath = charlaPlanificada.fotoRegistroFirmadoSegura;
       _asistentes.addAll(charlaPlanificada.asistentesDetalle);
     } else if (usuario != null) {
       _supervisorController.text = usuario.nombre;
@@ -338,7 +340,9 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
     );
   }
 
-  Future<void> _seleccionarFuenteFoto() async {
+  Future<void> _seleccionarFuenteFoto({
+    required _TipoEvidenciaCharla tipo,
+  }) async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       backgroundColor: Colors.white,
@@ -370,10 +374,13 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
       return;
     }
 
-    await _agregarFoto(source);
+    await _agregarFoto(source, tipo: tipo);
   }
 
-  Future<void> _agregarFoto(ImageSource source) async {
+  Future<void> _agregarFoto(
+    ImageSource source, {
+    required _TipoEvidenciaCharla tipo,
+  }) async {
     setState(() {
       _procesandoFoto = true;
     });
@@ -389,7 +396,14 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
       }
 
       setState(() {
-        _evidenciaPath = foto.path;
+        switch (tipo) {
+          case _TipoEvidenciaCharla.personal:
+            _fotoPersonalPath = foto.path;
+            break;
+          case _TipoEvidenciaCharla.registroFirmado:
+            _fotoRegistroFirmadoPath = foto.path;
+            break;
+        }
       });
     } finally {
       if (mounted) {
@@ -409,6 +423,17 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Agrega al menos un asistente a la charla'),
+        ),
+      );
+      return;
+    }
+
+    if (_fotoPersonalPath == null || _fotoRegistroFirmadoPath == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Debes adjuntar foto del personal y foto de la charla física firmada.',
+          ),
         ),
       );
       return;
@@ -448,7 +473,9 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                 .toList() ??
             const [],
       ),
-      evidenciaPath: _evidenciaPath,
+      evidenciaPath: _fotoRegistroFirmadoPath,
+      fotoPersonalPath: _fotoPersonalPath,
+      fotoRegistroFirmadoPath: _fotoRegistroFirmadoPath,
       fecha: widget.charlaPlanificada?.fecha ?? DateTime.now(),
       generadaDesdePrograma: widget.charlaPlanificada?.generadaDesdePrograma,
       programaMensualId: widget.charlaPlanificada?.programaMensualId,
@@ -457,6 +484,144 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
     );
 
     Navigator.pop(context, charla);
+  }
+
+  Widget _buildEvidenciaRequerida({
+    required String titulo,
+    required String descripcion,
+    required IconData icono,
+    required String? path,
+    required _TipoEvidenciaCharla tipo,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFBF8FD),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color:
+              path == null ? const Color(0xFFE5D7EE) : const Color(0xFF8E44AD),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icono, color: const Color(0xFF8E44AD)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      titulo,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF1F1F1F),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      descripcion,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF6B6B6B),
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _procesandoFoto
+                ? null
+                : () => _seleccionarFuenteFoto(tipo: tipo),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFF8E44AD),
+              side: const BorderSide(color: Color(0xFF8E44AD)),
+              minimumSize: const Size(double.infinity, 48),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            icon: _procesandoFoto
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.add_a_photo_outlined),
+            label: Text(
+              _procesandoFoto
+                  ? 'Procesando foto...'
+                  : path == null
+                      ? 'Agregar foto'
+                      : 'Cambiar foto',
+            ),
+          ),
+          if (path != null) ...[
+            const SizedBox(height: 12),
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Image.file(
+                    File(path),
+                    width: double.infinity,
+                    height: 180,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) {
+                      return Container(
+                        width: double.infinity,
+                        height: 180,
+                        color: const Color(0xFFF1F1F1),
+                        alignment: Alignment.center,
+                        child: const Text('Foto no disponible'),
+                      );
+                    },
+                  ),
+                ),
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        switch (tipo) {
+                          case _TipoEvidenciaCharla.personal:
+                            _fotoPersonalPath = null;
+                            break;
+                          case _TipoEvidenciaCharla.registroFirmado:
+                            _fotoRegistroFirmadoPath = null;
+                            break;
+                        }
+                      });
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: const BoxDecoration(
+                        color: Colors.black54,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.close,
+                        size: 18,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   @override
@@ -1029,7 +1194,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Adjunta una foto del registro firmado o del grupo presente en la charla.',
+                      'Adjunta obligatoriamente una foto del personal presente y una foto de la charla física firmada en terreno.',
                       style: TextStyle(
                         fontSize: 14,
                         color: Color(0xFF6B6B6B),
@@ -1037,71 +1202,23 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    OutlinedButton.icon(
-                      onPressed:
-                          _procesandoFoto ? null : _seleccionarFuenteFoto,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF8E44AD),
-                        side: const BorderSide(color: Color(0xFF8E44AD)),
-                        minimumSize: const Size(double.infinity, 48),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      icon: _procesandoFoto
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.add_a_photo_outlined),
-                      label: Text(
-                        _procesandoFoto
-                            ? 'Procesando foto...'
-                            : _evidenciaPath == null
-                                ? 'Agregar foto'
-                                : 'Cambiar foto',
-                      ),
+                    _buildEvidenciaRequerida(
+                      titulo: 'Foto del personal presente',
+                      descripcion:
+                          'Debe mostrar al equipo que participó en la charla diaria.',
+                      icono: Icons.groups_rounded,
+                      path: _fotoPersonalPath,
+                      tipo: _TipoEvidenciaCharla.personal,
                     ),
-                    if (_evidenciaPath != null) ...[
-                      const SizedBox(height: 14),
-                      Stack(
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(14),
-                            child: Image.file(
-                              File(_evidenciaPath!),
-                              width: double.infinity,
-                              height: 190,
-                              fit: BoxFit.cover,
-                            ),
-                          ),
-                          Positioned(
-                            top: 8,
-                            right: 8,
-                            child: GestureDetector(
-                              onTap: () {
-                                setState(() {
-                                  _evidenciaPath = null;
-                                });
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.all(6),
-                                decoration: const BoxDecoration(
-                                  color: Colors.black54,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.close,
-                                  size: 18,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                    const SizedBox(height: 14),
+                    _buildEvidenciaRequerida(
+                      titulo: 'Foto de charla física firmada',
+                      descripcion:
+                          'Debe mostrar el registro en papel firmado en terreno.',
+                      icono: Icons.assignment_turned_in_outlined,
+                      path: _fotoRegistroFirmadoPath,
+                      tipo: _TipoEvidenciaCharla.registroFirmado,
+                    ),
                   ],
                 ),
               ),
@@ -1133,4 +1250,9 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
       ),
     );
   }
+}
+
+enum _TipoEvidenciaCharla {
+  personal,
+  registroFirmado,
 }

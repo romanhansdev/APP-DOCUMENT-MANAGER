@@ -43,6 +43,8 @@ class CharlasSeguridadRepository extends ChangeNotifier {
         'ACHS: Excavaciones',
       ],
       evidenciaPath: null,
+      fotoPersonalPath: null,
+      fotoRegistroFirmadoPath: null,
       fecha: DateTime.now().subtract(const Duration(hours: 2)),
       estado: EstadoCharla.realizada,
     ),
@@ -75,6 +77,8 @@ class CharlasSeguridadRepository extends ChangeNotifier {
         'ACHS: Procedimiento programa orden y limpieza',
       ],
       evidenciaPath: null,
+      fotoPersonalPath: null,
+      fotoRegistroFirmadoPath: null,
       fecha: DateTime.now(),
       generadaDesdePrograma: true,
       programaMensualId:
@@ -114,6 +118,8 @@ class CharlasSeguridadRepository extends ChangeNotifier {
         'ACHS: Señales de seguridad',
       ],
       evidenciaPath: null,
+      fotoPersonalPath: null,
+      fotoRegistroFirmadoPath: null,
       fecha: DateTime.now().subtract(const Duration(minutes: 30)),
       estado: EstadoCharla.pendiente,
     ),
@@ -140,7 +146,7 @@ class CharlasSeguridadRepository extends ChangeNotifier {
       .length;
 
   int get conEvidencia =>
-      _charlas.where((charla) => charla.evidenciaPath != null).length;
+      _charlas.where((charla) => charla.tieneEvidenciaTerrenoCompleta).length;
 
   int get hoy {
     final ahora = DateTime.now();
