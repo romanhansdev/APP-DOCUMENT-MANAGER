@@ -83,6 +83,10 @@ class InspeccionReporte {
   final List<ItemChecklistInspeccion> checklist;
   final List<String> fotoPaths;
   final DateTime fecha;
+  String comentarioCierre;
+  List<String> evidenciaCierrePaths;
+  String? cerradoPor;
+  DateTime? fechaCierre;
   EstadoInspeccion estado;
 
   InspeccionReporte({
@@ -100,6 +104,10 @@ class InspeccionReporte {
     required this.checklist,
     this.fotoPaths = const [],
     required this.fecha,
+    this.comentarioCierre = '',
+    this.evidenciaCierrePaths = const [],
+    this.cerradoPor,
+    this.fechaCierre,
     this.estado = EstadoInspeccion.abierta,
   });
 }

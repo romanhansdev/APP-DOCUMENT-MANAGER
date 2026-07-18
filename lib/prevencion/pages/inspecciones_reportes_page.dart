@@ -1,11 +1,14 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:open_file/open_file.dart';
 
 import '../data/inspecciones_reportes_data.dart';
 import '../data/prevencion_session.dart';
 import '../models/inspeccion_reporte_model.dart';
+import '../services/inspeccion_reporte_pdf_service.dart';
 import 'nueva_inspeccion_reporte_page.dart';
 
 enum FiltroInspeccion {
@@ -28,11 +31,13 @@ class _InspeccionesReportesPageState extends State<InspeccionesReportesPage> {
       InspeccionesReportesRepository.instance;
   final DateFormat _dateFormat = DateFormat('dd/MM/yyyy - HH:mm');
   final GlobalKey _resultadosKey = GlobalKey();
+  final ImagePicker _picker = ImagePicker();
 
   FiltroInspeccion _filtroSeleccionado = FiltroInspeccion.todas;
   bool _soloNoCerradas = false;
   bool _soloCriticas = false;
   bool _soloConEvidencia = false;
+  bool _exportandoPdf = false;
 
   @override
   void initState() {
@@ -158,6 +163,232 @@ class _InspeccionesReportesPageState extends State<InspeccionesReportesPage> {
 
     if (confirmar == true) {
       _repository.eliminarInspeccion(inspeccion.id);
+    }
+  }
+
+  Future<void> _cerrarReporteFormal(InspeccionReporte inspeccion) async {
+    final comentarioController = TextEditingController();
+    final evidenciaPaths = <String>[];
+    var procesandoFoto = false;
+
+    final resultado = await showDialog<_CierreInspeccionResult>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            Future<void> agregarEvidencia(ImageSource source) async {
+              setDialogState(() => procesandoFoto = true);
+              try {
+                final foto = await _picker.pickImage(
+                  source: source,
+                  imageQuality: 85,
+                );
+                if (foto != null) {
+                  setDialogState(() => evidenciaPaths.add(foto.path));
+                }
+              } finally {
+                if (context.mounted) {
+                  setDialogState(() => procesandoFoto = false);
+                }
+              }
+            }
+
+            Future<void> seleccionarFuente() async {
+              final source = await showModalBottomSheet<ImageSource>(
+                context: context,
+                backgroundColor: Colors.white,
+                builder: (context) {
+                  return SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ListTile(
+                            leading: const Icon(Icons.camera_alt_outlined),
+                            title: const Text('Tomar foto de cierre'),
+                            onTap: () =>
+                                Navigator.pop(context, ImageSource.camera),
+                          ),
+                          ListTile(
+                            leading: const Icon(Icons.photo_library_outlined),
+                            title: const Text('Elegir desde galería'),
+                            onTap: () =>
+                                Navigator.pop(context, ImageSource.gallery),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              );
+
+              if (source != null) {
+                await agregarEvidencia(source);
+              }
+            }
+
+            return AlertDialog(
+              title: const Text('Cerrar reporte formal'),
+              content: SizedBox(
+                width: 520,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${inspeccion.id} · ${inspeccion.sector}',
+                        style: const TextStyle(
+                          color: Color(0xFF6B6B6B),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      TextField(
+                        controller: comentarioController,
+                        maxLines: 4,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: InputDecoration(
+                          labelText: 'Comentario de cierre',
+                          hintText:
+                              'Describe qué se verificó, quién ejecutó el levantamiento y cómo queda cerrado.',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      OutlinedButton.icon(
+                        onPressed: procesandoFoto ? null : seleccionarFuente,
+                        icon: procesandoFoto
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.add_a_photo_outlined),
+                        label: Text(
+                          procesandoFoto
+                              ? 'Procesando evidencia...'
+                              : 'Adjuntar evidencia de cierre',
+                        ),
+                      ),
+                      if (evidenciaPaths.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: evidenciaPaths
+                              .map(
+                                (path) => Chip(
+                                  avatar: const Icon(Icons.photo_outlined,
+                                      size: 18),
+                                  label: Text(path.split('/').last),
+                                  onDeleted: () {
+                                    setDialogState(
+                                      () => evidenciaPaths.remove(path),
+                                    );
+                                  },
+                                ),
+                              )
+                              .toList(),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Cancelar'),
+                ),
+                ElevatedButton.icon(
+                  onPressed: () {
+                    final comentario = comentarioController.text.trim();
+                    if (comentario.isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Ingresa el comentario de cierre del reporte.',
+                          ),
+                        ),
+                      );
+                      return;
+                    }
+                    Navigator.pop(
+                      dialogContext,
+                      _CierreInspeccionResult(
+                        comentario: comentario,
+                        evidenciaPaths: List<String>.from(evidenciaPaths),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.lock_outline),
+                  label: const Text('Cerrar reporte'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    comentarioController.dispose();
+    if (resultado == null) {
+      return;
+    }
+
+    final usuario = PrevencionSession.instance.usuarioActivo;
+    _repository.cerrarInspeccion(
+      inspeccion.id,
+      comentarioCierre: resultado.comentario,
+      cerradoPor: usuario?.nombre ?? 'Usuario prevención',
+      evidenciaCierrePaths: resultado.evidenciaPaths,
+    );
+
+    if (!mounted) {
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Reporte cerrado formalmente')),
+    );
+  }
+
+  Future<void> _exportarPdf(InspeccionReporte inspeccion) async {
+    if (_exportandoPdf) {
+      return;
+    }
+
+    setState(() => _exportandoPdf = true);
+    try {
+      final file = await InspeccionReportePdfService.generarReportePdf(
+        inspeccion: inspeccion,
+      );
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('PDF generado: ${file.path.split('/').last}')),
+      );
+      await OpenFile.open(file.path);
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo generar el PDF de la inspección.'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _exportandoPdf = false);
+      }
     }
   }
 
@@ -644,14 +875,79 @@ class _InspeccionesReportesPageState extends State<InspeccionesReportesPage> {
               ),
             ),
           ],
+          if (inspeccion.estado == EstadoInspeccion.cerrada ||
+              inspeccion.comentarioCierre.trim().isNotEmpty ||
+              inspeccion.evidenciaCierrePaths.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEDF8F1),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFCFE8D7)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Cierre formal',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF237A4B),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    inspeccion.comentarioCierre.trim().isEmpty
+                        ? 'Reporte cerrado sin comentario registrado.'
+                        : inspeccion.comentarioCierre,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: Color(0xFF344437),
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _buildInfoPill(
+                        icono: Icons.verified_user_outlined,
+                        texto: inspeccion.cerradoPor ?? 'Cierre registrado',
+                      ),
+                      _buildInfoPill(
+                        icono: Icons.event_available_outlined,
+                        texto: inspeccion.fechaCierre == null
+                            ? 'Sin fecha de cierre'
+                            : _dateFormat.format(inspeccion.fechaCierre!),
+                      ),
+                      _buildInfoPill(
+                        icono: Icons.photo_library_outlined,
+                        texto:
+                            '${inspeccion.evidenciaCierrePaths.length} evidencia(s) cierre',
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 18),
-          Row(
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
             children: [
-              Expanded(
+              SizedBox(
+                width: 220,
                 child: ElevatedButton.icon(
-                  onPressed: inspeccion.estado == EstadoInspeccion.cerrada
-                      ? null
-                      : () => _repository.avanzarEstado(inspeccion.id),
+                  onPressed: inspeccion.estado == EstadoInspeccion.abierta
+                      ? () => _repository.pasarASeguimiento(inspeccion.id)
+                      : inspeccion.estado == EstadoInspeccion.enSeguimiento
+                          ? () => _cerrarReporteFormal(inspeccion)
+                          : null,
                   style: ElevatedButton.styleFrom(
                     elevation: 0,
                     backgroundColor: colorResultado,
@@ -663,11 +959,37 @@ class _InspeccionesReportesPageState extends State<InspeccionesReportesPage> {
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),
-                  icon: const Icon(Icons.task_alt_outlined),
+                  icon: Icon(
+                    inspeccion.estado == EstadoInspeccion.enSeguimiento
+                        ? Icons.lock_outline
+                        : Icons.task_alt_outlined,
+                  ),
                   label: Text(_textoBotonEstado(inspeccion.estado)),
                 ),
               ),
-              const SizedBox(width: 10),
+              SizedBox(
+                width: 170,
+                child: OutlinedButton.icon(
+                  onPressed:
+                      _exportandoPdf ? null : () => _exportarPdf(inspeccion),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF2980B9),
+                    side: const BorderSide(color: Color(0xFF2980B9)),
+                    minimumSize: const Size.fromHeight(48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  icon: _exportandoPdf
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.picture_as_pdf_outlined),
+                  label: const Text('Exportar PDF'),
+                ),
+              ),
               IconButton(
                 onPressed: () => _confirmarEliminacion(inspeccion),
                 style: IconButton.styleFrom(
@@ -949,4 +1271,14 @@ class _InspeccionesReportesPageState extends State<InspeccionesReportesPage> {
       ),
     );
   }
+}
+
+class _CierreInspeccionResult {
+  const _CierreInspeccionResult({
+    required this.comentario,
+    required this.evidenciaPaths,
+  });
+
+  final String comentario;
+  final List<String> evidenciaPaths;
 }

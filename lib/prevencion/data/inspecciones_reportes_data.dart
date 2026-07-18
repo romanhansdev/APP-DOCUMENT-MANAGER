@@ -78,6 +78,10 @@ class InspeccionesReportesRepository extends ChangeNotifier {
         ),
       ],
       fecha: DateTime.now().subtract(const Duration(days: 1, hours: 1)),
+      comentarioCierre:
+          'Cierre validado al final del turno con sector despejado y checklist conforme.',
+      cerradoPor: 'Daniela Flores',
+      fechaCierre: DateTime.now().subtract(const Duration(days: 1)),
       estado: EstadoInspeccion.cerrada,
     ),
     InspeccionReporte(
@@ -181,6 +185,38 @@ class InspeccionesReportesRepository extends ChangeNotifier {
             return;
         }
 
+        notifyListeners();
+        return;
+      }
+    }
+  }
+
+  void pasarASeguimiento(String inspeccionId) {
+    for (final inspeccion in _inspecciones) {
+      if (inspeccion.id == inspeccionId &&
+          inspeccion.estado == EstadoInspeccion.abierta) {
+        inspeccion.estado = EstadoInspeccion.enSeguimiento;
+        notifyListeners();
+        return;
+      }
+    }
+  }
+
+  void cerrarInspeccion(
+    String inspeccionId, {
+    required String comentarioCierre,
+    required String cerradoPor,
+    List<String> evidenciaCierrePaths = const [],
+    DateTime? fechaCierre,
+  }) {
+    for (final inspeccion in _inspecciones) {
+      if (inspeccion.id == inspeccionId) {
+        inspeccion.estado = EstadoInspeccion.cerrada;
+        inspeccion.comentarioCierre = comentarioCierre;
+        inspeccion.cerradoPor = cerradoPor;
+        inspeccion.fechaCierre = fechaCierre ?? DateTime.now();
+        inspeccion.evidenciaCierrePaths =
+            List<String>.from(evidenciaCierrePaths);
         notifyListeners();
         return;
       }
