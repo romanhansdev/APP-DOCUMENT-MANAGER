@@ -33,8 +33,18 @@ enum FiltroEvidenciaCharla {
   sinEvidencia,
 }
 
+enum ModoCharlasSeguridad {
+  operacion,
+  historial,
+}
+
 class CharlasSeguridadPage extends StatefulWidget {
-  const CharlasSeguridadPage({super.key});
+  const CharlasSeguridadPage({
+    super.key,
+    this.modo = ModoCharlasSeguridad.operacion,
+  });
+
+  final ModoCharlasSeguridad modo;
 
   @override
   State<CharlasSeguridadPage> createState() => _CharlasSeguridadPageState();
@@ -84,16 +94,30 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
         obraId == null ? _repository.todas : _repository.obtenerPorObra(obraId);
 
     if (usuario == null || usuario.rol != RolPrevencion.supervisor) {
+      if (widget.modo == ModoCharlasSeguridad.historial) {
+        return base
+            .where((charla) => charla.estado != EstadoCharla.pendiente)
+            .toList();
+      }
       return base;
     }
 
-    return base
+    final asignadas = base
         .where(
           (charla) =>
-              charla.estado == EstadoCharla.pendiente &&
-              (charla.supervisorId == usuario.id ||
-                  charla.supervisor == usuario.nombre),
+              charla.supervisorId == usuario.id ||
+              charla.supervisor == usuario.nombre,
         )
+        .toList();
+
+    if (widget.modo == ModoCharlasSeguridad.historial) {
+      return asignadas
+          .where((charla) => charla.estado != EstadoCharla.pendiente)
+          .toList();
+    }
+
+    return asignadas
+        .where((charla) => charla.estado == EstadoCharla.pendiente)
         .toList();
   }
 
@@ -1408,8 +1432,9 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
     final session = PrevencionSession.instance;
     final obra = session.obraActiva;
     final usuario = session.usuarioActivo;
-    final esVistaControl =
-        usuario != null && usuario.rol != RolPrevencion.supervisor;
+    final esHistorial = widget.modo == ModoCharlasSeguridad.historial;
+    final esVistaControl = esHistorial ||
+        (usuario != null && usuario.rol != RolPrevencion.supervisor);
     final charlasBase = _charlasBase();
     final charlas = _charlasFiltradas();
     final supervisoresDisponibles = _supervisoresDisponibles(charlasBase);
@@ -1480,7 +1505,11 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
         backgroundColor: Colors.white,
         foregroundColor: Colors.black87,
         title: Text(
-          esVistaControl ? 'Historial de Charlas' : 'Charlas de Seguridad',
+          esHistorial
+              ? 'Charlas realizadas'
+              : esVistaControl
+                  ? 'Historial de Charlas'
+                  : 'Charlas de Seguridad',
         ),
       ),
       floatingActionButton: null,
@@ -1490,9 +1519,11 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
           children: [
             Text(
-              esVistaControl
-                  ? 'Historial de charlas por obra'
-                  : 'Mis charlas diarias',
+              esHistorial
+                  ? 'Charlas realizadas'
+                  : esVistaControl
+                      ? 'Historial de charlas por obra'
+                      : 'Mis charlas diarias',
               style: const TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
@@ -1501,9 +1532,11 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
             ),
             const SizedBox(height: 8),
             Text(
-              esVistaControl
-                  ? 'Revisa todas las charlas ejecutadas en la obra, detecta pendientes y controla evidencia, supervisores y sectores desde una sola vista.'
-                  : 'Ejecuta las charlas que el prevencionista dejó planificadas para la obra. Confirma asistencia, extras, firmas y evidencia del turno.',
+              esHistorial
+                  ? 'Revisa las charlas ya ejecutadas, su asistencia, firmas, evidencia de terreno y PDF asociado.'
+                  : esVistaControl
+                      ? 'Revisa todas las charlas ejecutadas en la obra, detecta pendientes y controla evidencia, supervisores y sectores desde una sola vista.'
+                      : 'Ejecuta las charlas que el prevencionista dejó planificadas para la obra. Confirma asistencia, extras, firmas y evidencia del turno.',
               style: const TextStyle(
                 fontSize: 15,
                 color: Color(0xFF6B6B6B),

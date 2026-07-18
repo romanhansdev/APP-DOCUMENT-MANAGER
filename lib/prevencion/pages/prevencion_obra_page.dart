@@ -76,6 +76,8 @@ class PrevencionObraContent extends StatelessWidget {
         riesgos.where((item) => item.estado != EstadoRiesgo.controlado).length;
     final charlasPendientes =
         charlas.where((item) => item.estado == EstadoCharla.pendiente).length;
+    final charlasRealizadas =
+        charlas.where((item) => item.estado != EstadoCharla.pendiente).length;
 
     final menuCards = <_ModuloCardData>[
       if (usuario.rol == RolPrevencion.jefePrevencion)
@@ -101,23 +103,30 @@ class PrevencionObraContent extends StatelessWidget {
         color: const Color(0xFFD94B4B),
         ruta: '/riesgos',
       ),
-      if (usuario.rol == RolPrevencion.prevencionista)
+      if (usuario.rol != RolPrevencion.supervisor)
         _ModuloCardData(
           titulo: 'Cargar Charlas Diarias',
           subtitulo: 'Programa charlas del mes desde catálogo por obra.',
           icono: Icons.event_available_outlined,
           color: const Color(0xFF8E44AD),
           ruta: '/cargar_charlas_diarias',
+        ),
+      if (usuario.rol != RolPrevencion.supervisor)
+        _ModuloCardData(
+          titulo: 'Charlas realizadas',
+          subtitulo: 'Revisa asistencia, firmas, evidencia y PDF por jornada.',
+          icono: Icons.groups,
+          color: const Color(0xFF8E44AD),
+          ruta: '/charlas_realizadas',
         )
       else
         _ModuloCardData(
-          titulo: 'Charlas de Seguridad',
-          subtitulo: usuario.rol == RolPrevencion.supervisor
-              ? 'Ejecuta charlas asignadas y adjunta evidencia de terreno.'
-              : 'Revisa charlas diarias y evidencia del turno.',
+          titulo: 'Charlas realizadas',
+          subtitulo:
+              'Consulta las charlas ejecutadas y su evidencia de terreno.',
           icono: Icons.groups,
           color: const Color(0xFF8E44AD),
-          ruta: '/charlas_seguridad',
+          ruta: '/charlas_realizadas',
         ),
     ];
 
@@ -243,11 +252,17 @@ class PrevencionObraContent extends StatelessWidget {
               ),
               _buildResumenCard(
                 context: context,
-                titulo: 'Charlas pendientes',
-                valor: charlasPendientes.toString(),
+                titulo: usuario.rol == RolPrevencion.supervisor
+                    ? 'Charlas realizadas'
+                    : 'Charlas pendientes',
+                valor: usuario.rol == RolPrevencion.supervisor
+                    ? charlasRealizadas.toString()
+                    : charlasPendientes.toString(),
                 color: const Color(0xFF8E44AD),
                 icono: Icons.groups_outlined,
-                ruta: '/charlas_seguridad',
+                ruta: usuario.rol == RolPrevencion.supervisor
+                    ? '/charlas_realizadas'
+                    : '/charlas_seguridad',
               ),
             ],
           ),

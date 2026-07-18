@@ -222,6 +222,9 @@ class DocumentManagerApp extends StatelessWidget {
         '/metricas_seguridad': (_) => const MetricasSeguridadPage(),
         '/riesgos': (_) => const RiesgosPage(),
         '/charlas_seguridad': (_) => const CharlasSeguridadPage(),
+        '/charlas_realizadas': (_) => const CharlasSeguridadPage(
+              modo: ModoCharlasSeguridad.historial,
+            ),
         '/cargar_charlas_diarias': (_) => const CargarCharlasDiariasPage(),
         '/calidad': (_) => const CalidadAccesoPage(),
         '/calidad_panel': (_) => const CalidadPage(),

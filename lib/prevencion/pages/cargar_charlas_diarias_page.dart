@@ -4,7 +4,6 @@ import 'package:intl/intl.dart';
 import '../data/charlas_seguridad_catalogo_data.dart';
 import '../data/charlas_seguridad_data.dart';
 import '../data/prevencion_session.dart';
-import '../models/asistente_charla_model.dart';
 import '../models/charla_seguridad_catalogo_model.dart';
 import '../models/charla_seguridad_model.dart';
 import '../models/usuario_prevencion_model.dart';
@@ -29,8 +28,6 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
   final _temaController = TextEditingController();
   final _responsableController = TextEditingController();
   final _observacionesController = TextEditingController();
-  final _asistenteNombreController = TextEditingController();
-  final _asistenteRutController = TextEditingController();
 
   PlantillaCharlaSeguridad? _plantillaSeleccionada;
   UsuarioPrevencion? _supervisorSeleccionado;
@@ -41,7 +38,6 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
   final Set<String> _recursosSeleccionados = <String>{};
   final Set<String> _riesgosSeleccionados = <String>{};
   final Set<String> _medidasSeleccionadas = <String>{};
-  final List<AsistenteCharla> _asistentes = <AsistenteCharla>[];
   bool _guardando = false;
 
   @override
@@ -58,8 +54,6 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
     _temaController.dispose();
     _responsableController.dispose();
     _observacionesController.dispose();
-    _asistenteNombreController.dispose();
-    _asistenteRutController.dispose();
     super.dispose();
   }
 
@@ -135,7 +129,6 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
         final supervisor = _supervisorSeleccionado;
         _responsableController.text = supervisor?.nombre ?? '';
         _observacionesController.clear();
-        _asistentes.clear();
       } else {
         _plantillaSeleccionada = existente.plantillaId == null
             ? _plantillaSeleccionada
@@ -155,9 +148,6 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
         _medidasSeleccionadas
           ..clear()
           ..addAll(existente.medidasPrevencion);
-        _asistentes
-          ..clear()
-          ..addAll(existente.asistentesDetalle);
         final supervisores =
             PrevencionSession.instance.obtenerSupervisoresDeObra(obra.id);
         _supervisorSeleccionado =
@@ -187,32 +177,6 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
     });
   }
 
-  void _agregarAsistente() {
-    final nombre = _asistenteNombreController.text.trim();
-    final rut = _asistenteRutController.text.trim();
-    if (nombre.isEmpty) {
-      return;
-    }
-
-    setState(() {
-      _asistentes.add(
-        AsistenteCharla(
-          nombre: nombre,
-          rut: rut.isEmpty ? null : rut,
-          observacion: 'Firma pendiente en registro físico',
-        ),
-      );
-      _asistenteNombreController.clear();
-      _asistenteRutController.clear();
-    });
-  }
-
-  void _quitarAsistente(int index) {
-    setState(() {
-      _asistentes.removeAt(index);
-    });
-  }
-
   CharlaSeguridad _buildCharla({
     required String id,
     required DateTime fecha,
@@ -239,8 +203,8 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
       tema: _temaController.text.trim(),
       objetivo: plantilla?.objetivo ?? '',
       acuerdos: plantilla?.acuerdos ?? '',
-      asistentes: _asistentes.map((asistente) => asistente.nombre).toList(),
-      asistentesDetalle: List<AsistenteCharla>.from(_asistentes),
+      asistentes: _charlaSeleccionada?.asistentes ?? const [],
+      asistentesDetalle: _charlaSeleccionada?.asistentesDetalle ?? const [],
       trabajosOperacion: _trabajosSeleccionados.toList()..sort(),
       recursosUtilizados: _recursosSeleccionados.toList()..sort(),
       riesgosClaves: _riesgosSeleccionados.toList()..sort(),
@@ -617,8 +581,6 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
             ),
           ),
           const SizedBox(height: 18),
-          _buildRegistroCapacitacion(),
-          const SizedBox(height: 18),
           ElevatedButton.icon(
             onPressed: _guardando ? null : _guardarCharla,
             style: ElevatedButton.styleFrom(
@@ -632,8 +594,8 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
             icon: const Icon(Icons.save_outlined),
             label: Text(
               _charlaSeleccionada == null
-                  ? 'Guardar charla del día'
-                  : 'Actualizar charla del día',
+                  ? 'Guardar planificación del día'
+                  : 'Actualizar planificación del día',
             ),
           ),
         ],
@@ -775,80 +737,6 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
       ),
     );
   }
-
-  Widget _buildRegistroCapacitacion() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          '6. Registro de Capacitación e Instrucción',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFF1F1F1F),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              flex: 2,
-              child: TextField(
-                controller: _asistenteNombreController,
-                decoration: const InputDecoration(
-                  labelText: 'Nombre',
-                  filled: true,
-                  fillColor: Color(0xFFF8F8F8),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: TextField(
-                controller: _asistenteRutController,
-                decoration: const InputDecoration(
-                  labelText: 'RUT',
-                  filled: true,
-                  fillColor: Color(0xFFF8F8F8),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            IconButton.filled(
-              onPressed: _agregarAsistente,
-              icon: const Icon(Icons.add),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Container(
-          decoration: BoxDecoration(
-            border: Border.all(color: const Color(0xFFE1E1E1)),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
-            children: [
-              const _RegistroHeader(),
-              if (_asistentes.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(14),
-                  child: Text('Sin asistentes cargados.'),
-                )
-              else
-                ..._asistentes.asMap().entries.map((entry) {
-                  final index = entry.key;
-                  final asistente = entry.value;
-                  return _RegistroRow(
-                    asistente: asistente,
-                    onDelete: () => _quitarAsistente(index),
-                  );
-                }),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 class _DiaSemana extends StatelessWidget {
@@ -903,68 +791,6 @@ class _FormatoDato extends StatelessWidget {
             style: const TextStyle(
               fontWeight: FontWeight.w700,
               color: Color(0xFF1F1F1F),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RegistroHeader extends StatelessWidget {
-  const _RegistroHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: const BoxDecoration(
-        color: Color(0xFFF0ECF4),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
-      ),
-      child: const Row(
-        children: [
-          Expanded(flex: 2, child: Text('Nombre')),
-          Expanded(child: Text('RUT')),
-          Expanded(child: Text('Firma')),
-          SizedBox(width: 40),
-        ],
-      ),
-    );
-  }
-}
-
-class _RegistroRow extends StatelessWidget {
-  const _RegistroRow({
-    required this.asistente,
-    required this.onDelete,
-  });
-
-  final AsistenteCharla asistente;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Color(0xFFECECEC))),
-      ),
-      child: Row(
-        children: [
-          Expanded(flex: 2, child: Text(asistente.nombre)),
-          Expanded(child: Text(asistente.rut ?? '-')),
-          Expanded(
-            child: Text(
-              asistente.tieneFirmaDigital ? 'Digital' : 'Física',
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ),
-          SizedBox(
-            width: 40,
-            child: IconButton(
-              onPressed: onDelete,
-              icon: const Icon(Icons.close),
             ),
           ),
         ],

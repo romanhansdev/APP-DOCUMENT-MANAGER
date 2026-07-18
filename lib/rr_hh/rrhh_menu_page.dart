@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../prevencion/data/prevencion_session.dart';
+import '../prevencion/models/usuario_prevencion_model.dart';
 import 'data/rrhh_session.dart';
 import 'rrhh_ui.dart';
 
@@ -149,6 +151,14 @@ class RRHHMenuPage extends StatelessWidget {
                             : 'Revision diaria de asistencia por obra y trabajador',
                         route: '/cargar_asistencia',
                       ),
+                      if (session.esSupervisorObra)
+                        (
+                          icon: Icons.groups_2_rounded,
+                          label: 'Charla diaria',
+                          subtitle:
+                              'Ejecuta la charla planificada y adjunta evidencia',
+                          route: '/charlas_seguridad',
+                        ),
                     ];
 
                     return GridView.builder(
@@ -207,7 +217,12 @@ class RRHHMenuPage extends StatelessWidget {
     String route,
   ) {
     return InkWell(
-      onTap: () => Navigator.pushNamed(context, route),
+      onTap: () {
+        if (route == '/charlas_seguridad') {
+          _prepararSesionSupervisorPrevencion();
+        }
+        Navigator.pushNamed(context, route);
+      },
       borderRadius: BorderRadius.circular(22),
       child: Container(
         padding: const EdgeInsets.all(18),
@@ -247,5 +262,21 @@ class RRHHMenuPage extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  void _prepararSesionSupervisorPrevencion() {
+    final session = PrevencionSession.instance;
+    final usuarioActivo = session.usuarioActivo;
+    if (usuarioActivo?.rol == RolPrevencion.supervisor) {
+      return;
+    }
+
+    final supervisor = session.usuarios.cast<UsuarioPrevencion?>().firstWhere(
+          (usuario) => usuario?.rol == RolPrevencion.supervisor,
+          orElse: () => null,
+        );
+    if (supervisor != null) {
+      session.seleccionarUsuario(supervisor);
+    }
   }
 }
