@@ -8,7 +8,7 @@ extension RolPrevencionX on RolPrevencion {
   String get etiqueta {
     switch (this) {
       case RolPrevencion.jefePrevencion:
-        return 'Jefe de prevención';
+        return 'Administrador';
       case RolPrevencion.prevencionista:
         return 'Prevencionista';
       case RolPrevencion.supervisor:
@@ -19,26 +19,30 @@ extension RolPrevencionX on RolPrevencion {
   String get descripcionAcceso {
     switch (this) {
       case RolPrevencion.jefePrevencion:
-        return 'Administra prevencionistas, monitorea obras y define el frente operativo.';
+        return 'Administra usuarios, monitorea obras y define el frente operativo.';
       case RolPrevencion.prevencionista:
-        return 'Gestiona la operación preventiva en obra y crea supervisores asociados.';
+        return 'Gestiona charlas, riesgos y seguimiento preventivo por obra.';
       case RolPrevencion.supervisor:
         return 'Registra información operativa en terreno según la obra asignada.';
     }
   }
 
-  RolPrevencion? get rolCreable {
+  List<RolPrevencion> get rolesCreables {
     switch (this) {
       case RolPrevencion.jefePrevencion:
-        return RolPrevencion.prevencionista;
+        return const [
+          RolPrevencion.jefePrevencion,
+          RolPrevencion.prevencionista,
+          RolPrevencion.supervisor,
+        ];
       case RolPrevencion.prevencionista:
-        return RolPrevencion.supervisor;
+        return const [];
       case RolPrevencion.supervisor:
-        return null;
+        return const [];
     }
   }
 
-  bool get puedeCrearUsuarios => rolCreable != null;
+  bool get puedeCrearUsuarios => rolesCreables.isNotEmpty;
 }
 
 class UsuarioPrevencion {

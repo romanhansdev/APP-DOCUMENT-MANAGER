@@ -2,17 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/charlas_seguridad_data.dart';
-import '../data/inspecciones_reportes_data.dart';
 import '../data/metricas_seguridad_data.dart';
 import '../data/prevencion_session.dart';
 import '../data/riesgos_data.dart';
-import '../data/zonas_restringidas_data.dart';
 import '../models/charla_seguridad_model.dart';
-import '../models/inspeccion_reporte_model.dart';
 import '../models/obra_prevencion_model.dart';
 import '../models/riesgo_model.dart';
 import '../models/usuario_prevencion_model.dart';
-import '../models/zona_restringida_model.dart';
 import '../pages/prevencion_obra_page.dart';
 
 class PrevencionMenuPage extends StatelessWidget {
@@ -65,9 +61,7 @@ class PrevencionMenuPage extends StatelessWidget {
     UsuarioPrevencion usuario,
   ) {
     final riesgosRepo = RiesgosRepository.instance;
-    final zonasRepo = ZonasRestringidasRepository.instance;
     final charlasRepo = CharlasSeguridadRepository.instance;
-    final inspeccionesRepo = InspeccionesReportesRepository.instance;
     final obras = session.obrasUsuarioActivo;
     final seguridadResumen = SeguridadMetricasRepository.instance
         .construirDashboard(obras.map((obra) => obra.id).toList());
@@ -78,7 +72,7 @@ class PrevencionMenuPage extends StatelessWidget {
         elevation: 0,
         backgroundColor: Colors.white,
         foregroundColor: Colors.black87,
-        title: const Text('Jefatura de Prevención'),
+        title: const Text('Administración de Prevención'),
         actions: [
           TextButton(
             onPressed: session.cerrarSesionPrevencion,
@@ -171,33 +165,11 @@ class PrevencionMenuPage extends StatelessWidget {
                   width: 260,
                   child: _buildResumenCard(
                     context: context,
-                    titulo: 'Zonas activas',
-                    valor: zonasRepo.activas.toString(),
-                    color: const Color(0xFFE67E22),
-                    icono: Icons.block,
-                    ruta: '/zonas_restringidas',
-                  ),
-                ),
-                SizedBox(
-                  width: 260,
-                  child: _buildResumenCard(
-                    context: context,
                     titulo: 'Charlas pendientes',
                     valor: charlasRepo.pendientes.toString(),
                     color: const Color(0xFF8E44AD),
                     icono: Icons.groups_outlined,
                     ruta: '/charlas_seguridad',
-                  ),
-                ),
-                SizedBox(
-                  width: 260,
-                  child: _buildResumenCard(
-                    context: context,
-                    titulo: 'Inspecciones abiertas',
-                    valor: inspeccionesRepo.abiertas.toString(),
-                    color: const Color(0xFF2980B9),
-                    icono: Icons.fact_check_outlined,
-                    ruta: '/inspecciones_reportes',
                   ),
                 ),
               ],
@@ -271,7 +243,7 @@ class PrevencionMenuPage extends StatelessWidget {
                 ),
                 SizedBox(height: 4),
                 Text(
-                  'Crea prevencionistas con acceso propio al módulo y asócialos a una o más obras.',
+                  'Crea administradores, prevencionistas y supervisores con acceso propio al módulo y asócialos a una o más obras.',
                   style: TextStyle(
                     fontSize: 13,
                     color: Color(0xFF6B6B6B),
@@ -327,7 +299,7 @@ class PrevencionMenuPage extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           const Text(
-            'Accede directo a AST, Protocolos MINSAL y Programa Preventivo usando la obra activa de la sesión.',
+            'Accede directo a los flujos preventivos vigentes usando la obra activa de la sesión.',
             style: TextStyle(
               fontSize: 13,
               color: Color(0xFF6B6B6B),
@@ -341,21 +313,21 @@ class PrevencionMenuPage extends StatelessWidget {
             children: [
               _buildAccesoModuloButton(
                 context: context,
-                titulo: 'AST',
-                ruta: '/ast',
-                color: const Color(0xFF2D6A4F),
+                titulo: 'Registro de Riesgos',
+                ruta: '/riesgos',
+                color: const Color(0xFFD94B4B),
               ),
               _buildAccesoModuloButton(
                 context: context,
-                titulo: 'Protocolos MINSAL',
-                ruta: '/protocolos_minsal',
-                color: const Color(0xFF2455A6),
-              ),
-              _buildAccesoModuloButton(
-                context: context,
-                titulo: 'Programa Preventivo',
-                ruta: '/programa_preventivo',
+                titulo: 'Base de Riesgos',
+                ruta: '/base_riesgos',
                 color: const Color(0xFF0A6784),
+              ),
+              _buildAccesoModuloButton(
+                context: context,
+                titulo: 'Charlas de Seguridad',
+                ruta: '/charlas_seguridad',
+                color: const Color(0xFF8E44AD),
               ),
               _buildAccesoModuloButton(
                 context: context,
@@ -400,22 +372,14 @@ class PrevencionMenuPage extends StatelessWidget {
     required ObraPrevencion obra,
   }) {
     final riesgos = RiesgosRepository.instance.obtenerPorObra(obra.id);
-    final zonas = ZonasRestringidasRepository.instance.obtenerPorObra(obra.id);
     final charlas = CharlasSeguridadRepository.instance.obtenerPorObra(obra.id);
-    final inspecciones =
-        InspeccionesReportesRepository.instance.obtenerPorObra(obra.id);
     final prevencionista = session.obtenerPrevencionistaDeObra(obra.id);
     final supervisores = session.obtenerSupervisoresDeObra(obra.id);
 
     final riesgosActivos =
         riesgos.where((item) => item.estado != EstadoRiesgo.controlado).length;
-    final zonasActivas =
-        zonas.where((item) => item.estado != EstadoZona.liberada).length;
     final charlasPendientes =
         charlas.where((item) => item.estado == EstadoCharla.pendiente).length;
-    final inspeccionesAbiertas = inspecciones
-        .where((item) => item.estado != EstadoInspeccion.cerrada)
-        .length;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -477,19 +441,9 @@ class PrevencionMenuPage extends StatelessWidget {
                 color: const Color(0xFFD94B4B),
               ),
               _buildMetricBadge(
-                label: 'Zonas activas',
-                value: zonasActivas.toString(),
-                color: const Color(0xFFE67E22),
-              ),
-              _buildMetricBadge(
                 label: 'Charlas pendientes',
                 value: charlasPendientes.toString(),
                 color: const Color(0xFF8E44AD),
-              ),
-              _buildMetricBadge(
-                label: 'Inspecciones abiertas',
-                value: inspeccionesAbiertas.toString(),
-                color: const Color(0xFF2980B9),
               ),
             ],
           ),

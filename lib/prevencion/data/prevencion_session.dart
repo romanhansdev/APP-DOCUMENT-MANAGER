@@ -97,8 +97,13 @@ class PrevencionSession extends ChangeNotifier {
 
   bool get tieneSesionPrevencion => _usuarioActivo != null;
 
+  List<RolPrevencion> get rolesCreablesPorUsuarioActivo =>
+      _usuarioActivo?.rol.rolesCreables ?? const [];
+
   RolPrevencion? get rolCreablePorUsuarioActivo =>
-      _usuarioActivo?.rol.rolCreable;
+      rolesCreablesPorUsuarioActivo.isEmpty
+          ? null
+          : rolesCreablesPorUsuarioActivo.first;
 
   ObraPrevencion? get obraActiva {
     if (_obraActivaId == null) {
@@ -126,10 +131,6 @@ class PrevencionSession extends ChangeNotifier {
       return const [];
     }
 
-    if (usuario.rol == RolPrevencion.jefePrevencion) {
-      return obrasUsuarioActivo;
-    }
-
     return obrasUsuarioActivo;
   }
 
@@ -142,13 +143,7 @@ class PrevencionSession extends ChangeNotifier {
     final visibles = switch (usuario.rol) {
       RolPrevencion.jefePrevencion =>
         _usuarios.where((item) => item.id != usuario.id).toList(),
-      RolPrevencion.prevencionista => _usuarios
-          .where(
-            (item) =>
-                item.rol == RolPrevencion.supervisor &&
-                item.obraIds.any(usuario.obraIds.contains),
-          )
-          .toList(),
+      RolPrevencion.prevencionista => <UsuarioPrevencion>[],
       RolPrevencion.supervisor => <UsuarioPrevencion>[],
     };
 
@@ -230,7 +225,7 @@ class PrevencionSession extends ChangeNotifier {
   }
 
   bool puedeCrearRol(RolPrevencion rol) {
-    return rolCreablePorUsuarioActivo == rol;
+    return rolesCreablesPorUsuarioActivo.contains(rol);
   }
 
   ({UsuarioPrevencion? usuario, String? error}) crearUsuarioPrevencion({

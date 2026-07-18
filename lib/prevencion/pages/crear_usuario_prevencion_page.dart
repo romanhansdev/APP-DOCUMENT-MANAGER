@@ -22,6 +22,7 @@ class _CrearUsuarioPrevencionPageState
 
   late final PrevencionSession _session;
   late final List<ObraPrevencion> _obrasDisponibles;
+  late final List<RolPrevencion> _rolesDisponibles;
   RolPrevencion? _rolObjetivo;
   final Set<String> _obrasSeleccionadas = <String>{};
 
@@ -29,7 +30,8 @@ class _CrearUsuarioPrevencionPageState
   void initState() {
     super.initState();
     _session = PrevencionSession.instance;
-    _rolObjetivo = _session.rolCreablePorUsuarioActivo;
+    _rolesDisponibles = _session.rolesCreablesPorUsuarioActivo;
+    _rolObjetivo = _rolesDisponibles.isEmpty ? null : _rolesDisponibles.first;
     _obrasDisponibles = _session.obrasDisponiblesParaCrearUsuarios;
 
     final obraActiva = _session.obraActiva;
@@ -148,6 +150,46 @@ class _CrearUsuarioPrevencionPageState
                       ),
                     ),
                     const SizedBox(height: 20),
+                    if (_rolesDisponibles.length > 1) ...[
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: const Color(0xFFE6E6E6)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Rol del nuevo usuario',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF1F1F1F),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Wrap(
+                              spacing: 10,
+                              runSpacing: 10,
+                              children: _rolesDisponibles.map((rol) {
+                                return ChoiceChip(
+                                  label: Text(rol.etiqueta),
+                                  selected: _rolObjetivo == rol,
+                                  onSelected: (_) {
+                                    setState(() {
+                                      _rolObjetivo = rol;
+                                    });
+                                  },
+                                );
+                              }).toList(),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
@@ -248,7 +290,9 @@ class _CrearUsuarioPrevencionPageState
                           Text(
                             rolObjetivo == RolPrevencion.prevencionista
                                 ? 'Las obras seleccionadas quedarán reasignadas al nuevo prevencionista.'
-                                : 'El supervisor quedará habilitado para operar en las obras seleccionadas.',
+                                : rolObjetivo == RolPrevencion.supervisor
+                                    ? 'El supervisor quedará habilitado para operar en las obras seleccionadas.'
+                                    : 'El administrador tendrá visibilidad sobre las obras seleccionadas.',
                             style: const TextStyle(
                               fontSize: 13,
                               color: Color(0xFF6B6B6B),
@@ -316,9 +360,8 @@ class _CrearUsuarioPrevencionPageState
     required RolPrevencion creador,
     required RolPrevencion rolObjetivo,
   }) {
-    if (creador == RolPrevencion.jefePrevencion &&
-        rolObjetivo == RolPrevencion.prevencionista) {
-      return 'Este acceso quedará listo para administrar una o más obras dentro del módulo de Prevención.';
+    if (creador == RolPrevencion.jefePrevencion) {
+      return 'Este acceso quedará asociado a una o más obras según el rol definido por el administrador.';
     }
 
     return 'Este acceso quedará listo para registrar información operativa dentro de las obras asignadas.';

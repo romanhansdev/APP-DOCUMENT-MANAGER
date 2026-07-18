@@ -1,15 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../data/charlas_seguridad_data.dart';
-import '../data/inspecciones_reportes_data.dart';
 import '../data/prevencion_session.dart';
 import '../data/riesgos_data.dart';
-import '../data/zonas_restringidas_data.dart';
 import '../models/charla_seguridad_model.dart';
-import '../models/inspeccion_reporte_model.dart';
 import '../models/riesgo_model.dart';
 import '../models/usuario_prevencion_model.dart';
-import '../models/zona_restringida_model.dart';
 
 class PrevencionObraPage extends StatelessWidget {
   const PrevencionObraPage({super.key});
@@ -73,52 +69,24 @@ class PrevencionObraContent extends StatelessWidget {
     }
 
     final riesgos = RiesgosRepository.instance.obtenerPorObra(obra.id);
-    final zonas = ZonasRestringidasRepository.instance.obtenerPorObra(obra.id);
     final charlas = CharlasSeguridadRepository.instance.obtenerPorObra(obra.id);
-    final inspecciones =
-        InspeccionesReportesRepository.instance.obtenerPorObra(obra.id);
     final prevencionista = session.obtenerPrevencionistaDeObra(obra.id);
 
     final riesgosActivos =
         riesgos.where((item) => item.estado != EstadoRiesgo.controlado).length;
-    final zonasActivas =
-        zonas.where((item) => item.estado != EstadoZona.liberada).length;
     final charlasPendientes =
         charlas.where((item) => item.estado == EstadoCharla.pendiente).length;
-    final inspeccionesAbiertas = inspecciones
-        .where((item) => item.estado != EstadoInspeccion.cerrada)
-        .length;
 
     final menuCards = <_ModuloCardData>[
-      if (usuario.rol == RolPrevencion.prevencionista)
+      if (usuario.rol == RolPrevencion.jefePrevencion)
         _ModuloCardData(
-          titulo: 'Gestión de Supervisores',
-          subtitulo: 'Altas de acceso para supervisión en terreno.',
+          titulo: 'Gestión de usuarios',
+          subtitulo:
+              'Altas y asignación de administradores, prevencionistas y supervisores.',
           icono: Icons.manage_accounts_outlined,
           color: const Color(0xFF1F1F1F),
           ruta: '/prevencion_usuarios',
         ),
-      _ModuloCardData(
-        titulo: 'AST',
-        subtitulo: 'Análisis Seguro de Trabajo por tarea y frente.',
-        icono: Icons.assignment_turned_in_outlined,
-        color: const Color(0xFF2D6A4F),
-        ruta: '/ast',
-      ),
-      _ModuloCardData(
-        titulo: 'Protocolos MINSAL',
-        subtitulo: 'Checklist de PREXOR, TMERT y Radiación UV.',
-        icono: Icons.rule_folder_outlined,
-        color: const Color(0xFF2455A6),
-        ruta: '/protocolos_minsal',
-      ),
-      _ModuloCardData(
-        titulo: 'Programa Preventivo',
-        subtitulo: 'Actividades, responsables y seguimiento del plan.',
-        icono: Icons.event_note_outlined,
-        color: const Color(0xFF0A6784),
-        ruta: '/programa_preventivo',
-      ),
       _ModuloCardData(
         titulo: 'Base de Riesgos',
         subtitulo: 'Historial diario, semanal y mensual con patrones.',
@@ -128,32 +96,19 @@ class PrevencionObraContent extends StatelessWidget {
       ),
       _ModuloCardData(
         titulo: 'Registro de Riesgos',
-        subtitulo: 'Hallazgos y seguimiento por obra.',
+        subtitulo: 'Inspecciones, hallazgos y levantamientos por obra.',
         icono: Icons.warning_amber_rounded,
         color: const Color(0xFFD94B4B),
         ruta: '/riesgos',
       ),
-      if (usuario.rol != RolPrevencion.supervisor)
-        _ModuloCardData(
-          titulo: 'Zonas Restringidas',
-          subtitulo: 'Cierres, restricciones y sectores críticos.',
-          icono: Icons.block,
-          color: const Color(0xFFE67E22),
-          ruta: '/zonas_restringidas',
-        ),
       _ModuloCardData(
         titulo: 'Charlas de Seguridad',
-        subtitulo: 'Charlas diarias y evidencia del turno.',
+        subtitulo: usuario.rol == RolPrevencion.supervisor
+            ? 'Ejecuta charlas asignadas y adjunta evidencia de terreno.'
+            : 'Charlas diarias y evidencia del turno.',
         icono: Icons.groups,
         color: const Color(0xFF8E44AD),
         ruta: '/charlas_seguridad',
-      ),
-      _ModuloCardData(
-        titulo: 'Inspecciones / Reportes',
-        subtitulo: 'Checklist, observaciones y fotos de revisión.',
-        icono: Icons.fact_check_outlined,
-        color: const Color(0xFF2980B9),
-        ruta: '/inspecciones_reportes',
       ),
     ];
 
@@ -273,15 +228,6 @@ class PrevencionObraContent extends StatelessWidget {
                 icono: Icons.warning_amber_rounded,
                 ruta: '/riesgos',
               ),
-              if (usuario.rol != RolPrevencion.supervisor)
-                _buildResumenCard(
-                  context: context,
-                  titulo: 'Zonas activas',
-                  valor: zonasActivas.toString(),
-                  color: const Color(0xFFE67E22),
-                  icono: Icons.block,
-                  ruta: '/zonas_restringidas',
-                ),
               _buildResumenCard(
                 context: context,
                 titulo: 'Charlas pendientes',
@@ -290,21 +236,9 @@ class PrevencionObraContent extends StatelessWidget {
                 icono: Icons.groups_outlined,
                 ruta: '/charlas_seguridad',
               ),
-              _buildResumenCard(
-                context: context,
-                titulo: 'Inspecciones abiertas',
-                valor: inspeccionesAbiertas.toString(),
-                color: const Color(0xFF2980B9),
-                icono: Icons.fact_check_outlined,
-                ruta: '/inspecciones_reportes',
-              ),
             ],
           ),
           const SizedBox(height: 24),
-          if (usuario.rol == RolPrevencion.prevencionista) ...[
-            _buildGestionSupervisoresCard(context),
-            const SizedBox(height: 24),
-          ],
           const Text(
             'Módulos de la obra',
             style: TextStyle(
@@ -329,7 +263,7 @@ class PrevencionObraContent extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16),
               ),
               child: const Text(
-                'Acceso supervisor: pensado para reportar riesgos, registrar charlas y generar inspecciones sin administrar toda la operación del prevencionista.',
+                'Acceso supervisor: pensado para ejecutar charlas asignadas, reportar riesgos y levantar hallazgos sin administrar usuarios.',
                 style: TextStyle(
                   fontSize: 14,
                   color: Color(0xFF35566E),
@@ -414,78 +348,6 @@ class PrevencionObraContent extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildGestionSupervisoresCard(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: const Color(0xFF1F1F1F).withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Icon(
-              Icons.person_add_alt_1_outlined,
-              color: Color(0xFF1F1F1F),
-            ),
-          ),
-          const SizedBox(width: 14),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Gestión de supervisores',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF1F1F1F),
-                  ),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  'Crea accesos para supervisores y asígnalos a tus obras activas.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Color(0xFF6B6B6B),
-                    height: 1.35,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pushNamed(context, '/prevencion_usuarios');
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF1F1F1F),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-            child: const Text('Abrir'),
-          ),
-        ],
       ),
     );
   }

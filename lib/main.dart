@@ -55,15 +55,10 @@ import 'package:document_manager/features/avance/presentation/pages/avance_plano
 import 'package:document_manager/prevencion/pages/prevencion_menu_page.dart';
 import 'package:document_manager/prevencion/pages/riesgos_page.dart';
 import 'package:document_manager/prevencion/pages/charlas_seguridad_page.dart';
-import 'package:document_manager/prevencion/pages/ast_page.dart';
 import 'package:document_manager/prevencion/pages/base_riesgos_page.dart';
 import 'package:document_manager/prevencion/pages/gestion_usuarios_prevencion_page.dart';
-import 'package:document_manager/prevencion/pages/inspecciones_reportes_page.dart';
 import 'package:document_manager/prevencion/pages/metricas_seguridad_page.dart';
 import 'package:document_manager/prevencion/pages/prevencion_obra_page.dart';
-import 'package:document_manager/prevencion/pages/programa_preventivo_page.dart';
-import 'package:document_manager/prevencion/pages/protocolos_minsal_page.dart';
-import 'package:document_manager/prevencion/pages/zonas_restringidas_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -223,14 +218,9 @@ class DocumentManagerApp extends StatelessWidget {
         '/prevencion_obra': (_) => const PrevencionObraPage(),
         '/prevencion_usuarios': (_) => const GestionUsuariosPrevencionPage(),
         '/base_riesgos': (_) => const BaseRiesgosPage(),
-        '/ast': (_) => const AstPage(),
         '/metricas_seguridad': (_) => const MetricasSeguridadPage(),
-        '/protocolos_minsal': (_) => const ProtocolosMinsalPage(),
-        '/programa_preventivo': (_) => const ProgramaPreventivoPage(),
         '/riesgos': (_) => const RiesgosPage(),
         '/charlas_seguridad': (_) => const CharlasSeguridadPage(),
-        '/inspecciones_reportes': (_) => const InspeccionesReportesPage(),
-        '/zonas_restringidas': (_) => const ZonasRestringidasPage(),
         '/calidad': (_) => const CalidadAccesoPage(),
         '/calidad_panel': (_) => const CalidadPage(),
         '/calidad_supervisores': (_) => const SupervisoresCalidadPage(),

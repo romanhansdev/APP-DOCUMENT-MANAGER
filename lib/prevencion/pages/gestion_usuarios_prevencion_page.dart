@@ -23,6 +23,27 @@ class GestionUsuariosPrevencionPage extends StatelessWidget {
           );
         }
 
+        if (usuario.rol != RolPrevencion.jefePrevencion) {
+          return Scaffold(
+            backgroundColor: const Color(0xFFF6F4F7),
+            appBar: AppBar(
+              elevation: 0,
+              backgroundColor: Colors.white,
+              foregroundColor: Colors.black87,
+              title: const Text('Gestión de usuarios'),
+            ),
+            body: const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'Solo el Administrador puede crear o administrar usuarios de Prevención.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          );
+        }
+
         return Scaffold(
           backgroundColor: const Color(0xFFF6F4F7),
           appBar: AppBar(
@@ -255,9 +276,9 @@ class GestionUsuariosPrevencionPage extends StatelessWidget {
   String _descripcionGestion(RolPrevencion rol) {
     switch (rol) {
       case RolPrevencion.jefePrevencion:
-        return 'Desde aquí creas prevencionistas, revisas sus asignaciones y dejas el módulo listo para operar por obra.';
+        return 'Desde aquí creas administradores, prevencionistas y supervisores, revisas sus asignaciones y dejas el módulo listo para operar por obra.';
       case RolPrevencion.prevencionista:
-        return 'Desde aquí creas supervisores asociados a tus obras para que puedan registrar información en terreno.';
+        return 'Este perfil no administra usuarios. El Administrador define los accesos y las obras asociadas.';
       case RolPrevencion.supervisor:
         return 'Este perfil no crea usuarios. Solo puede operar dentro de las obras que tenga asignadas.';
     }
