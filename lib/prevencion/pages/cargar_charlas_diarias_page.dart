@@ -167,6 +167,13 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
     });
   }
 
+  void _seleccionarObra(String obraId) {
+    final session = PrevencionSession.instance;
+    session.seleccionarObra(obraId);
+    _inicializarSupervisor();
+    _abrirDia(_fechaSeleccionada);
+  }
+
   void _toggleItem(Set<String> destino, String item, bool value) {
     setState(() {
       if (value) {
@@ -349,6 +356,8 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
               ),
             ),
             const SizedBox(height: 18),
+            _buildSelectorObra(session, obra.id),
+            const SizedBox(height: 18),
             _buildCalendario(
               obraId: obra.id,
               cargadasMes: cargadasMes,
@@ -359,6 +368,45 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
             _buildFormatoCharla(supervisores),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildSelectorObra(PrevencionSession session, String obraActivaId) {
+    final obras = session.obrasUsuarioActivo;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE6E6E6)),
+      ),
+      child: DropdownButtonFormField<String>(
+        initialValue: obraActivaId,
+        decoration: const InputDecoration(
+          labelText: 'Obra para programar charlas',
+          helperText:
+              'Selecciona la obra antes de cargar o revisar el calendario mensual.',
+          prefixIcon: Icon(Icons.apartment_outlined),
+          filled: true,
+          fillColor: Color(0xFFF8F8F8),
+        ),
+        items: obras
+            .map(
+              (obra) => DropdownMenuItem(
+                value: obra.id,
+                child: Text(obra.nombre),
+              ),
+            )
+            .toList(),
+        onChanged: obras.length <= 1
+            ? null
+            : (value) {
+                if (value != null) {
+                  _seleccionarObra(value);
+                }
+              },
       ),
     );
   }
