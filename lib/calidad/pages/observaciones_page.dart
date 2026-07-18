@@ -839,25 +839,12 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                   ),
                 );
               }),
-              Positioned(
-                right: 8,
-                top: 8,
-                child: Material(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                  child: IconButton(
-                    tooltip: 'Ver plano',
-                    onPressed: () {
-                      Navigator.pushNamed(
-                        context,
-                        '/calidad_plano',
-                        arguments: casa,
-                      );
-                    },
-                    icon: const Icon(Icons.open_in_full_rounded, size: 18),
-                  ),
+              if (observaciones.isEmpty)
+                const Positioned(
+                  right: 12,
+                  top: 12,
+                  child: _PlanoHint(),
                 ),
-              ),
             ],
           ),
         ),
@@ -1284,28 +1271,70 @@ class _PlanoPin extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 28,
-      height: 28,
-      decoration: BoxDecoration(
-        color: color,
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: 0.35),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
+    return Transform.translate(
+      offset: const Offset(-16, -32),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Icon(
+            Icons.location_on_rounded,
+            color: color,
+            size: 38,
+            shadows: [
+              Shadow(
+                color: color.withValues(alpha: 0.35),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          Positioned(
+            top: 7,
+            child: Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
           ),
         ],
       ),
-      child: Center(
-        child: Text(
-          label,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 12,
-            fontWeight: FontWeight.w900,
-          ),
+    );
+  }
+}
+
+class _PlanoHint extends StatelessWidget {
+  const _PlanoHint();
+
+  @override
+  Widget build(BuildContext context) {
+    return const DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.all(Radius.circular(8)),
+      ),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.location_on_outlined,
+              size: 16,
+              color: Color(0xFF6C7E90),
+            ),
+            SizedBox(width: 6),
+            Text(
+              'Marca observaciones',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF6C7E90),
+              ),
+            ),
+          ],
         ),
       ),
     );
