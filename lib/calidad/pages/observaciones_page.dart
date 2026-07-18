@@ -12,8 +12,10 @@ import '../models/espacios_calidad_model.dart';
 import '../models/observacion_model.dart';
 import '../models/partida_model.dart';
 import '../repositories/espacios_calidad_repository.dart';
+import '../repositories/casas_repository.dart';
 import '../repositories/observaciones_repository.dart';
 import '../repositories/partidas_repository.dart';
+import '../repositories/proyectos_calidad_repository.dart';
 import '../repositories/usuarios_calidad_repository.dart';
 import '../services/calidad_observaciones_pdf_service.dart';
 
@@ -38,7 +40,10 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
   final ObservacionesRepository _repository = ObservacionesRepository.instance;
   final EspaciosCalidadRepository _espaciosRepository =
       EspaciosCalidadRepository.instance;
+  final CasasRepository _casasRepository = CasasRepository.instance;
   final PartidasRepository _partidasRepository = PartidasRepository.instance;
+  final ProyectosCalidadRepository _proyectosRepository =
+      ProyectosCalidadRepository.instance;
   final UsuariosCalidadRepository _usuariosRepository =
       UsuariosCalidadRepository.instance;
   final ImagePicker _imagePicker = ImagePicker();
@@ -77,11 +82,6 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
     return tieneFotoPath || tieneFotoBase64
         ? 'Foto: adjunta'
         : 'Foto: no adjunta';
-  }
-
-  bool _tieneSenalizacion(ObservacionCalidad observacion) {
-    return observacion.senalizacionX != null &&
-        observacion.senalizacionY != null;
   }
 
   String _formatearFecha(DateTime fecha) {
@@ -747,35 +747,272 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
     );
   }
 
-  Widget _buildFotoObservacion(ObservacionCalidad observacion) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
-      child: _buildFotoConSenalizacion(
-        fotoPath: observacion.fotoPath,
-        fotoBase64: observacion.fotoBase64,
-        fotoBytes: null,
-        senalizacionX: observacion.senalizacionX,
-        senalizacionY: observacion.senalizacionY,
-        height: 220,
+  double _avanceCalidad(
+      CasaModel casa, List<ObservacionCalidad> observaciones) {
+    if (observaciones.isNotEmpty) {
+      final levantadas = observaciones
+          .where((item) => item.estado == EstadoObservacion.levantada)
+          .length;
+      return (levantadas / observaciones.length) * 100;
+    }
+
+    return switch (casa.estadoGeneral) {
+      EstadoGeneralCasa.pendiente => 0,
+      EstadoGeneralCasa.enProceso => 68,
+      EstadoGeneralCasa.observada => 52,
+      EstadoGeneralCasa.terminada => 100,
+    };
+  }
+
+  PartidaCalidadModel? _partidaActiva(
+    CasaModel casa,
+    List<ObservacionCalidad> observaciones,
+  ) {
+    if (observaciones.isNotEmpty) {
+      return _partidasRepository.obtenerPorId(observaciones.first.partidaId);
+    }
+    if (casa.partidaIds.isEmpty) {
+      return null;
+    }
+    return _partidasRepository.obtenerPorId(casa.partidaIds.first);
+  }
+
+  Widget _buildFieldCard({
+    required String label,
+    required Widget child,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE2E7EE)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF2B5876),
+            ),
+          ),
+          const SizedBox(height: 8),
+          child,
+        ],
       ),
     );
   }
 
-  Widget _buildInfoChip(String texto) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEAF3FA),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        texto,
-        style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: Color(0xFF2B5876),
+  Widget _buildPlanoTerreno({
+    required CasaModel casa,
+    required List<ObservacionCalidad> observaciones,
+  }) {
+    return _buildFieldCard(
+      label: 'Plano',
+      child: AspectRatio(
+        aspectRatio: 1.55,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              CustomPaint(
+                painter: _PlanoCalidadPainter(),
+              ),
+              ...observaciones.asMap().entries.map((entry) {
+                final index = entry.key;
+                final observacion = entry.value;
+                final x = observacion.senalizacionX ?? (0.25 + index * 0.18);
+                final y = observacion.senalizacionY ?? (0.35 + index * 0.16);
+                return Align(
+                  alignment: Alignment(
+                    (x.clamp(0.08, 0.88) * 2) - 1,
+                    (y.clamp(0.12, 0.78) * 2) - 1,
+                  ),
+                  child: _PlanoPin(
+                    color: _pinColor(observacion.estado),
+                    label: (index + 1).toString(),
+                  ),
+                );
+              }),
+              Positioned(
+                right: 8,
+                top: 8,
+                child: Material(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(8),
+                  child: IconButton(
+                    tooltip: 'Ver plano',
+                    onPressed: () {
+                      Navigator.pushNamed(
+                        context,
+                        '/calidad_plano',
+                        arguments: casa,
+                      );
+                    },
+                    icon: const Icon(Icons.open_in_full_rounded, size: 18),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
+    );
+  }
+
+  Color _pinColor(EstadoObservacion estado) {
+    return switch (estado) {
+      EstadoObservacion.pendiente => const Color(0xFFE84D4D),
+      EstadoObservacion.enProceso => const Color(0xFFFFA726),
+      EstadoObservacion.levantada => const Color(0xFF2E9E62),
+    };
+  }
+
+  Widget _buildObservacionCompacta(ObservacionCalidad observacion) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE2E7EE)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        observacion.id,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF0B2942),
+                        ),
+                      ),
+                    ),
+                    _EstadoBadge(
+                      texto: _textoEstado(observacion.estado),
+                      color: _colorEstado(observacion.estado),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  observacion.descripcion,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF0B2942),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  _fotoTexto(observacion),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF66788A),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  observacion.creadaPor ?? 'Supervisor obra',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF66788A),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  _formatearFecha(observacion.fechaCreacion),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF0B2942),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    TextButton.icon(
+                      onPressed: () => _toggleEstadoObservacion(observacion),
+                      icon: const Icon(Icons.sync_rounded, size: 16),
+                      label: Text(_textoBotonEstado(observacion.estado)),
+                    ),
+                    IconButton(
+                      onPressed: () => _confirmarEliminacion(observacion),
+                      icon: const Icon(Icons.delete_outline_rounded),
+                      tooltip: 'Eliminar',
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Column(
+            children: [
+              _buildMiniFoto(observacion),
+              const SizedBox(height: 8),
+              const Icon(Icons.chevron_right_rounded, color: Color(0xFF7E8A96)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMiniFoto(ObservacionCalidad observacion) {
+    if (!_tieneFoto(observacion)) {
+      return Container(
+        width: 72,
+        height: 72,
+        decoration: BoxDecoration(
+          color: const Color(0xFFEDEFF3),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0xFFDDE4EC)),
+        ),
+        child:
+            const Icon(Icons.photo_camera_outlined, color: Color(0xFF6C7E90)),
+      );
+    }
+
+    final foto = (observacion.fotoBase64 ?? '').trim().isNotEmpty
+        ? Image.memory(
+            base64Decode(observacion.fotoBase64!),
+            width: 72,
+            height: 72,
+            fit: BoxFit.cover,
+          )
+        : Image.file(
+            File(observacion.fotoPath!),
+            width: 72,
+            height: 72,
+            fit: BoxFit.cover,
+          );
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: foto,
     );
   }
 
@@ -784,19 +1021,25 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
     final casa = ModalRoute.of(context)!.settings.arguments as CasaModel;
     final observacionesCasa = _repository.obtenerPorCasa(casa.id);
 
+    final proyecto = _proyectosRepository.obtenerPorId(casa.proyectoId);
+    final casas = _casasRepository.obtenerPorProyecto(casa.proyectoId);
+    final partidaActiva = _partidaActiva(casa, observacionesCasa);
+    final avance = _avanceCalidad(casa, observacionesCasa);
+    final esAncho = MediaQuery.sizeOf(context).width >= 900;
+    final panelWidth =
+        esAncho ? (MediaQuery.sizeOf(context).width - 58) / 2 : double.infinity;
+    final pendientes = observacionesCasa
+        .where((item) => item.estado != EstadoObservacion.levantada)
+        .length;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F2F7),
+      backgroundColor: const Color(0xFFF4F6F8),
       appBar: AppBar(
-        title: Text('Observaciones - ${casa.nombre}'),
+        title: const Text('Calidad'),
         backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
+        foregroundColor: const Color(0xFF0B2942),
         elevation: 0,
         actions: [
-          IconButton(
-            onPressed: () => _crearObservacion(casa),
-            icon: const Icon(Icons.add_a_photo_outlined),
-            tooltip: 'Nueva observación',
-          ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: TextButton.icon(
@@ -813,237 +1056,315 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
           ),
         ],
       ),
-      body: observacionesCasa.isEmpty
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      'Aún no hay observaciones registradas para esta casa.',
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: Colors.black54,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 16),
-                    ElevatedButton.icon(
-                      onPressed: () => _crearObservacion(casa),
-                      icon: const Icon(Icons.add_a_photo_outlined),
-                      label: const Text('Nueva observación'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2B5876),
-                        foregroundColor: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    OutlinedButton.icon(
-                      onPressed:
-                          _exportandoPdf ? null : () => _exportarPdf(casa),
-                      icon: _exportandoPdf
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.picture_as_pdf_outlined),
-                      label: const Text('Exportar PDF'),
-                    ),
-                  ],
-                ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            const Text(
+              'Control de calidad',
+              style: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF0B2942),
               ),
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: observacionesCasa.length,
-              itemBuilder: (context, index) {
-                final observacion = observacionesCasa[index];
-
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 14),
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.05),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Proyecto: ${proyecto?.nombre ?? casa.proyectoId}',
+              style: const TextStyle(fontSize: 14, color: Color(0xFF66788A)),
+            ),
+            const SizedBox(height: 18),
+            Flex(
+              direction: esAncho ? Axis.horizontal : Axis.vertical,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: panelWidth,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFE5E5EA),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Icon(
-                              Icons.construction_outlined,
-                              color: Colors.black87,
-                            ),
+                      _buildFieldCard(
+                        label: 'Proyectos',
+                        child: DropdownButtonFormField<String>(
+                          initialValue: casa.id,
+                          decoration: const InputDecoration(
+                            isDense: true,
+                            border: InputBorder.none,
+                            contentPadding: EdgeInsets.zero,
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  observacion.elementoCodigo,
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                          items: casas
+                              .map(
+                                (item) => DropdownMenuItem(
+                                  value: item.id,
+                                  child: Text(item.nombre),
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${observacion.sector} · ${observacion.cara}',
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    color: Colors.black87,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  observacion.espacioNombre
-                                              ?.trim()
-                                              .isNotEmpty ==
-                                          true
-                                      ? '${observacion.partidaNombre} · ${observacion.nivelEtiqueta} · ${observacion.espacioNombre}'
-                                      : '${observacion.partidaNombre} · ${observacion.nivelEtiqueta}',
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: Colors.black54,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: _colorEstado(observacion.estado),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              _textoEstado(observacion.estado),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          _buildInfoChip('ID ${observacion.id}'),
-                          _buildInfoChip(
-                            _fotoTexto(observacion),
-                          ),
-                          if (_tieneSenalizacion(observacion))
-                            _buildInfoChip('Imagen señalizada'),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      Text(
-                        observacion.descripcion,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          height: 1.4,
+                              )
+                              .toList(),
+                          onChanged: (value) {
+                            final seleccionada = value == null
+                                ? null
+                                : _casasRepository.obtenerPorId(value);
+                            if (seleccionada != null) {
+                              Navigator.pushReplacementNamed(
+                                context,
+                                '/calidad_observaciones',
+                                arguments: seleccionada,
+                              );
+                            }
+                          },
                         ),
                       ),
                       const SizedBox(height: 12),
+                      _buildFieldCard(
+                        label: 'Partida activa',
+                        child: Text(
+                          partidaActiva?.nombre ?? 'Sin partida asignada',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF0B2942),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _buildPlanoTerreno(
+                        casa: casa,
+                        observaciones: observacionesCasa,
+                      ),
+                      const SizedBox(height: 12),
+                      _buildFieldCard(
+                        label: 'Observaciones',
+                        child: Text(
+                          observacionesCasa.isEmpty
+                              ? 'Sin observaciones registradas en terreno.'
+                              : '$pendientes pendiente(s). Revisa sectores con pines y evidencias adjuntas.',
+                          style: const TextStyle(
+                            height: 1.35,
+                            color: Color(0xFF0B2942),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(width: esAncho ? 18 : 0, height: esAncho ? 0 : 18),
+                SizedBox(
+                  width: panelWidth,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                       Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(12),
+                        padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF2F2F7),
+                          color: Colors.white,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: Colors.black12),
+                          border: Border.all(color: const Color(0xFFE2E7EE)),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              'Fecha: ${_formatearFecha(observacion.fechaCreacion)}',
-                              style: const TextStyle(fontSize: 13),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Creada por: ${observacion.creadaPor ?? 'Sin usuario'}',
-                              style: const TextStyle(fontSize: 13),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              _fotoTexto(observacion),
-                              style: const TextStyle(fontSize: 13),
-                            ),
-                            if (observacion.fechaLevantamiento != null) ...[
-                              const SizedBox(height: 6),
-                              Text(
-                                'Levantada: ${_formatearFecha(observacion.fechaLevantamiento!)}',
-                                style: const TextStyle(fontSize: 13),
+                            const Text(
+                              'Avance',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF0B2942),
                               ),
-                            ],
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Text(
+                                  '${avance.round()}%',
+                                  style: const TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF0B2942),
+                                  ),
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(999),
+                                    child: LinearProgressIndicator(
+                                      value: (avance / 100).clamp(0, 1),
+                                      minHeight: 8,
+                                      backgroundColor: const Color(0xFFE5EAF0),
+                                      valueColor:
+                                          const AlwaysStoppedAnimation<Color>(
+                                        Color(0xFF0F5A89),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ],
                         ),
                       ),
-                      if (_tieneFoto(observacion)) ...[
-                        const SizedBox(height: 12),
-                        _buildFotoObservacion(observacion),
-                      ],
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: ElevatedButton(
-                              onPressed: () =>
-                                  _toggleEstadoObservacion(observacion),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.black,
-                                foregroundColor: Colors.white,
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 13),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                              child: Text(
-                                _textoBotonEstado(observacion.estado),
-                              ),
-                            ),
+                      const SizedBox(height: 12),
+                      ElevatedButton.icon(
+                        onPressed: () => _crearObservacion(casa),
+                        icon: const Icon(Icons.add_rounded),
+                        label: const Text('Nueva observación'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF0F5A89),
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size(double.infinity, 48),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                          const SizedBox(width: 10),
-                          IconButton(
-                            onPressed: () => _confirmarEliminacion(observacion),
-                            icon: const Icon(Icons.delete_outline),
-                            tooltip: 'Eliminar observación',
-                          ),
-                        ],
+                        ),
                       ),
+                      const SizedBox(height: 14),
+                      if (observacionesCasa.isEmpty)
+                        Container(
+                          padding: const EdgeInsets.all(22),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: const Color(0xFFE2E7EE)),
+                          ),
+                          child: const Text(
+                            'Aún no hay observaciones registradas para esta casa.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: Color(0xFF66788A)),
+                          ),
+                        )
+                      else
+                        ...observacionesCasa.map(_buildObservacionCompacta),
                     ],
                   ),
-                );
-              },
+                ),
+              ],
             ),
+          ],
+        ),
+      ),
     );
   }
+}
+
+class _EstadoBadge extends StatelessWidget {
+  const _EstadoBadge({
+    required this.texto,
+    required this.color,
+  });
+
+  final String texto;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        texto,
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          color: Color(0xFF0B2942),
+        ),
+      ),
+    );
+  }
+}
+
+class _PlanoPin extends StatelessWidget {
+  const _PlanoPin({
+    required this.color,
+    required this.label,
+  });
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 28,
+      height: 28,
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: 0.35),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Center(
+        child: Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 12,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PlanoCalidadPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final background = Paint()..color = const Color(0xFFF7F9FC);
+    canvas.drawRect(Offset.zero & size, background);
+
+    final wall = Paint()
+      ..color = const Color(0xFF9AA8B6)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    final thin = Paint()
+      ..color = const Color(0xFFD4DCE5)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+
+    final outer = RRect.fromRectAndRadius(
+      Rect.fromLTWH(
+        size.width * 0.06,
+        size.height * 0.12,
+        size.width * 0.82,
+        size.height * 0.72,
+      ),
+      const Radius.circular(4),
+    );
+    canvas.drawRRect(outer, wall);
+
+    final lines = <Offset>[
+      Offset(size.width * 0.32, size.height * 0.12),
+      Offset(size.width * 0.32, size.height * 0.84),
+      Offset(size.width * 0.58, size.height * 0.12),
+      Offset(size.width * 0.58, size.height * 0.84),
+      Offset(size.width * 0.06, size.height * 0.42),
+      Offset(size.width * 0.88, size.height * 0.42),
+      Offset(size.width * 0.06, size.height * 0.62),
+      Offset(size.width * 0.58, size.height * 0.62),
+    ];
+
+    for (var i = 0; i < lines.length; i += 2) {
+      canvas.drawLine(lines[i], lines[i + 1], i < 4 ? wall : thin);
+    }
+
+    for (var i = 0; i < 9; i++) {
+      final x = size.width * (0.08 + i * 0.08);
+      canvas.drawLine(
+        Offset(x, size.height * 0.76),
+        Offset(x + size.width * 0.08, size.height * 0.84),
+        thin,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _DictadoPanel extends StatefulWidget {
