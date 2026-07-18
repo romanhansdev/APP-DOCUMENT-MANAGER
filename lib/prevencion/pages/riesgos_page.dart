@@ -906,30 +906,6 @@ class _RiesgosPageState extends State<RiesgosPage> {
     }
   }
 
-  Color _colorEstado(EstadoRiesgo estado) {
-    switch (estado) {
-      case EstadoRiesgo.pendiente:
-        return const Color(0xFFFFE3E3);
-      case EstadoRiesgo.enRevision:
-        return const Color(0xFFFFF1D6);
-      case EstadoRiesgo.controlado:
-        return const Color(0xFFDAF4E4);
-    }
-  }
-
-  IconData _iconoNivel(NivelRiesgo nivel) {
-    switch (nivel) {
-      case NivelRiesgo.bajo:
-        return Icons.shield_outlined;
-      case NivelRiesgo.medio:
-        return Icons.report_problem_outlined;
-      case NivelRiesgo.alto:
-        return Icons.warning_amber_rounded;
-      case NivelRiesgo.critico:
-        return Icons.dangerous_outlined;
-    }
-  }
-
   String _textoBotonEstado(EstadoRiesgo estado) {
     switch (estado) {
       case EstadoRiesgo.pendiente:
@@ -1039,336 +1015,85 @@ class _RiesgosPageState extends State<RiesgosPage> {
     );
   }
 
-  Widget _buildRegistroCampo({
-    required String titulo,
-    required String valor,
-    required Color color,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            titulo,
-            style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: Colors.white70,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            valor,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: Colors.white,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRegistroRiesgo(Riesgo riesgo, Color colorNivel) {
-    final fechaCierre = riesgo.fechaLevantamiento == null
-        ? 'Pendiente'
-        : _dateFormat.format(riesgo.fechaLevantamiento!);
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF0A6784), Color(0xFF0B7C97)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final isWide = constraints.maxWidth > 520;
-          final itemWidth =
-              isWide ? (constraints.maxWidth - 12) / 2 : constraints.maxWidth;
-
-          return Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              SizedBox(
-                width: itemWidth,
-                child: _buildRegistroCampo(
-                  titulo: 'ID Hallazgo',
-                  valor: riesgo.id,
-                  color: const Color(0xFF0C5F79),
-                ),
-              ),
-              SizedBox(
-                width: itemWidth,
-                child: _buildRegistroCampo(
-                  titulo: 'Area',
-                  valor: riesgo.area,
-                  color: const Color(0xFF0C5F79),
-                ),
-              ),
-              SizedBox(
-                width: itemWidth,
-                child: _buildRegistroCampo(
-                  titulo: 'Responsable',
-                  valor: riesgo.responsable,
-                  color: const Color(0xFF0C5F79),
-                ),
-              ),
-              SizedBox(
-                width: itemWidth,
-                child: _buildRegistroCampo(
-                  titulo: 'Gravedad',
-                  valor: riesgo.nivel.etiqueta,
-                  color: colorNivel.withValues(alpha: 0.72),
-                ),
-              ),
-              SizedBox(
-                width: itemWidth,
-                child: _buildRegistroCampo(
-                  titulo: 'Creacion',
-                  valor: _dateFormat.format(riesgo.fecha),
-                  color: const Color(0xFF0C5F79),
-                ),
-              ),
-              SizedBox(
-                width: itemWidth,
-                child: _buildRegistroCampo(
-                  titulo: 'Levantado',
-                  valor: riesgo.estado == EstadoRiesgo.controlado ? 'Si' : 'No',
-                  color: riesgo.estado == EstadoRiesgo.controlado
-                      ? const Color(0xFF2E9E62)
-                      : const Color(0xFFE67E22),
-                ),
-              ),
-              SizedBox(
-                width: itemWidth,
-                child: _buildRegistroCampo(
-                  titulo: 'Registrado por',
-                  valor: riesgo.registradoPor,
-                  color: const Color(0xFF0C5F79),
-                ),
-              ),
-              SizedBox(
-                width: itemWidth,
-                child: _buildRegistroCampo(
-                  titulo: 'Fecha levantamiento',
-                  valor: fechaCierre,
-                  color: const Color(0xFF0C5F79),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
   Widget _buildRiesgoCard(Riesgo riesgo) {
     final colorNivel = _colorNivel(riesgo.nivel);
-    final tieneComentario = riesgo.comentario.trim().isNotEmpty;
-    final tieneFotos = riesgo.fotoPaths.isNotEmpty;
+    final estadoColor = _colorEstadoTexto(riesgo.estado);
+    final fotoPrincipal =
+        riesgo.fotoPaths.isNotEmpty ? riesgo.fotoPaths.first : null;
     final tieneEvidenciaLevantamiento =
         riesgo.evidenciaLevantamientoPaths.isNotEmpty;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE7EDF1)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildRegistroRiesgo(riesgo, colorNivel),
-          const SizedBox(height: 16),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: colorNivel.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(
-                  _iconoNivel(riesgo.nivel),
-                  color: colorNivel,
-                  size: 28,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxWidth < 760;
+              final evidencia = _buildHallazgoEvidencia(
+                riesgo: riesgo,
+                fotoPrincipal: fotoPrincipal,
+              );
+              final detalle = _buildHallazgoDetalle(
+                riesgo: riesgo,
+                colorNivel: colorNivel,
+                estadoColor: estadoColor,
+              );
+
+              if (compact) {
+                return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF3F3F3),
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: Text(
-                        riesgo.id,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF5A5A5A),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      riesgo.area,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1F1F1F),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      riesgo.ubicacion,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: Color(0xFF6B6B6B),
-                      ),
-                    ),
+                    detalle,
+                    const SizedBox(height: 14),
+                    evidencia,
                   ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: colorNivel.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Text(
-                  riesgo.nivel.etiqueta,
-                  style: TextStyle(
-                    color: colorNivel,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            'Descripcion del hallazgo',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF1F1F1F),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            riesgo.descripcion,
-            style: const TextStyle(
-              fontSize: 15,
-              color: Color(0xFF333333),
-              height: 1.45,
-            ),
-          ),
-          if (tieneComentario) ...[
-            const SizedBox(height: 14),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF7EB),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
+                );
+              }
+
+              return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Comentario',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: colorNivel,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    riesgo.comentario,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: Color(0xFF444444),
-                      height: 1.4,
-                    ),
-                  ),
+                  Expanded(child: detalle),
+                  const SizedBox(width: 16),
+                  SizedBox(width: 190, child: evidencia),
                 ],
+              );
+            },
+          ),
+          if (riesgo.descripcion.trim().isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Text(
+              riesgo.descripcion,
+              style: const TextStyle(
+                fontSize: 14,
+                color: Color(0xFF46535B),
+                height: 1.35,
               ),
             ),
           ],
-          const SizedBox(height: 14),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8F8F8),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Acción inmediata',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: colorNivel,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  riesgo.accionInmediata,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: Color(0xFF444444),
-                    height: 1.4,
-                  ),
-                ),
-              ],
-            ),
-          ),
           if (riesgo.tienePlanAccion) ...[
             const SizedBox(height: 14),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: const Color(0xFFEFF5FF),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: const Color(0xFFD7E4FF)),
               ),
               child: Column(
@@ -1378,62 +1103,83 @@ class _RiesgosPageState extends State<RiesgosPage> {
                     'Gestión del levantamiento',
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
                       color: Color(0xFF2455A6),
                     ),
                   ),
                   if (riesgo.usuarioComunicadoNombre.trim().isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      'Se comunica a: ${riesgo.usuarioComunicadoNombre}'
-                      '${riesgo.usuarioComunicadoRol.trim().isEmpty ? '' : ' · ${riesgo.usuarioComunicadoRol}'}',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: Color(0xFF334155),
-                      ),
-                    ),
-                  ],
-                  if (riesgo.responsableLevantamientoNombre
-                      .trim()
-                      .isNotEmpty) ...[
                     const SizedBox(height: 6),
                     Text(
-                      'Responsable del levantamiento: ${riesgo.responsableLevantamientoNombre}'
-                      '${riesgo.responsableLevantamientoRol.trim().isEmpty ? '' : ' · ${riesgo.responsableLevantamientoRol}'}',
+                      'Comunicado a: ${riesgo.usuarioComunicadoNombre}',
                       style: const TextStyle(
-                        fontSize: 14,
+                        fontSize: 13,
                         color: Color(0xFF334155),
                       ),
                     ),
                   ],
-                  if (riesgo.accionDefinidaPor.trim().isNotEmpty) ...[
-                    const SizedBox(height: 6),
+                  if (riesgo.responsableLevantamientoNombre.trim().isNotEmpty)
                     Text(
-                      'Definido por: ${riesgo.accionDefinidaPor}',
+                      'Responsable: ${riesgo.responsableLevantamientoNombre}',
                       style: const TextStyle(
-                        fontSize: 14,
+                        fontSize: 13,
                         color: Color(0xFF334155),
                       ),
                     ),
-                  ],
                   if (riesgo.planAccion.trim().isNotEmpty) ...[
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     Text(
                       riesgo.planAccion,
                       style: const TextStyle(
-                        fontSize: 14,
+                        fontSize: 13,
                         color: Color(0xFF334155),
-                        height: 1.4,
+                        height: 1.35,
                       ),
                     ),
                   ],
-                  if (riesgo.comentarioAccion.trim().isNotEmpty) ...[
-                    const SizedBox(height: 8),
+                ],
+              ),
+            ),
+          ],
+          if (riesgo.estado == EstadoRiesgo.controlado ||
+              tieneEvidenciaLevantamiento ||
+              riesgo.comentarioLevantamiento.trim().isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEDF8F1),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFCFE8D7)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Levantamiento',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF2E7D4F),
+                    ),
+                  ),
+                  if (riesgo.fechaLevantamiento != null) ...[
+                    const SizedBox(height: 6),
                     Text(
-                      riesgo.comentarioAccion,
+                      _dateFormat.format(riesgo.fechaLevantamiento!),
                       style: const TextStyle(
                         fontSize: 13,
-                        color: Color(0xFF475569),
+                        color: Color(0xFF3F5F4D),
+                      ),
+                    ),
+                  ],
+                  if (riesgo.comentarioLevantamiento.trim().isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      riesgo.comentarioLevantamiento,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF3F5F4D),
                         height: 1.35,
                       ),
                     ),
@@ -1443,236 +1189,31 @@ class _RiesgosPageState extends State<RiesgosPage> {
             ),
           ],
           const SizedBox(height: 14),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _buildInfoPill(
-                icono: Icons.person_outline,
-                texto: riesgo.responsable,
-              ),
-              _buildInfoPill(
-                icono: Icons.badge_outlined,
-                texto: riesgo.registradoPor,
-              ),
-              _buildInfoPill(
-                icono: Icons.schedule_outlined,
-                texto: _dateFormat.format(riesgo.fecha),
-              ),
-              _buildInfoPill(
-                icono: Icons.photo_library_outlined,
-                texto: tieneFotos
-                    ? '${riesgo.fotoPaths.length} foto(s)'
-                    : 'Sin fotos',
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: _colorEstado(riesgo.estado),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Text(
-                  riesgo.estado.etiqueta,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF333333),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (tieneFotos) ...[
-            const SizedBox(height: 14),
-            const Text(
-              'Documentos del hallazgo',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF1F1F1F),
-              ),
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              height: 110,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: riesgo.fotoPaths.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 10),
-                itemBuilder: (context, index) {
-                  final fotoPath = riesgo.fotoPaths[index];
-
-                  return ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: _buildImagenRiesgo(
-                      fotoPath,
-                      width: 140,
-                      height: 110,
-                      errorBuilder: () {
-                        return Container(
-                          width: 140,
-                          height: 110,
-                          color: const Color(0xFFF1F1F1),
-                          alignment: Alignment.center,
-                          child: const Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.broken_image_outlined,
-                                color: Color(0xFF808080),
-                              ),
-                              SizedBox(height: 6),
-                              Text(
-                                'Foto no disponible',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF666666),
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
-          if (riesgo.estado == EstadoRiesgo.controlado ||
-              tieneEvidenciaLevantamiento ||
-              riesgo.comentarioLevantamiento.trim().isNotEmpty ||
-              riesgo.fechaLevantamiento != null) ...[
-            const SizedBox(height: 14),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEDF8F1),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFCFE8D7)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Riesgo levantado',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF2E7D4F),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxWidth < 620;
+              final primaryActions = [
+                OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => RiesgoDetallePage(riesgoId: riesgo.id),
+                      ),
+                    );
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF0A6784),
+                    side: const BorderSide(color: Color(0xFF0A6784)),
+                    minimumSize: const Size(0, 44),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  if (riesgo.fechaLevantamiento != null) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      'Fecha de levantamiento: ${_dateFormat.format(riesgo.fechaLevantamiento!)}',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF3F5F4D),
-                      ),
-                    ),
-                  ],
-                  if (riesgo.comentarioLevantamiento.trim().isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      riesgo.comentarioLevantamiento,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: Color(0xFF3F5F4D),
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-          if (tieneEvidenciaLevantamiento) ...[
-            const SizedBox(height: 14),
-            const Text(
-              'Evidencia de levantamiento',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF2E7D4F),
-              ),
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              height: 110,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: riesgo.evidenciaLevantamientoPaths.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 10),
-                itemBuilder: (context, index) {
-                  final fotoPath = riesgo.evidenciaLevantamientoPaths[index];
-
-                  return ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: _buildImagenRiesgo(
-                      fotoPath,
-                      width: 140,
-                      height: 110,
-                      errorBuilder: () {
-                        return Container(
-                          width: 140,
-                          height: 110,
-                          color: const Color(0xFFF1F1F1),
-                          alignment: Alignment.center,
-                          child: const Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.broken_image_outlined,
-                                color: Color(0xFF808080),
-                              ),
-                              SizedBox(height: 6),
-                              Text(
-                                'Foto no disponible',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF666666),
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
-          const SizedBox(height: 18),
-          OutlinedButton.icon(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => RiesgoDetallePage(riesgoId: riesgo.id),
+                  icon: const Icon(Icons.description_outlined, size: 18),
+                  label: const Text('Ver registro completo'),
                 ),
-              );
-            },
-            style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFF0A6784),
-              side: const BorderSide(color: Color(0xFF0A6784)),
-              minimumSize: const Size(double.infinity, 46),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-            icon: const Icon(Icons.description_outlined),
-            label: const Text('Ver registro completo'),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton.icon(
+                ElevatedButton.icon(
                   onPressed: riesgo.estado == EstadoRiesgo.controlado
                       ? null
                       : () => _avanzarEstadoRiesgo(riesgo),
@@ -1682,59 +1223,244 @@ class _RiesgosPageState extends State<RiesgosPage> {
                     foregroundColor: Colors.white,
                     disabledBackgroundColor: const Color(0xFFE4E4E4),
                     disabledForegroundColor: const Color(0xFF6F6F6F),
-                    minimumSize: const Size.fromHeight(48),
+                    minimumSize: const Size(0, 44),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  icon: const Icon(Icons.task_alt_outlined),
+                  icon: const Icon(Icons.task_alt_outlined, size: 18),
                   label: Text(_textoBotonEstado(riesgo.estado)),
                 ),
-              ),
-              const SizedBox(width: 10),
-              IconButton(
-                onPressed: () => _confirmarEliminacion(riesgo),
-                style: IconButton.styleFrom(
-                  backgroundColor: const Color(0xFFF3F3F3),
-                  minimumSize: const Size(48, 48),
-                ),
-                icon: const Icon(
-                  Icons.delete_outline,
-                  color: Color(0xFF7A7A7A),
-                ),
-              ),
-            ],
+              ];
+
+              if (compact) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    primaryActions.first,
+                    const SizedBox(height: 8),
+                    primaryActions.last,
+                  ],
+                );
+              }
+
+              return Row(
+                children: [
+                  Expanded(child: primaryActions.first),
+                  const SizedBox(width: 10),
+                  Expanded(child: primaryActions.last),
+                  const SizedBox(width: 10),
+                  IconButton(
+                    onPressed: () => _confirmarEliminacion(riesgo),
+                    style: IconButton.styleFrom(
+                      backgroundColor: const Color(0xFFF3F3F3),
+                      minimumSize: const Size(44, 44),
+                    ),
+                    icon: const Icon(
+                      Icons.delete_outline,
+                      color: Color(0xFF7A7A7A),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ],
       ),
     );
   }
 
-  Widget _buildInfoPill({
-    required IconData icono,
-    required String texto,
+  Widget _buildHallazgoDetalle({
+    required Riesgo riesgo,
+    required Color colorNivel,
+    required Color estadoColor,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF3F3F3),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icono, size: 16, color: const Color(0xFF666666)),
-          const SizedBox(width: 6),
-          Text(
-            texto,
-            style: const TextStyle(
-              fontSize: 13,
-              color: Color(0xFF4A4A4A),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 520;
+        final columnWidth =
+            compact ? constraints.maxWidth : (constraints.maxWidth - 24) / 3;
+
+        return Wrap(
+          spacing: 12,
+          runSpacing: 14,
+          children: [
+            SizedBox(
+              width: columnWidth,
+              child: _buildHallazgoCampo(
+                titulo: 'ID Hallazgo',
+                valor: riesgo.id,
+              ),
             ),
-          ),
-        ],
+            SizedBox(
+              width: columnWidth,
+              child: _buildHallazgoCampo(
+                titulo: 'Ubicación',
+                valor: riesgo.ubicacion,
+              ),
+            ),
+            SizedBox(
+              width: columnWidth,
+              child: _buildHallazgoCampo(
+                titulo: 'Gravedad',
+                valor: riesgo.nivel.etiqueta,
+                chipColor: colorNivel.withValues(alpha: 0.14),
+                textColor: colorNivel,
+              ),
+            ),
+            SizedBox(
+              width: columnWidth,
+              child: _buildHallazgoCampo(
+                titulo: 'Área',
+                valor: riesgo.area,
+              ),
+            ),
+            SizedBox(
+              width: columnWidth,
+              child: _buildHallazgoCampo(
+                titulo: 'Responsable',
+                valor: riesgo.responsable,
+              ),
+            ),
+            SizedBox(
+              width: columnWidth,
+              child: _buildHallazgoCampo(
+                titulo: 'Acción inmediata',
+                valor: riesgo.accionInmediata,
+              ),
+            ),
+            SizedBox(
+              width: columnWidth,
+              child: _buildHallazgoCampo(
+                titulo: 'Estado',
+                valor: riesgo.estado.etiqueta,
+                chipColor: estadoColor.withValues(alpha: 0.14),
+                textColor: estadoColor,
+              ),
+            ),
+            SizedBox(
+              width: columnWidth,
+              child: _buildHallazgoCampo(
+                titulo: 'Fecha',
+                valor: _dateFormat.format(riesgo.fecha),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildHallazgoCampo({
+    required String titulo,
+    required String valor,
+    Color? chipColor,
+    Color? textColor,
+  }) {
+    final contenido = Text(
+      valor,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w800,
+        color: textColor ?? const Color(0xFF24313A),
+        height: 1.2,
       ),
     );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          titulo,
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF75838D),
+          ),
+        ),
+        const SizedBox(height: 5),
+        if (chipColor == null)
+          contenido
+        else
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: chipColor,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: contenido,
+          ),
+      ],
+    );
+  }
+
+  Widget _buildHallazgoEvidencia({
+    required Riesgo riesgo,
+    required String? fotoPrincipal,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AspectRatio(
+          aspectRatio: 1.1,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: fotoPrincipal == null
+                ? Container(
+                    color: const Color(0xFFF2F4F6),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.image_not_supported_outlined,
+                      color: Color(0xFF8A98A3),
+                    ),
+                  )
+                : _buildImagenRiesgo(
+                    fotoPrincipal,
+                    width: double.infinity,
+                    height: double.infinity,
+                  ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => RiesgoDetallePage(riesgoId: riesgo.id),
+              ),
+            );
+          },
+          style: OutlinedButton.styleFrom(
+            foregroundColor: const Color(0xFF0A6784),
+            side: const BorderSide(color: Color(0xFFD8E5EC)),
+            minimumSize: const Size(double.infinity, 48),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          icon: const Icon(Icons.photo_camera_outlined),
+          label: Text(
+            riesgo.fotoPaths.isEmpty
+                ? 'Sin fotos'
+                : '${riesgo.fotoPaths.length} foto(s)',
+          ),
+        ),
+      ],
+    );
+  }
+
+  Color _colorEstadoTexto(EstadoRiesgo estado) {
+    switch (estado) {
+      case EstadoRiesgo.pendiente:
+        return const Color(0xFFE67E22);
+      case EstadoRiesgo.enRevision:
+        return const Color(0xFF607D8B);
+      case EstadoRiesgo.controlado:
+        return const Color(0xFF2E9E62);
+    }
   }
 
   Widget _buildAccionInfoCard({
