@@ -71,6 +71,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
 
   String _categoriaSeleccionada = 'Trabajador';
   String _estadoSeleccionado = 'Todos';
+  String _obraSeleccionada = 'Todas las obras';
   DateTime? _fechaIngresoDesde;
   DateTime? _fechaIngresoHasta;
 
@@ -116,6 +117,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
     return _busquedaController.text.trim().isNotEmpty ||
         _rutController.text.trim().isNotEmpty ||
         _estadoSeleccionado != 'Todos' ||
+        _obraSeleccionada != 'Todas las obras' ||
         _categoriaSeleccionada != 'Trabajador' ||
         _fechaIngresoDesde != null ||
         _fechaIngresoHasta != null;
@@ -136,6 +138,9 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
     }
     if (_estadoSeleccionado != 'Todos') {
       partes.add('estado: $_estadoSeleccionado');
+    }
+    if (_obraSeleccionada != 'Todas las obras') {
+      partes.add('obra: $_obraSeleccionada');
     }
     if (_fechaIngresoDesde != null || _fechaIngresoHasta != null) {
       final desde = _fechaIngresoDesde == null
@@ -176,6 +181,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
       if (!_cumpleFiltroRangoFecha(fechaIngreso)) continue;
       if (!_coincideRut(rutBuscado, rut)) continue;
       if (!_coincideEstado(estadoTrabajador)) continue;
+      if (!_coincideObra(obra)) continue;
 
       if (_coincideCategoria('Trabajador') &&
           _coincideTexto(
@@ -318,6 +324,8 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
 
       final trabajador = TrabajadoresData.obtenerPorRut(rut);
       if (trabajador == null) continue;
+      final obra = (trabajador['hito'] ?? '').toString();
+      if (!_coincideObra(obra)) continue;
 
       final estadoTrabajador = ContratosData.obtenerDecisionRrhh(
         rut,
@@ -396,6 +404,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
       if (!_cumpleFiltroRangoFecha(fechaIngreso)) continue;
       if (!_coincideRut(rutBuscado, rut)) continue;
       if (!_coincideEstado(estado)) continue;
+      if (!_coincideObra(obra)) continue;
       if (!_coincideTrabajadorConCategoria(rut, estado)) continue;
       if (!_coincideTexto(
         termino,
@@ -747,6 +756,10 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
     return false;
   }
 
+  bool _coincideObra(String obra) {
+    return _obraSeleccionada == 'Todas las obras' || obra == _obraSeleccionada;
+  }
+
   bool _cumpleFiltroRangoFecha(DateTime? fecha) {
     if (fecha == null) {
       return _fechaIngresoDesde == null && _fechaIngresoHasta == null;
@@ -809,6 +822,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
       _busquedaController.clear();
       _rutController.clear();
       _estadoSeleccionado = 'Todos';
+      _obraSeleccionada = 'Todas las obras';
       _fechaIngresoDesde = null;
       _fechaIngresoHasta = null;
       _categoriaSeleccionada = 'Trabajador';
@@ -847,6 +861,10 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
   Widget build(BuildContext context) {
     final resultados = _construirResultados();
     final alertas = _obtenerAlertasFiniquito();
+    final obrasDisponibles = [
+      'Todas las obras',
+      ...TrabajadoresData.obtenerObrasDisponibles(),
+    ];
     final trabajadoresExportables = _trabajadoresFiltradosParaExportar();
     final resumenGeneral = _construirResumenDocumental(
       TrabajadoresData.obtenerTrabajadores(),
@@ -915,6 +933,26 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
                     'Filtrar por RUT',
                     icon: Icons.badge_outlined,
                   ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: _obraSeleccionada,
+                  decoration: RrhhUi.inputDecoration(
+                    'Obra',
+                    icon: Icons.apartment_rounded,
+                  ),
+                  items: obrasDisponibles
+                      .map(
+                        (obra) => DropdownMenuItem(
+                          value: obra,
+                          child: Text(obra),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value == null) return;
+                    setState(() => _obraSeleccionada = value);
+                  },
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
@@ -1499,6 +1537,10 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
 
     for (final trabajador in TrabajadoresData.obtenerTrabajadores()) {
       final rut = (trabajador['rut'] ?? '').toString();
+      final obra = (trabajador['hito'] ?? '').toString();
+      if (!_coincideObra(obra)) {
+        continue;
+      }
       final estadoTrabajador = ContratosData.obtenerDecisionRrhh(
         rut,
         trabajador: trabajador,
