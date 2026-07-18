@@ -135,6 +135,22 @@ class CharlasSeguridadRepository extends ChangeNotifier {
     return todas.where((charla) => charla.obraId == obraId).toList();
   }
 
+  List<CharlaSeguridad> obtenerPorObraYFecha(String obraId, DateTime fecha) {
+    return obtenerPorObra(obraId).where((charla) {
+      return charla.fecha.year == fecha.year &&
+          charla.fecha.month == fecha.month &&
+          charla.fecha.day == fecha.day;
+    }).toList();
+  }
+
+  CharlaSeguridad? obtenerPrimeraPorObraYFecha(
+    String obraId,
+    DateTime fecha,
+  ) {
+    final charlas = obtenerPorObraYFecha(obraId, fecha);
+    return charlas.isEmpty ? null : charlas.first;
+  }
+
   int contarCharlasDelMes({
     required String obraId,
     required int mes,

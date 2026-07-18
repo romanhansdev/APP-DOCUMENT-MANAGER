@@ -6,6 +6,64 @@ class CharlasSeguridadCatalogoRepository {
   static final CharlasSeguridadCatalogoRepository instance =
       CharlasSeguridadCatalogoRepository._internal();
 
+  static const trabajosOperacionBase = [
+    'Limpieza con solventes',
+    'Aseo general',
+    'Remates',
+    'Carpintería',
+    'Tabiquería',
+    'Pintura',
+    'Empastado',
+    'Aplicación de yeso',
+    'Traslado de materiales',
+    'Instalaciones',
+    'Excavación',
+    'Trabajo en altura',
+  ];
+
+  static const recursosUtilizadosBase = [
+    'Andamios',
+    'Esmeril',
+    'Taladro',
+    'Espátulas',
+    'Herramientas menores',
+    'Escalas',
+    'Extensiones eléctricas',
+    'Arnés',
+    'Compresor',
+    'Equipo de pintura',
+  ];
+
+  static const riesgosInherentesBase = [
+    'Golpe',
+    'Atrapamiento',
+    'Contacto eléctrico',
+    'Caída a desnivel',
+    'Caída al mismo nivel',
+    'Proyección de partículas',
+    'Ruidos',
+    'Gases o vapores',
+    'Sobreesfuerzo',
+    'Exposición a químicos',
+    'Incendio',
+    'Corte',
+  ];
+
+  static const medidasPrevencionBase = [
+    'Casco',
+    'Arnés',
+    'Extintor',
+    'Cuerda de vida',
+    'Tapones auditivos',
+    'Mascarilla',
+    'Señalización',
+    'Guantes',
+    'Lentes de seguridad',
+    'Calzado de seguridad',
+    'Bloqueo de energía',
+    'Orden y limpieza',
+  ];
+
   final List<PlantillaCharlaSeguridad> _plantillas = const [
     PlantillaCharlaSeguridad(
       id: 'plantilla-epp',

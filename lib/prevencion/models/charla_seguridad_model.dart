@@ -34,9 +34,13 @@ class CharlaSeguridad {
   final String acuerdos;
   final List<String> asistentes;
   final List<AsistenteCharla> asistentesDetalle;
+  final List<String> trabajosOperacion;
+  final List<String> recursosUtilizados;
   final List<String> riesgosClaves;
+  final List<String> medidasPrevencion;
   final List<String> referenciasNormativas;
   final List<String> fuentesApoyo;
+  final String observaciones;
   final String? evidenciaPath;
   final String? fotoPersonalPath;
   final String? fotoRegistroFirmadoPath;
@@ -61,9 +65,13 @@ class CharlaSeguridad {
     required this.acuerdos,
     required this.asistentes,
     this.asistentesDetalle = const [],
+    this.trabajosOperacion = const [],
+    this.recursosUtilizados = const [],
     this.riesgosClaves = const [],
+    this.medidasPrevencion = const [],
     this.referenciasNormativas = const [],
     this.fuentesApoyo = const [],
+    this.observaciones = '',
     required this.evidenciaPath,
     this.fotoPersonalPath,
     this.fotoRegistroFirmadoPath,
@@ -94,9 +102,13 @@ class CharlaSeguridad {
     String? acuerdos,
     List<String>? asistentes,
     List<AsistenteCharla>? asistentesDetalle,
+    List<String>? trabajosOperacion,
+    List<String>? recursosUtilizados,
     List<String>? riesgosClaves,
+    List<String>? medidasPrevencion,
     List<String>? referenciasNormativas,
     List<String>? fuentesApoyo,
+    String? observaciones,
     String? evidenciaPath,
     String? fotoPersonalPath,
     String? fotoRegistroFirmadoPath,
@@ -121,10 +133,14 @@ class CharlaSeguridad {
       acuerdos: acuerdos ?? this.acuerdos,
       asistentes: asistentes ?? this.asistentes,
       asistentesDetalle: asistentesDetalle ?? this.asistentesDetalle,
+      trabajosOperacion: trabajosOperacion ?? this.trabajosOperacion,
+      recursosUtilizados: recursosUtilizados ?? this.recursosUtilizados,
       riesgosClaves: riesgosClaves ?? this.riesgosClaves,
+      medidasPrevencion: medidasPrevencion ?? this.medidasPrevencion,
       referenciasNormativas:
           referenciasNormativas ?? this.referenciasNormativas,
       fuentesApoyo: fuentesApoyo ?? this.fuentesApoyo,
+      observaciones: observaciones ?? this.observaciones,
       evidenciaPath: evidenciaPath ?? this.evidenciaPath,
       fotoPersonalPath: fotoPersonalPath ?? this.fotoPersonalPath,
       fotoRegistroFirmadoPath:

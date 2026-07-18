@@ -18,6 +18,9 @@ class PlantillaCharlaSeguridad {
   final String objetivo;
   final String acuerdos;
   final List<String> riesgosClaves;
+  final List<String> trabajosOperacion;
+  final List<String> recursosUtilizados;
+  final List<String> medidasPrevencion;
   final List<String> referenciasNormativas;
   final List<FuenteReferenciaCharla> fuentes;
 
@@ -29,6 +32,9 @@ class PlantillaCharlaSeguridad {
     required this.objetivo,
     required this.acuerdos,
     this.riesgosClaves = const [],
+    this.trabajosOperacion = const [],
+    this.recursosUtilizados = const [],
+    this.medidasPrevencion = const [],
     this.referenciasNormativas = const [],
     this.fuentes = const [],
   });
