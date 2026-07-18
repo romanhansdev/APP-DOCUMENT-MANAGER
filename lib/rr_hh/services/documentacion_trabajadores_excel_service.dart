@@ -267,9 +267,17 @@ class DocumentacionTrabajadoresZipExport {
 }
 
 class DocumentacionTrabajadoresZipService {
+  static const String seccionTodo = 'todo';
+  static const String seccionDatos = 'datos';
+  static const String seccionDocumentos = 'documentos';
+  static const String seccionContratos = 'contratos';
+  static const String seccionAnexos = 'anexos';
+  static const String seccionFiniquito = 'finiquito';
+
   static DocumentacionTrabajadoresZipExport build({
     required List<Map<String, dynamic>> trabajadores,
     required String filtroEtiqueta,
+    Map<String, Set<String>>? seccionesPorRut,
   }) {
     final archive = Archive();
     final fecha = DateFormat('yyyy_MM_dd').format(DateTime.now());
@@ -285,6 +293,7 @@ class DocumentacionTrabajadoresZipService {
           'Fecha exportacion: ${DateFormat('dd-MM-yyyy HH:mm').format(DateTime.now())}',
           'Filtro aplicado: ${filtroEtiqueta.isEmpty ? 'Todos' : filtroEtiqueta}',
           'Trabajadores: ${trabajadores.length}',
+          if (seccionesPorRut != null) 'Modo: seleccion manual por trabajador',
           '',
           'Cada carpeta representa un trabajador y separa datos, documentos personales, contratos, anexos y finiquito cuando aplica.',
         ].join('\n'),
@@ -297,19 +306,41 @@ class DocumentacionTrabajadoresZipService {
         trabajador,
       );
       final carpeta = '${_folderName(nombre)}_${_folderName(rut)}';
+      final secciones = seccionesPorRut?[rut];
+      final incluyeTodo = secciones == null || secciones.contains(seccionTodo);
+      final incluyeDatos = incluyeTodo || secciones.contains(seccionDatos);
+      final incluyeDocumentos =
+          incluyeTodo || secciones.contains(seccionDocumentos);
+      final incluyeContratos =
+          incluyeTodo || secciones.contains(seccionContratos);
+      final incluyeAnexos = incluyeTodo || secciones.contains(seccionAnexos);
+      final incluyeFiniquito =
+          incluyeTodo || secciones.contains(seccionFiniquito);
 
-      archive.addFile(
-        _textFile(
-          '$carpeta/00_datos_trabajador/datos_trabajador.txt',
-          _buildDatosTrabajador(trabajador),
-        ),
-      );
+      if (incluyeDatos) {
+        archive.addFile(
+          _textFile(
+            '$carpeta/00_datos_trabajador/datos_trabajador.txt',
+            _buildDatosTrabajador(trabajador),
+          ),
+        );
+      }
 
-      _addDocumentosTrabajador(archive, carpeta, trabajador);
-      _addContratosYAnexos(archive, carpeta, trabajador);
+      if (incluyeDocumentos) {
+        _addDocumentosTrabajador(archive, carpeta, trabajador);
+      }
+      if (incluyeContratos || incluyeAnexos) {
+        _addContratosYAnexos(
+          archive,
+          carpeta,
+          trabajador,
+          incluirContratos: incluyeContratos,
+          incluirAnexos: incluyeAnexos,
+        );
+      }
 
       final finiquito = _buildFiniquitoTxt(trabajador);
-      if (finiquito != null) {
+      if (incluyeFiniquito && finiquito != null) {
         archive.addFile(
           _textFile('$carpeta/04_finiquito/finiquito.txt', finiquito),
         );
@@ -379,28 +410,36 @@ class DocumentacionTrabajadoresZipService {
   static void _addContratosYAnexos(
     Archive archive,
     String carpeta,
-    Map<String, dynamic> trabajador,
-  ) {
+    Map<String, dynamic> trabajador, {
+    bool incluirContratos = true,
+    bool incluirAnexos = true,
+  }) {
     final rut = (trabajador['rut'] ?? '').toString();
     final contratos = ContratosData.obtenerContratosPorRut(rut);
     final contratosBase =
         contratos.where((item) => item['esAnexo'] == false).toList();
     final anexos = contratos.where((item) => item['esAnexo'] == true).toList();
 
-    archive.addFile(
-      _textFile(
-        '$carpeta/02_contratos/manifiesto_contratos.csv',
-        _buildContratosCsv(trabajador, incluirAnexos: false),
-      ),
-    );
-    archive.addFile(
-      _textFile(
-        '$carpeta/03_anexos/manifiesto_anexos.csv',
-        _buildContratosCsv(trabajador, soloAnexos: true),
-      ),
-    );
+    if (incluirContratos) {
+      archive.addFile(
+        _textFile(
+          '$carpeta/02_contratos/manifiesto_contratos.csv',
+          _buildContratosCsv(trabajador, incluirAnexos: false),
+        ),
+      );
+    }
+    if (incluirAnexos) {
+      archive.addFile(
+        _textFile(
+          '$carpeta/03_anexos/manifiesto_anexos.csv',
+          _buildContratosCsv(trabajador, soloAnexos: true),
+        ),
+      );
+    }
 
-    if (contratosBase.isEmpty) {
+    if (!incluirContratos) {
+      // Contratos omitidos por seleccion manual.
+    } else if (contratosBase.isEmpty) {
       archive.addFile(
         _textFile(
           '$carpeta/02_contratos/sin_contrato_cargado.txt',
@@ -420,7 +459,9 @@ class DocumentacionTrabajadoresZipService {
       }
     }
 
-    if (anexos.isEmpty) {
+    if (!incluirAnexos) {
+      // Anexos omitidos por seleccion manual.
+    } else if (anexos.isEmpty) {
       archive.addFile(
         _textFile(
           '$carpeta/03_anexos/sin_anexos_cargados.txt',

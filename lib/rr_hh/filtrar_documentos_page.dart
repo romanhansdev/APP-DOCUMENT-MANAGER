@@ -21,6 +21,8 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
   final TextEditingController _rutController = TextEditingController();
   bool _exportandoExcel = false;
   bool _exportandoZip = false;
+  bool _exportandoSeleccion = false;
+  final Set<String> _resultadosSeleccionados = <String>{};
 
   void _registrarAperturaResultado(_ResultadoFiltro resultado) {
     if (resultado.ruta != '/trabajador_detalle') {
@@ -187,6 +189,9 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
             subtitulo: 'RUT: $rut\nIngreso: ${_formatearFecha(fechaIngreso)}'
                 '\nEmpresa: $empresa${obra.isEmpty ? '' : '\nObra: $obra'}',
             estado: estadoTrabajador,
+            estadoTrabajador: estadoTrabajador,
+            rut: rut,
+            seccionExportacion: DocumentacionTrabajadoresZipService.seccionTodo,
             ruta: '/trabajador_detalle',
             argumentos: rut,
           ),
@@ -217,6 +222,10 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
               subtitulo: 'RUT: $rut\nIngreso: ${_formatearFecha(fechaInicio)}'
                   '\nEmpresa: $empresa${hito.isEmpty ? '' : '\nObra: $hito'}',
               estado: estado,
+              estadoTrabajador: estadoTrabajador,
+              rut: rut,
+              seccionExportacion:
+                  DocumentacionTrabajadoresZipService.seccionContratos,
               ruta: '/contratos_trabajador',
               argumentos: rut,
             ),
@@ -251,6 +260,10 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
               subtitulo: 'RUT: $rut\nDesde ${_formatearFecha(inicio)} '
                   'hasta ${_formatearFecha(terminoAnexo)}',
               estado: estado,
+              estadoTrabajador: estadoTrabajador,
+              rut: rut,
+              seccionExportacion:
+                  DocumentacionTrabajadoresZipService.seccionAnexos,
               ruta: '/contratos_trabajador',
               argumentos: rut,
             ),
@@ -287,6 +300,10 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
                   '\nFecha: ${_formatearFecha(fechaFiniquito)}'
                   '${motivo.isEmpty ? '' : '\nMotivo: $motivo'}',
               estado: estadoTrabajador,
+              estadoTrabajador: estadoTrabajador,
+              rut: rut,
+              seccionExportacion:
+                  DocumentacionTrabajadoresZipService.seccionFiniquito,
               ruta: '/documentos_trabajador',
               argumentos: rut,
             ),
@@ -339,6 +356,10 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
             subtitulo:
                 'RUT: $rut\nArchivo: $nombreArchivo${descripcion.isEmpty ? '' : '\n$descripcion'}',
             estado: 'Cargado el ${_formatearFecha(fecha)}',
+            estadoTrabajador: estadoTrabajador,
+            rut: rut,
+            seccionExportacion:
+                DocumentacionTrabajadoresZipService.seccionDocumentos,
             ruta: '/documentos_trabajador',
             argumentos: rut,
           ),
@@ -447,6 +468,116 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
       anexos: anexos,
       documentos: documentos,
     );
+  }
+
+  List<_ResultadoFiltro> _resultadosSeleccionadosVisibles(
+    List<_ResultadoFiltro> resultados,
+  ) {
+    return resultados
+        .where((resultado) =>
+            _resultadosSeleccionados.contains(resultado.selectionKey))
+        .toList();
+  }
+
+  void _alternarResultadoSeleccionado(_ResultadoFiltro resultado) {
+    setState(() {
+      if (_resultadosSeleccionados.contains(resultado.selectionKey)) {
+        _resultadosSeleccionados.remove(resultado.selectionKey);
+      } else {
+        _resultadosSeleccionados.add(resultado.selectionKey);
+      }
+    });
+  }
+
+  void _seleccionarResultadosVisibles(List<_ResultadoFiltro> resultados) {
+    setState(() {
+      for (final resultado in resultados) {
+        _resultadosSeleccionados.add(resultado.selectionKey);
+      }
+    });
+  }
+
+  void _limpiarSeleccion() {
+    setState(_resultadosSeleccionados.clear);
+  }
+
+  Map<String, Set<String>> _construirSeccionesSeleccionadas(
+    List<_ResultadoFiltro> seleccionados,
+  ) {
+    final secciones = <String, Set<String>>{};
+
+    for (final resultado in seleccionados) {
+      final rut = resultado.rut;
+      final actuales = secciones.putIfAbsent(
+        rut,
+        () => <String>{DocumentacionTrabajadoresZipService.seccionDatos},
+      );
+
+      if (resultado.seccionExportacion ==
+          DocumentacionTrabajadoresZipService.seccionTodo) {
+        actuales
+          ..clear()
+          ..add(DocumentacionTrabajadoresZipService.seccionTodo);
+        continue;
+      }
+
+      if (!actuales.contains(DocumentacionTrabajadoresZipService.seccionTodo)) {
+        actuales.add(resultado.seccionExportacion);
+      }
+    }
+
+    return secciones;
+  }
+
+  Future<void> _descargarSeleccionados(
+    List<_ResultadoFiltro> resultados,
+  ) async {
+    if (_exportandoSeleccion) return;
+
+    final seleccionados = _resultadosSeleccionadosVisibles(resultados);
+    if (seleccionados.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Selecciona al menos un trabajador o documento.'),
+        ),
+      );
+      return;
+    }
+
+    final ruts = seleccionados.map((resultado) => resultado.rut).toSet();
+    final trabajadores = TrabajadoresData.obtenerTrabajadores()
+        .where(
+            (trabajador) => ruts.contains((trabajador['rut'] ?? '').toString()))
+        .toList();
+
+    setState(() => _exportandoSeleccion = true);
+    try {
+      final export = DocumentacionTrabajadoresZipService.build(
+        trabajadores: trabajadores,
+        filtroEtiqueta: 'seleccion_${seleccionados.length}_items',
+        seccionesPorRut: _construirSeccionesSeleccionadas(seleccionados),
+      );
+      await exportBinaryFile(
+        bytes: export.bytes,
+        filename: export.filename,
+        mimeType: 'application/zip',
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Seleccion exportada: ${export.filename}')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo exportar la seleccion documental.'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _exportandoSeleccion = false);
+      }
+    }
   }
 
   Future<void> _exportarExcelDocumentacion() async {
@@ -722,6 +853,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
     );
     final resumenFiltrado =
         _construirResumenDocumental(trabajadoresExportables);
+    final seleccionadosVisibles = _resultadosSeleccionadosVisibles(resultados);
 
     return Scaffold(
       appBar: RrhhUi.appBar('Documentacion de trabajadores'),
@@ -946,6 +1078,13 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
               color: RrhhUi.textPrimary,
             ),
           ),
+          if (resultados.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            _barraSeleccionResultados(
+              resultados: resultados,
+              seleccionados: seleccionadosVisibles.length,
+            ),
+          ],
           const SizedBox(height: 12),
           if (resultados.isEmpty)
             const Padding(
@@ -962,6 +1101,11 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
             ...resultados.map((resultado) {
               final colorCategoria = _colorCategoria(resultado.categoria);
               final colorEstado = _colorEstado(resultado.estado);
+              final colorEstadoTrabajador =
+                  _colorEstado(resultado.estadoTrabajador);
+              final seleccionado = _resultadosSeleccionados.contains(
+                resultado.selectionKey,
+              );
 
               return Container(
                 margin: const EdgeInsets.only(bottom: 10),
@@ -975,12 +1119,22 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
                       arguments: resultado.argumentos,
                     );
                   },
-                  leading: CircleAvatar(
-                    backgroundColor: colorCategoria.withValues(alpha: 0.12),
-                    child: Icon(
-                      resultado.icono,
-                      color: colorCategoria,
-                    ),
+                  leading: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Checkbox(
+                        value: seleccionado,
+                        onChanged: (_) =>
+                            _alternarResultadoSeleccionado(resultado),
+                      ),
+                      CircleAvatar(
+                        backgroundColor: colorCategoria.withValues(alpha: 0.12),
+                        child: Icon(
+                          resultado.icono,
+                          color: colorCategoria,
+                        ),
+                      ),
+                    ],
                   ),
                   title: Text(resultado.titulo),
                   subtitle: Text(resultado.subtitulo),
@@ -989,16 +1143,18 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        resultado.categoria,
+                        resultado.estadoTrabajador,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
-                          color: colorCategoria,
+                          color: colorEstadoTrabajador,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        resultado.estado,
+                        resultado.categoria == 'Documento del trabajador'
+                            ? resultado.estado
+                            : resultado.categoria,
                         style: TextStyle(
                           fontSize: 12,
                           color: colorEstado,
@@ -1098,6 +1254,92 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
                       )
                       .toList(),
                 ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _barraSeleccionResultados({
+    required List<_ResultadoFiltro> resultados,
+    required int seleccionados,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: RrhhUi.border),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 760;
+          final info = Text(
+            seleccionados == 0
+                ? 'Marca trabajadores o documentos para descargar solo esa seleccion.'
+                : '$seleccionados seleccionado(s) para ZIP documental.',
+            style: const TextStyle(
+              color: RrhhUi.textMuted,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          );
+          final actions = Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => _seleccionarResultadosVisibles(resultados),
+                icon: const Icon(Icons.select_all_rounded, size: 18),
+                label: const Text('Seleccionar visibles'),
+              ),
+              OutlinedButton.icon(
+                onPressed: seleccionados == 0 ? null : _limpiarSeleccion,
+                icon: const Icon(Icons.clear_rounded, size: 18),
+                label: const Text('Limpiar'),
+              ),
+              ElevatedButton.icon(
+                onPressed: seleccionados == 0 || _exportandoSeleccion
+                    ? null
+                    : () => _descargarSeleccionados(resultados),
+                style: RrhhUi.primaryButtonStyle.copyWith(
+                  minimumSize: const WidgetStatePropertyAll(Size(0, 42)),
+                  padding: const WidgetStatePropertyAll(
+                    EdgeInsets.symmetric(horizontal: 14),
+                  ),
+                ),
+                icon: _exportandoSeleccion
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.archive_rounded, size: 18),
+                label: Text(
+                  _exportandoSeleccion
+                      ? 'Preparando...'
+                      : 'Descargar seleccionados',
+                ),
+              ),
+            ],
+          );
+
+          if (compact) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                info,
+                const SizedBox(height: 10),
+                actions,
+              ],
+            );
+          }
+
+          return Row(
+            children: [
+              Expanded(child: info),
+              actions,
             ],
           );
         },
@@ -1475,6 +1717,9 @@ class _ResultadoFiltro {
   final String titulo;
   final String subtitulo;
   final String estado;
+  final String estadoTrabajador;
+  final String rut;
+  final String seccionExportacion;
   final String ruta;
   final Object argumentos;
 
@@ -1483,9 +1728,14 @@ class _ResultadoFiltro {
     required this.titulo,
     required this.subtitulo,
     required this.estado,
+    required this.estadoTrabajador,
+    required this.rut,
+    required this.seccionExportacion,
     required this.ruta,
     required this.argumentos,
   });
+
+  String get selectionKey => '$rut|$categoria|$titulo|$estado';
 
   IconData get icono {
     switch (categoria) {
