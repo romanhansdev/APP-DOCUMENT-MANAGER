@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../data/contratos_data.dart';
@@ -38,6 +39,7 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
 
   bool _argumentosAplicados = false;
   bool _esRenovacion = false;
+  bool _mostrarErrores = false;
 
   bool get esIndefinido => tipoContrato == 'Plazo indefinido';
   bool get esAnexo => tipoContrato == 'Anexo';
@@ -122,27 +124,48 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
   }
 
   bool camposValidos() {
-    final rut = documentoController.text.trim();
-    if (rut.isEmpty || fechaInicio == null) return false;
+    return _camposFaltantes().isEmpty;
+  }
 
-    if (!rutExiste) {
-      if (nombresController.text.trim().isEmpty ||
-          apellidosController.text.trim().isEmpty ||
-          nacionalidadController.text.trim().isEmpty ||
-          empresaController.text.trim().isEmpty ||
-          emailController.text.trim().isEmpty) {
-        return false;
-      }
+  List<String> _camposFaltantes() {
+    final faltantes = <String>[];
+    final rut = documentoController.text.trim();
+
+    if (rut.isEmpty) {
+      faltantes.add('Numero de documento / RUT');
     }
 
-    if (!esIndefinido && fechaTermino == null) return false;
+    if (!rutExiste) {
+      if (nombresController.text.trim().isEmpty) faltantes.add('Nombres');
+      if (apellidosController.text.trim().isEmpty) faltantes.add('Apellidos');
+      if (nacionalidadController.text.trim().isEmpty) {
+        faltantes.add('Nacionalidad');
+      }
+      if (empresaController.text.trim().isEmpty) faltantes.add('Empresa');
+      if (emailController.text.trim().isEmpty) faltantes.add('Correo');
+    }
 
-    if ((obraSeleccionada ?? '').trim().isEmpty) return false;
+    if ((obraSeleccionada ?? '').trim().isEmpty) {
+      faltantes.add('Obra asignada');
+    }
 
-    if (esAnexo && !ContratosData.tieneContratoBase(rut)) return false;
-    if (esRenovacion && !rutExiste) return false;
+    if (fechaInicio == null) {
+      faltantes.add('Fecha de inicio');
+    }
 
-    return true;
+    if (!esIndefinido && fechaTermino == null) {
+      faltantes
+          .add(esAnexo ? 'Fecha de termino del anexo' : 'Fecha de termino');
+    }
+
+    if (esAnexo && rut.isNotEmpty && !ContratosData.tieneContratoBase(rut)) {
+      faltantes.add('Contrato base del trabajador');
+    }
+    if (esRenovacion && rut.isNotEmpty && !rutExiste) {
+      faltantes.add('Trabajador existente para renovar');
+    }
+
+    return faltantes;
   }
 
   Future<void> seleccionarFecha(BuildContext context, bool inicio) async {
@@ -165,13 +188,15 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
   }
 
   Future<void> guardarTrabajador() async {
-    if (!camposValidos()) {
+    final faltantes = _camposFaltantes();
+    if (faltantes.isNotEmpty) {
+      setState(() => _mostrarErrores = true);
       final mensaje = esAnexo &&
               !ContratosData.tieneContratoBase(documentoController.text.trim())
           ? 'El anexo requiere un contrato base'
           : esRenovacion && !rutExiste
               ? 'La renovacion requiere un trabajador ya registrado'
-              : 'Debe completar los campos obligatorios';
+              : 'Faltan: ${faltantes.join(', ')}';
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -181,6 +206,8 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
       );
       return;
     }
+
+    setState(() => _mostrarErrores = false);
 
     final rut = documentoController.text.trim();
 
@@ -262,6 +289,7 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
 
   @override
   Widget build(BuildContext context) {
+    final camposFaltantes = _camposFaltantes().toSet();
     final tituloPantalla = esAnexo
         ? 'Subir anexo'
         : esRenovacion
@@ -296,11 +324,19 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
             _sectionTitle('Datos basicos'),
             _sectionCard(
               children: [
-                _input(nombresController, 'Nombres'),
-                _input(apellidosController, 'Apellidos'),
-                _input(documentoController, 'Numero de documento / RUT'),
-                _input(nacionalidadController, 'Nacionalidad'),
-                _input(emailController, 'Correo'),
+                _input(nombresController, 'Nombres', camposFaltantes),
+                _input(apellidosController, 'Apellidos', camposFaltantes),
+                _input(
+                  documentoController,
+                  'Numero de documento / RUT',
+                  camposFaltantes,
+                ),
+                _input(
+                  nacionalidadController,
+                  'Nacionalidad',
+                  camposFaltantes,
+                ),
+                _input(emailController, 'Correo', camposFaltantes),
                 _input(direccionController, 'Direccion'),
                 _input(comunaController, 'Comuna'),
                 _input(regionController, 'Region'),
@@ -324,7 +360,7 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
                     ),
                   ),
                 ),
-                _input(empresaController, 'Empresa'),
+                _input(empresaController, 'Empresa', camposFaltantes),
                 DropdownButtonFormField<String>(
                   initialValue: tipoEmpresa,
                   decoration: RrhhUi.inputDecoration(
@@ -383,6 +419,8 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
                   decoration: RrhhUi.inputDecoration(
                     'Obra asignada',
                     icon: Icons.location_city_outlined,
+                  ).copyWith(
+                    errorText: _errorText('Obra asignada', camposFaltantes),
                   ),
                   items: rrhhObras
                       .map(
@@ -403,29 +441,19 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
                 _input(afpController, 'AFP'),
                 _input(saludController, 'Sistema de salud'),
                 const SizedBox(height: 8),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    fechaInicio == null
-                        ? 'Fecha de inicio'
-                        : 'Inicio: ${fechaInicio!.toLocal().toString().split(' ')[0]}',
-                  ),
-                  trailing:
-                      const Icon(Icons.calendar_today, color: RrhhUi.primary),
+                _dateField(
+                  label: 'Fecha de inicio',
+                  value: fechaInicio,
+                  camposFaltantes: camposFaltantes,
                   onTap: () => seleccionarFecha(context, true),
                 ),
                 if (!esIndefinido)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      fechaTermino == null
-                          ? esAnexo
-                              ? 'Fecha de termino del anexo'
-                              : 'Fecha de termino'
-                          : 'Termino: ${fechaTermino!.toLocal().toString().split(' ')[0]}',
-                    ),
-                    trailing:
-                        const Icon(Icons.calendar_today, color: RrhhUi.primary),
+                  _dateField(
+                    label: esAnexo
+                        ? 'Fecha de termino del anexo'
+                        : 'Fecha de termino',
+                    value: fechaTermino,
+                    camposFaltantes: camposFaltantes,
                     onTap: () => seleccionarFecha(context, false),
                   ),
                 const SizedBox(height: 8),
@@ -504,14 +532,65 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
     );
   }
 
-  Widget _input(TextEditingController controller, String label) {
+  Widget _input(
+    TextEditingController controller,
+    String label, [
+    Set<String> camposFaltantes = const <String>{},
+  ]) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: TextField(
         controller: controller,
+        onChanged: (_) {
+          if (_mostrarErrores) {
+            setState(() {});
+          }
+        },
         decoration: RrhhUi.inputDecoration(
           label,
           icon: _iconForLabel(label),
+        ).copyWith(errorText: _errorText(label, camposFaltantes)),
+      ),
+    );
+  }
+
+  String? _errorText(String label, Set<String> camposFaltantes) {
+    if (!_mostrarErrores || !camposFaltantes.contains(label)) {
+      return null;
+    }
+    return 'Campo obligatorio';
+  }
+
+  Widget _dateField({
+    required String label,
+    required DateTime? value,
+    required Set<String> camposFaltantes,
+    required VoidCallback onTap,
+  }) {
+    final tieneError = _mostrarErrores && camposFaltantes.contains(label);
+    final textoFecha = value == null
+        ? label
+        : '${label.replaceFirst('Fecha de ', '')}: ${value.toLocal().toString().split(' ')[0]}';
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: InputDecorator(
+          decoration: RrhhUi.inputDecoration(
+            label,
+            icon: Icons.calendar_today,
+          ).copyWith(
+            errorText: tieneError ? 'Campo obligatorio' : null,
+          ),
+          child: Text(
+            textoFecha,
+            style: TextStyle(
+              color: value == null ? RrhhUi.textMuted : RrhhUi.textPrimary,
+              fontSize: 16,
+            ),
+          ),
         ),
       ),
     );
@@ -591,7 +670,8 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
       allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
     );
 
-    final path = result?.files.single.path;
+    final file = result?.files.single;
+    final path = kIsWeb ? file?.name : file?.path;
     if (path == null || path.trim().isEmpty) {
       return;
     }
