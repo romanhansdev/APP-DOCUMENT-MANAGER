@@ -22,6 +22,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
   bool _exportandoExcel = false;
   bool _exportandoZip = false;
   bool _exportandoSeleccion = false;
+  bool _busquedaEjecutada = false;
   final Set<String> _resultadosSeleccionados = <String>{};
 
   void _registrarAperturaResultado(_ResultadoFiltro resultado) {
@@ -843,6 +844,8 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
       _fechaIngresoDesde = null;
       _fechaIngresoHasta = null;
       _categoriaSeleccionada = 'Trabajador';
+      _busquedaEjecutada = false;
+      _resultadosSeleccionados.clear();
     });
   }
 
@@ -876,13 +879,16 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
 
   @override
   Widget build(BuildContext context) {
-    final resultados = _construirResultados();
+    final resultados =
+        _busquedaEjecutada ? _construirResultados() : <_ResultadoFiltro>[];
     final alertas = _obtenerAlertasFiniquito();
     final obrasDisponibles = [
       'Todas las obras',
       ...TrabajadoresData.obtenerObrasDisponibles(),
     ];
-    final trabajadoresExportables = _trabajadoresFiltradosParaExportar();
+    final trabajadoresExportables = _busquedaEjecutada
+        ? _trabajadoresFiltradosParaExportar()
+        : <Map<String, dynamic>>[];
     final resumenGeneral = _construirResumenDocumental(
       TrabajadoresData.obtenerTrabajadores(),
     );
@@ -1114,7 +1120,9 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     resultados.isEmpty
-                        ? 'Sin coincidencias con los filtros actuales.'
+                        ? _busquedaEjecutada
+                            ? 'Sin coincidencias con los filtros actuales.'
+                            : 'Realiza una busqueda para ver trabajadores.'
                         : 'Coincidencias encontradas: ${resultados.length}',
                     style: const TextStyle(
                       fontSize: 12,
@@ -1142,13 +1150,15 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
           ],
           const SizedBox(height: 12),
           if (resultados.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 36),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 36),
               child: Center(
                 child: Text(
-                  'No se encontraron coincidencias para el filtro actual.',
+                  _busquedaEjecutada
+                      ? 'No se encontraron coincidencias para el filtro actual.'
+                      : 'Realiza una nueva busqueda para mostrar trabajadores.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey),
+                  style: const TextStyle(color: Colors.grey),
                 ),
               ),
             )
@@ -1539,6 +1549,8 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
               _fechaIngresoHasta = null;
               _categoriaSeleccionada = acceso.categoria;
               _estadoSeleccionado = acceso.estado;
+              _busquedaEjecutada = true;
+              _resultadosSeleccionados.clear();
             });
           },
         );
