@@ -78,6 +78,24 @@ class ObservacionesRepository extends ChangeNotifier {
     }
   }
 
+  void actualizarUbicacion({
+    required String observacionId,
+    required double senalizacionX,
+    required double senalizacionY,
+  }) {
+    for (var i = 0; i < _observaciones.length; i++) {
+      final observacion = _observaciones[i];
+      if (observacion.id == observacionId) {
+        _observaciones[i] = observacion.copyWith(
+          senalizacionX: senalizacionX,
+          senalizacionY: senalizacionY,
+        );
+        notifyListeners();
+        return;
+      }
+    }
+  }
+
   void eliminarObservacion(String observacionId) {
     _observaciones
         .removeWhere((observacion) => observacion.id == observacionId);

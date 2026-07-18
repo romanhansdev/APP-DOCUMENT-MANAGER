@@ -7,6 +7,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
+import '../../core/platform/file_bytes_reader.dart';
 import '../../core/platform/pdf_exporter.dart';
 import '../models/casa_model.dart';
 import '../models/espacios_calidad_model.dart';
@@ -49,6 +50,8 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
       UsuariosCalidadRepository.instance;
   final ImagePicker _imagePicker = ImagePicker();
   final Map<String, _PlanoAdjuntoCalidad> _planosAdjuntos = {};
+  final Map<String, NivelCalidadEspacio> _nivelPlanoSeleccionado = {};
+  String? _observacionReubicandoId;
   bool _exportandoPdf = false;
 
   @override
@@ -147,6 +150,82 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
     );
   }
 
+  void _activarReubicacion(ObservacionCalidad observacion) {
+    setState(() {
+      _observacionReubicandoId = observacion.id;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Toca el plano para mover el punto de la observación.'),
+        duration: Duration(seconds: 3),
+      ),
+    );
+  }
+
+  void _cancelarReubicacion() {
+    setState(() {
+      _observacionReubicandoId = null;
+    });
+  }
+
+  void _reubicarObservacionEnPlano(Offset posicionLocal, Size planoSize) {
+    final observacionId = _observacionReubicandoId;
+    if (observacionId == null ||
+        planoSize.width <= 0 ||
+        planoSize.height <= 0) {
+      return;
+    }
+
+    final x = (posicionLocal.dx / planoSize.width).clamp(0.0, 1.0);
+    final y = (posicionLocal.dy / planoSize.height).clamp(0.0, 1.0);
+    _repository.actualizarUbicacion(
+      observacionId: observacionId,
+      senalizacionX: x,
+      senalizacionY: y,
+    );
+
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _observacionReubicandoId = null;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Punto de ubicación actualizado.'),
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
+
+  String _planoKey(String casaId, NivelCalidadEspacio nivel) {
+    return '$casaId|${nivel.name}';
+  }
+
+  List<NivelCalidadEspacio> _nivelesCasa(CasaModel casa) {
+    return _espaciosRepository.obtenerNivelesPorCasa(casa.id);
+  }
+
+  NivelCalidadEspacio _nivelActivoPlano(CasaModel casa) {
+    final niveles = _nivelesCasa(casa);
+    final actual = _nivelPlanoSeleccionado[casa.id];
+    if (actual != null && niveles.contains(actual)) {
+      return actual;
+    }
+    return niveles.isNotEmpty ? niveles.first : NivelCalidadEspacio.primerNivel;
+  }
+
+  bool _observacionPerteneceANivel(
+    ObservacionCalidad observacion,
+    NivelCalidadEspacio nivel,
+  ) {
+    if (observacion.nivelEtiqueta == nivel.etiqueta) {
+      return true;
+    }
+    return nivel == NivelCalidadEspacio.primerNivel &&
+        observacion.nivelEtiqueta == 'Vivienda';
+  }
+
   Future<void> _crearObservacion(CasaModel casa) async {
     final partidas = casa.partidaIds
         .map(_partidasRepository.obtenerPorId)
@@ -168,8 +247,18 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
     final caraController = TextEditingController(text: 'Revisión general');
     final formKey = GlobalKey<FormState>();
     var partidaSeleccionada = partidas.first;
+    var nivelSeleccionado = _nivelActivoPlano(casa);
+    EspacioCalidadModel? primerEspacioDelNivel(NivelCalidadEspacio nivel) {
+      for (final espacio in espacios) {
+        if (espacio.nivel == nivel) {
+          return espacio;
+        }
+      }
+      return null;
+    }
+
     EspacioCalidadModel? espacioSeleccionado =
-        espacios.isNotEmpty ? espacios.first : null;
+        primerEspacioDelNivel(nivelSeleccionado);
     String? fotoPath;
     String? fotoBase64;
     Uint8List? fotoBytes;
@@ -190,32 +279,56 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             Future<void> adjuntarFoto() async {
-              final image = await _imagePicker.pickImage(
-                source: kIsWeb ? ImageSource.gallery : ImageSource.camera,
-                imageQuality: 84,
-              );
-              if (image == null) return;
+              try {
+                if (kIsWeb) {
+                  final result = await FilePicker.platform.pickFiles(
+                    type: FileType.image,
+                    allowMultiple: false,
+                    withData: true,
+                  );
+                  if (result == null || result.files.isEmpty) {
+                    return;
+                  }
 
-              if (kIsWeb) {
-                final bytes = await image.readAsBytes();
-                if (bytes.isEmpty) return;
+                  final archivo = result.files.single;
+                  final bytes = archivo.bytes ?? Uint8List(0);
+                  if (bytes.isEmpty) {
+                    _mostrarErrorPlano(
+                      'No se pudo leer la foto. Intenta con otra imagen.',
+                    );
+                    return;
+                  }
+
+                  setDialogState(() {
+                    fotoBytes = bytes;
+                    fotoBase64 = base64Encode(bytes);
+                    fotoPath = null;
+                    senalizacionX = null;
+                    senalizacionY = null;
+                  });
+                  return;
+                }
+
+                final image = await _imagePicker.pickImage(
+                  source: ImageSource.camera,
+                  imageQuality: 84,
+                  maxWidth: 1600,
+                  maxHeight: 1600,
+                );
+                if (image == null) return;
+
                 setDialogState(() {
-                  fotoBytes = bytes;
-                  fotoBase64 = base64Encode(bytes);
-                  fotoPath = null;
+                  fotoPath = image.path;
+                  fotoBase64 = null;
+                  fotoBytes = null;
                   senalizacionX = null;
                   senalizacionY = null;
                 });
-                return;
+              } catch (_) {
+                _mostrarErrorPlano(
+                  'No se pudo cargar la foto de la observación.',
+                );
               }
-
-              setDialogState(() {
-                fotoPath = image.path;
-                fotoBase64 = null;
-                fotoBytes = null;
-                senalizacionX = null;
-                senalizacionY = null;
-              });
             }
 
             void actualizarDescripcion(String texto) {
@@ -374,39 +487,80 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                         },
                       ),
                       const SizedBox(height: 14),
-                      if (espacios.isNotEmpty)
-                        DropdownButtonFormField<EspacioCalidadModel>(
-                          isExpanded: true,
-                          initialValue: espacioSeleccionado,
-                          decoration: const InputDecoration(
-                            labelText: 'Nivel y espacio',
-                            border: OutlineInputBorder(),
-                          ),
-                          items: espacios
-                              .map(
-                                (espacio) => DropdownMenuItem(
-                                  value: espacio,
-                                  child: Text(
-                                    '${espacio.nivel.etiqueta} · ${espacio.nombre}',
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (value) {
-                            setDialogState(() {
-                              espacioSeleccionado = value;
-                            });
-                          },
-                        )
-                      else
-                        const Text(
-                          'Sin espacios creados. La observación quedará asociada a la vivienda.',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Color(0xFF66788A),
-                          ),
+                      DropdownButtonFormField<NivelCalidadEspacio>(
+                        isExpanded: true,
+                        initialValue: nivelSeleccionado,
+                        decoration: const InputDecoration(
+                          labelText: 'Nivel',
+                          border: OutlineInputBorder(),
                         ),
+                        items: _nivelesCasa(casa)
+                            .map(
+                              (nivel) => DropdownMenuItem(
+                                value: nivel,
+                                child: Text(nivel.etiqueta),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (value) {
+                          if (value == null) return;
+                          setDialogState(() {
+                            nivelSeleccionado = value;
+                            espacioSeleccionado = primerEspacioDelNivel(value);
+                          });
+                        },
+                      ),
+                      const SizedBox(height: 14),
+                      Builder(
+                        builder: (context) {
+                          final espaciosDelNivel = espacios
+                              .where(
+                                (espacio) => espacio.nivel == nivelSeleccionado,
+                              )
+                              .toList();
+
+                          if (espaciosDelNivel.isEmpty) {
+                            return const Text(
+                              'Sin espacios creados en este nivel. La observación quedará asociada al nivel seleccionado.',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Color(0xFF66788A),
+                              ),
+                            );
+                          }
+
+                          if (espacioSeleccionado == null ||
+                              espacioSeleccionado?.nivel != nivelSeleccionado) {
+                            espacioSeleccionado = espaciosDelNivel.first;
+                          }
+
+                          return DropdownButtonFormField<EspacioCalidadModel>(
+                            isExpanded: true,
+                            key: ValueKey(nivelSeleccionado),
+                            initialValue: espacioSeleccionado,
+                            decoration: const InputDecoration(
+                              labelText: 'Espacio',
+                              border: OutlineInputBorder(),
+                            ),
+                            items: espaciosDelNivel
+                                .map(
+                                  (espacio) => DropdownMenuItem(
+                                    value: espacio,
+                                    child: Text(
+                                      espacio.nombre,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (value) {
+                              setDialogState(() {
+                                espacioSeleccionado = value;
+                              });
+                            },
+                          );
+                        },
+                      ),
                       const SizedBox(height: 14),
                       TextFormField(
                         controller: sectorController,
@@ -464,41 +618,33 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                       ),
                       if (fotoPath != null || fotoBytes != null) ...[
                         const SizedBox(height: 12),
-                        const Text(
-                          'Toca la foto para marcar el punto observado.',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF66788A),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEAF3FA),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: const Color(0xFFD7E6F1),
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 8),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(16),
-                          child: LayoutBuilder(
-                            builder: (context, constraints) {
-                              final width = constraints.maxWidth;
-                              const height = 210.0;
-                              return GestureDetector(
-                                onTapDown: (details) {
-                                  setDialogState(() {
-                                    senalizacionX =
-                                        (details.localPosition.dx / width)
-                                            .clamp(0.0, 1.0);
-                                    senalizacionY =
-                                        (details.localPosition.dy / height)
-                                            .clamp(0.0, 1.0);
-                                  });
-                                },
-                                child: _buildFotoConSenalizacion(
-                                  fotoPath: fotoPath,
-                                  fotoBase64: fotoBase64,
-                                  fotoBytes: fotoBytes,
-                                  senalizacionX: senalizacionX,
-                                  senalizacionY: senalizacionY,
-                                  height: height,
+                          child: const Row(
+                            children: [
+                              Icon(
+                                Icons.check_circle_outline_rounded,
+                                color: Color(0xFF0F5A89),
+                              ),
+                              SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'Foto cargada. La evidencia quedará guardada con la observación.',
+                                  style: TextStyle(
+                                    color: Color(0xFF0B2942),
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
-                              );
-                            },
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -560,7 +706,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
         elementoCodigo: espacio?.nombre ?? casa.nombre,
         sector: sector.isEmpty ? espacio?.nombre ?? casa.nombre : sector,
         cara: cara.isEmpty ? 'Revisión general' : cara,
-        nivelEtiqueta: espacio?.nivel.etiqueta ?? 'Vivienda',
+        nivelEtiqueta: espacio?.nivel.etiqueta ?? nivelSeleccionado.etiqueta,
         espacioId: espacio?.id,
         espacioNombre: espacio?.nombre,
         descripcion: descripcionController.text.trim(),
@@ -620,11 +766,117 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
     }
   }
 
-  Future<void> _subirPlano(CasaModel casa) async {
+  Future<void> _subirPlano(CasaModel casa, NivelCalidadEspacio nivel) async {
+    final tipo = await showModalBottomSheet<_TipoPlanoAdjunto>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const ListTile(
+                title: Text(
+                  'Subir plano',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+                subtitle: Text(
+                  'Selecciona una imagen del plano o adjunta un PDF como referencia.',
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.image_outlined),
+                title: const Text('Imagen del plano'),
+                subtitle: const Text('PNG, JPG o JPEG'),
+                onTap: () => Navigator.pop(context, _TipoPlanoAdjunto.imagen),
+              ),
+              ListTile(
+                leading: const Icon(Icons.picture_as_pdf_outlined),
+                title: const Text('PDF del plano'),
+                subtitle: const Text('Queda adjunto como referencia'),
+                onTap: () =>
+                    Navigator.pop(context, _TipoPlanoAdjunto.documento),
+              ),
+              ListTile(
+                leading: const Icon(Icons.architecture_outlined),
+                title: const Text('Archivo técnico'),
+                subtitle: const Text('DWG, DXF, CAD o BAK como referencia'),
+                onTap: () =>
+                    Navigator.pop(context, _TipoPlanoAdjunto.documento),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (tipo == null) {
+      return;
+    }
+
+    if (tipo == _TipoPlanoAdjunto.imagen) {
+      await _subirImagenPlano(casa, nivel);
+      return;
+    }
+
+    await _subirDocumentoPlano(casa, nivel);
+  }
+
+  Future<void> _subirImagenPlano(
+    CasaModel casa,
+    NivelCalidadEspacio nivel,
+  ) async {
+    try {
+      final imagen = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 92,
+      );
+
+      if (imagen == null) {
+        return;
+      }
+
+      final bytes = await imagen.readAsBytes();
+      if (bytes.isEmpty) {
+        _mostrarErrorPlano(
+          'No se pudo leer la imagen del plano. Intenta con otra foto.',
+        );
+        return;
+      }
+
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _planosAdjuntos[_planoKey(casa.id, nivel)] = _PlanoAdjuntoCalidad(
+          nombre: imagen.name,
+          bytes: bytes,
+          path: kIsWeb ? null : imagen.path,
+          esImagen: true,
+        );
+      });
+
+      _mostrarPlanoCargado(
+        'Plano ${imagen.name} cargado para ${nivel.etiqueta}.',
+      );
+    } catch (_) {
+      _mostrarErrorPlano(
+        'No se pudo abrir la imagen del plano. Intenta nuevamente.',
+      );
+    }
+  }
+
+  Future<void> _subirDocumentoPlano(
+    CasaModel casa,
+    NivelCalidadEspacio nivel,
+  ) async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
-      allowedExtensions: const ['png', 'jpg', 'jpeg', 'pdf'],
-      withData: kIsWeb,
+      allowedExtensions: const ['pdf', 'dwg', 'dxf', 'cad', 'bak'],
+      allowMultiple: false,
+      withData: true,
     );
 
     final archivo = result?.files.single;
@@ -632,29 +884,59 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
       return;
     }
 
-    final extension = archivo.extension?.toLowerCase() ?? '';
-    final esImagen = ['png', 'jpg', 'jpeg'].contains(extension);
+    var bytes = archivo.bytes ?? Uint8List(0);
+    String? archivoPath;
+    if (!kIsWeb) {
+      archivoPath = archivo.path;
+    }
+    if (bytes.isEmpty && archivoPath != null) {
+      bytes = await readFileBytesFromPath(archivoPath);
+    }
 
-    setState(() {
-      _planosAdjuntos[casa.id] = _PlanoAdjuntoCalidad(
-        nombre: archivo.name,
-        bytes: archivo.bytes,
-        path: archivo.path,
-        esImagen: esImagen,
+    if (bytes.isEmpty) {
+      _mostrarErrorPlano(
+        'No se pudo leer el archivo del plano. Intenta con otro archivo.',
       );
-    });
+      return;
+    }
 
     if (!mounted) {
       return;
     }
 
+    setState(() {
+      _planosAdjuntos[_planoKey(casa.id, nivel)] = _PlanoAdjuntoCalidad(
+        nombre: archivo.name,
+        bytes: bytes,
+        path: archivoPath,
+        esImagen: false,
+      );
+    });
+
+    _mostrarPlanoCargado(
+      'Plano ${archivo.name} adjuntado para ${nivel.etiqueta}.',
+    );
+  }
+
+  void _mostrarPlanoCargado(String mensaje) {
+    if (!mounted) {
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          esImagen
-              ? 'Plano ${archivo.name} cargado para marcar observaciones.'
-              : 'Plano PDF ${archivo.name} adjuntado como referencia.',
-        ),
+        content: Text(mensaje),
+      ),
+    );
+  }
+
+  void _mostrarErrorPlano(String mensaje) {
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(mensaje),
+        backgroundColor: const Color(0xFFC0392B),
       ),
     );
   }
@@ -705,86 +987,6 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
       error: error,
       disponible: disponible,
       onTap: onTap,
-    );
-  }
-
-  Widget _buildFotoConSenalizacion({
-    required String? fotoPath,
-    required String? fotoBase64,
-    required Uint8List? fotoBytes,
-    required double? senalizacionX,
-    required double? senalizacionY,
-    required double height,
-  }) {
-    Widget contenido;
-
-    if (fotoBytes != null) {
-      contenido = Image.memory(
-        fotoBytes,
-        width: double.infinity,
-        height: height,
-        fit: BoxFit.cover,
-      );
-    } else if (fotoBase64 != null && fotoBase64.trim().isNotEmpty) {
-      try {
-        contenido = Image.memory(
-          base64Decode(fotoBase64),
-          width: double.infinity,
-          height: height,
-          fit: BoxFit.cover,
-        );
-      } catch (_) {
-        contenido = const Text('No se pudo cargar la foto adjunta.');
-      }
-    } else if (fotoPath != null && fotoPath.trim().isNotEmpty) {
-      contenido = Image.file(
-        File(fotoPath),
-        width: double.infinity,
-        height: height,
-        fit: BoxFit.cover,
-      );
-    } else {
-      contenido = const Text('Sin foto adjunta.');
-    }
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return SizedBox(
-          height: height,
-          width: double.infinity,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Container(
-                color: const Color(0xFFEDEFF3),
-                child: contenido,
-              ),
-              if (senalizacionX != null && senalizacionY != null)
-                Positioned(
-                  left: (senalizacionX * constraints.maxWidth) - 18,
-                  top: (senalizacionY * height) - 18,
-                  child: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: const Color(0x33FF3B30),
-                      border: Border.all(
-                        color: const Color(0xFFFF3B30),
-                        width: 3,
-                      ),
-                    ),
-                    child: const Icon(
-                      Icons.priority_high,
-                      color: Color(0xFFFF3B30),
-                      size: 22,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        );
-      },
     );
   }
 
@@ -848,8 +1050,39 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
     );
   }
 
-  Widget _buildSubirPlanoCard(CasaModel casa) {
-    final plano = _planosAdjuntos[casa.id];
+  Widget _buildNivelPlanoSelector(CasaModel casa) {
+    final niveles = _nivelesCasa(casa);
+    final nivelActivo = _nivelActivoPlano(casa);
+
+    return _buildFieldCard(
+      label: 'Nivel del plano',
+      child: DropdownButtonFormField<NivelCalidadEspacio>(
+        initialValue: nivelActivo,
+        decoration: const InputDecoration(
+          isDense: true,
+          border: InputBorder.none,
+          contentPadding: EdgeInsets.zero,
+        ),
+        items: niveles
+            .map(
+              (nivel) => DropdownMenuItem(
+                value: nivel,
+                child: Text(nivel.etiqueta),
+              ),
+            )
+            .toList(),
+        onChanged: (value) {
+          if (value == null) return;
+          setState(() {
+            _nivelPlanoSeleccionado[casa.id] = value;
+          });
+        },
+      ),
+    );
+  }
+
+  Widget _buildSubirPlanoCard(CasaModel casa, NivelCalidadEspacio nivel) {
+    final plano = _planosAdjuntos[_planoKey(casa.id, nivel)];
 
     return Container(
       width: double.infinity,
@@ -889,8 +1122,8 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                 const SizedBox(height: 4),
                 Text(
                   plano == null
-                      ? 'Carga PNG, JPG o PDF del plano de esta casa.'
-                      : 'Cargado: ${plano.nombre}',
+                      ? 'Carga PNG, JPG, PDF, DWG, DXF o BAK del plano.'
+                      : '${nivel.etiqueta}: ${plano.nombre}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -903,7 +1136,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
           ),
           const SizedBox(width: 10),
           OutlinedButton.icon(
-            onPressed: () => _subirPlano(casa),
+            onPressed: () => _subirPlano(casa, nivel),
             icon: const Icon(Icons.file_upload_outlined, size: 18),
             label: Text(plano == null ? 'Subir' : 'Cambiar'),
           ),
@@ -914,78 +1147,113 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
 
   Widget _buildPlanoTerreno({
     required CasaModel casa,
+    required NivelCalidadEspacio nivel,
     required List<ObservacionCalidad> observaciones,
   }) {
-    final plano = _planosAdjuntos[casa.id];
+    final plano = _planosAdjuntos[_planoKey(casa.id, nivel)];
 
     return _buildFieldCard(
-      label: 'Plano',
+      label: 'Plano - ${nivel.etiqueta}',
       child: AspectRatio(
         aspectRatio: 1.55,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(10),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (plano?.esImagen == true && plano?.bytes != null)
-                Image.memory(
-                  plano!.bytes!,
-                  fit: BoxFit.cover,
-                )
-              else if (plano?.esImagen == true && plano?.path != null)
-                Image.file(
-                  File(plano!.path!),
-                  fit: BoxFit.cover,
-                )
-              else
-                CustomPaint(
-                  painter: _PlanoCalidadPainter(),
-                ),
-              if (plano != null && !plano.esImagen)
-                const Center(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.all(Radius.circular(10)),
-                    ),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final estaReubicando = _observacionReubicandoId != null;
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapDown: estaReubicando
+                    ? (details) => _reubicarObservacionEnPlano(
+                          details.localPosition,
+                          Size(constraints.maxWidth, constraints.maxHeight),
+                        )
+                    : null,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (plano?.esImagen == true && plano?.bytes != null)
+                      Image.memory(
+                        plano!.bytes!,
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.medium,
+                        errorBuilder: (_, __, ___) =>
+                            const _PlanoNoDisponible(),
+                      )
+                    else if (plano?.esImagen == true && plano?.path != null)
+                      Image.file(
+                        File(plano!.path!),
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.medium,
+                        errorBuilder: (_, __, ___) =>
+                            const _PlanoNoDisponible(),
+                      )
+                    else
+                      CustomPaint(
+                        painter: _PlanoCalidadPainter(),
                       ),
-                      child: Text(
-                        'PDF de plano cargado como referencia',
-                        style: TextStyle(
-                          color: Color(0xFF0B2942),
-                          fontWeight: FontWeight.w700,
+                    if (plano != null && !plano.esImagen)
+                      const Center(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.all(Radius.circular(10)),
+                          ),
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            child: Text(
+                              'Archivo de plano cargado como referencia',
+                              style: TextStyle(
+                                color: Color(0xFF0B2942),
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
+                    ...observaciones.asMap().entries.map((entry) {
+                      final index = entry.key;
+                      final observacion = entry.value;
+                      final x =
+                          observacion.senalizacionX ?? (0.25 + index * 0.18);
+                      final y =
+                          observacion.senalizacionY ?? (0.35 + index * 0.16);
+                      final pinActivo =
+                          observacion.id == _observacionReubicandoId;
+                      return Align(
+                        alignment: Alignment(
+                          (x.clamp(0.08, 0.88) * 2) - 1,
+                          (y.clamp(0.12, 0.78) * 2) - 1,
+                        ),
+                        child: _PlanoPin(
+                          color: _pinColor(observacion.estado),
+                          label: (index + 1).toString(),
+                          active: pinActivo,
+                        ),
+                      );
+                    }),
+                    if (observaciones.isEmpty)
+                      const Positioned(
+                        right: 12,
+                        top: 12,
+                        child: _PlanoHint(),
+                      ),
+                    if (estaReubicando)
+                      Positioned(
+                        left: 12,
+                        right: 12,
+                        bottom: 12,
+                        child: _ReubicacionHint(
+                          onCancel: _cancelarReubicacion,
+                        ),
+                      ),
+                  ],
                 ),
-              ...observaciones.asMap().entries.map((entry) {
-                final index = entry.key;
-                final observacion = entry.value;
-                final x = observacion.senalizacionX ?? (0.25 + index * 0.18);
-                final y = observacion.senalizacionY ?? (0.35 + index * 0.16);
-                return Align(
-                  alignment: Alignment(
-                    (x.clamp(0.08, 0.88) * 2) - 1,
-                    (y.clamp(0.12, 0.78) * 2) - 1,
-                  ),
-                  child: _PlanoPin(
-                    color: _pinColor(observacion.estado),
-                    label: (index + 1).toString(),
-                  ),
-                );
-              }),
-              if (observaciones.isEmpty)
-                const Positioned(
-                  right: 12,
-                  top: 12,
-                  child: _PlanoHint(),
-                ),
-            ],
+              );
+            },
           ),
         ),
       ),
@@ -1078,12 +1346,24 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     TextButton.icon(
                       onPressed: () => _toggleEstadoObservacion(observacion),
                       icon: const Icon(Icons.sync_rounded, size: 16),
                       label: Text(_textoBotonEstado(observacion.estado)),
+                    ),
+                    TextButton.icon(
+                      onPressed: () => _activarReubicacion(observacion),
+                      icon: const Icon(Icons.location_on_outlined, size: 16),
+                      label: Text(
+                        _observacionReubicandoId == observacion.id
+                            ? 'Toca el plano'
+                            : 'Mover punto',
+                      ),
                     ),
                     IconButton(
                       onPressed: () => _confirmarEliminacion(observacion),
@@ -1129,12 +1409,18 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
             width: 72,
             height: 72,
             fit: BoxFit.cover,
+            cacheWidth: 240,
+            filterQuality: FilterQuality.low,
+            errorBuilder: (_, __, ___) => const _MiniFotoNoDisponible(),
           )
         : Image.file(
             File(observacion.fotoPath!),
             width: 72,
             height: 72,
             fit: BoxFit.cover,
+            cacheWidth: 240,
+            filterQuality: FilterQuality.low,
+            errorBuilder: (_, __, ___) => const _MiniFotoNoDisponible(),
           );
 
     return ClipRRect(
@@ -1152,6 +1438,10 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
     final casas = _casasRepository.obtenerPorProyecto(casa.proyectoId);
     final partidaActiva = _partidaActiva(casa, observacionesCasa);
     final avance = _avanceCalidad(casa, observacionesCasa);
+    final nivelPlanoActivo = _nivelActivoPlano(casa);
+    final observacionesNivel = observacionesCasa
+        .where((item) => _observacionPerteneceANivel(item, nivelPlanoActivo))
+        .toList();
     final esAncho = MediaQuery.sizeOf(context).width >= 900;
     final panelWidth =
         esAncho ? (MediaQuery.sizeOf(context).width - 58) / 2 : double.infinity;
@@ -1254,11 +1544,14 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      _buildSubirPlanoCard(casa),
+                      _buildNivelPlanoSelector(casa),
+                      const SizedBox(height: 12),
+                      _buildSubirPlanoCard(casa, nivelPlanoActivo),
                       const SizedBox(height: 12),
                       _buildPlanoTerreno(
                         casa: casa,
-                        observaciones: observacionesCasa,
+                        nivel: nivelPlanoActivo,
+                        observaciones: observacionesNivel,
                       ),
                       const SizedBox(height: 12),
                       _buildFieldCard(
@@ -1266,7 +1559,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                         child: Text(
                           observacionesCasa.isEmpty
                               ? 'Sin observaciones registradas en terreno.'
-                              : '$pendientes pendiente(s). Revisa sectores con pines y evidencias adjuntas.',
+                              : '${observacionesNivel.length} observación(es) en ${nivelPlanoActivo.etiqueta}. $pendientes pendiente(s) en total.',
                           style: const TextStyle(
                             height: 1.35,
                             color: Color(0xFF0B2942),
@@ -1345,7 +1638,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                         ),
                       ),
                       const SizedBox(height: 14),
-                      if (observacionesCasa.isEmpty)
+                      if (observacionesNivel.isEmpty)
                         Container(
                           padding: const EdgeInsets.all(22),
                           decoration: BoxDecoration(
@@ -1354,13 +1647,13 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                             border: Border.all(color: const Color(0xFFE2E7EE)),
                           ),
                           child: const Text(
-                            'Aún no hay observaciones registradas para esta casa.',
+                            'Aún no hay observaciones registradas para este nivel.',
                             textAlign: TextAlign.center,
                             style: TextStyle(color: Color(0xFF66788A)),
                           ),
                         )
                       else
-                        ...observacionesCasa.map(_buildObservacionCompacta),
+                        ...observacionesNivel.map(_buildObservacionCompacta),
                     ],
                   ),
                 ),
@@ -1385,6 +1678,45 @@ class _PlanoAdjuntoCalidad {
   final bool esImagen;
   final Uint8List? bytes;
   final String? path;
+}
+
+enum _TipoPlanoAdjunto {
+  imagen,
+  documento,
+}
+
+class _PlanoNoDisponible extends StatelessWidget {
+  const _PlanoNoDisponible();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Text(
+        'No se pudo mostrar el plano.',
+        style: TextStyle(
+          color: Color(0xFF66788A),
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniFotoNoDisponible extends StatelessWidget {
+  const _MiniFotoNoDisponible();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 72,
+      height: 72,
+      color: const Color(0xFFEDEFF3),
+      child: const Icon(
+        Icons.broken_image_outlined,
+        color: Color(0xFF66788A),
+      ),
+    );
+  }
 }
 
 class _EstadoBadge extends StatelessWidget {
@@ -1420,32 +1752,46 @@ class _PlanoPin extends StatelessWidget {
   const _PlanoPin({
     required this.color,
     required this.label,
+    this.active = false,
   });
 
   final Color color;
   final String label;
+  final bool active;
 
   @override
   Widget build(BuildContext context) {
     return Transform.translate(
-      offset: const Offset(-16, -32),
+      offset: Offset(active ? -18 : -16, active ? -36 : -32),
       child: Stack(
         alignment: Alignment.center,
         children: [
+          if (active)
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: color.withValues(alpha: 0.55),
+                  width: 3,
+                ),
+              ),
+            ),
           Icon(
             Icons.location_on_rounded,
             color: color,
-            size: 38,
+            size: active ? 44 : 38,
             shadows: [
               Shadow(
-                color: color.withValues(alpha: 0.35),
-                blurRadius: 8,
+                color: color.withValues(alpha: active ? 0.5 : 0.35),
+                blurRadius: active ? 12 : 8,
                 offset: const Offset(0, 3),
               ),
             ],
           ),
           Positioned(
-            top: 7,
+            top: active ? 8 : 7,
             child: Text(
               label,
               style: const TextStyle(
@@ -1456,6 +1802,62 @@ class _PlanoPin extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ReubicacionHint extends StatelessWidget {
+  const _ReubicacionHint({
+    required this.onCancel,
+  });
+
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: const Color(0xFF0F5A89),
+        borderRadius: BorderRadius.circular(10),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.16),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.touch_app_outlined,
+              color: Colors.white,
+              size: 18,
+            ),
+            const SizedBox(width: 8),
+            const Expanded(
+              child: Text(
+                'Toca el plano para mover el punto seleccionado.',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: onCancel,
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white,
+                visualDensity: VisualDensity.compact,
+              ),
+              child: const Text('Cancelar'),
+            ),
+          ],
+        ),
       ),
     );
   }
