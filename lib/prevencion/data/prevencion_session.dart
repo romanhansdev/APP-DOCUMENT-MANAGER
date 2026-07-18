@@ -218,6 +218,21 @@ class PrevencionSession extends ChangeNotifier {
     notifyListeners();
   }
 
+  void seleccionarObraGestion(String obraId) {
+    final usuario = _usuarioActivo;
+    if (usuario == null || obtenerObraPorId(obraId) == null) {
+      return;
+    }
+
+    if (usuario.rol == RolPrevencion.supervisor &&
+        !usuario.obraIds.contains(obraId)) {
+      return;
+    }
+
+    _obraActivaId = obraId;
+    notifyListeners();
+  }
+
   void cerrarSesionPrevencion() {
     _usuarioActivo = null;
     _obraActivaId = null;

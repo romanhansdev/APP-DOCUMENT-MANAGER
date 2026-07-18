@@ -169,7 +169,7 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
 
   void _seleccionarObra(String obraId) {
     final session = PrevencionSession.instance;
-    session.seleccionarObra(obraId);
+    session.seleccionarObraGestion(obraId);
     _inicializarSupervisor();
     _abrirDia(_fechaSeleccionada);
   }
@@ -373,7 +373,7 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
   }
 
   Widget _buildSelectorObra(PrevencionSession session, String obraActivaId) {
-    final obras = session.obrasUsuarioActivo;
+    final obras = session.obras;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -400,13 +400,11 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
               ),
             )
             .toList(),
-        onChanged: obras.length <= 1
-            ? null
-            : (value) {
-                if (value != null) {
-                  _seleccionarObra(value);
-                }
-              },
+        onChanged: (value) {
+          if (value != null) {
+            _seleccionarObra(value);
+          }
+        },
       ),
     );
   }
