@@ -125,6 +125,17 @@ class _NuevoRiesgoPageState extends State<NuevoRiesgoPage> {
       return;
     }
 
+    if (_fotoPaths.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Debes adjuntar al menos una foto del hallazgo en terreno.',
+          ),
+        ),
+      );
+      return;
+    }
+
     final session = PrevencionSession.instance;
     final obra = session.obraActiva;
     final usuario = session.usuarioActivo;
@@ -188,7 +199,7 @@ class _NuevoRiesgoPageState extends State<NuevoRiesgoPage> {
         elevation: 0,
         backgroundColor: Colors.white,
         foregroundColor: Colors.black87,
-        title: const Text('Nuevo riesgo'),
+        title: const Text('Nuevo hallazgo'),
       ),
       body: SafeArea(
         child: Form(
@@ -197,7 +208,7 @@ class _NuevoRiesgoPageState extends State<NuevoRiesgoPage> {
             padding: const EdgeInsets.all(20),
             children: [
               const Text(
-                'Registrar hallazgo',
+                'Registrar hallazgo de inspección',
                 style: TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.bold,
@@ -206,7 +217,7 @@ class _NuevoRiesgoPageState extends State<NuevoRiesgoPage> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Deja documentado el riesgo, su ubicación y la acción inmediata que se debe ejecutar en obra.',
+                'Deja documentado el riesgo, su ubicación, la fotografía obligatoria y la acción inmediata que se debe ejecutar en obra.',
                 style: TextStyle(
                   fontSize: 15,
                   color: Color(0xFF6B6B6B),

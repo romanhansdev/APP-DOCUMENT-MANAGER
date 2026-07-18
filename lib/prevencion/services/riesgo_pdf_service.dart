@@ -9,6 +9,49 @@ import 'package:pdf/widgets.dart' as pw;
 import '../models/riesgo_model.dart';
 
 class RiesgoPdfService {
+  static Future<File> generarConsolidadoPdf({
+    required List<Riesgo> riesgos,
+    required String obraNombre,
+    String titulo = 'Reporte formal de riesgos',
+  }) async {
+    final pdf = pw.Document();
+    final fechaFmt = DateFormat('yyyy-MM-dd_HH-mm').format(DateTime.now());
+    final riesgosOrdenados = List<Riesgo>.from(riesgos)
+      ..sort((a, b) => b.fecha.compareTo(a.fecha));
+    final bloquesRiesgos = <pw.Widget>[];
+    for (final riesgo in riesgosOrdenados) {
+      bloquesRiesgos.add(await _buildRiesgoResumen(riesgo));
+    }
+
+    pdf.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(24),
+        build: (context) => [
+          _buildReporteCabecera(
+            titulo: titulo,
+            obraNombre: obraNombre,
+            total: riesgosOrdenados.length,
+          ),
+          pw.SizedBox(height: 16),
+          if (riesgosOrdenados.isEmpty)
+            _buildBloqueTexto('No hay riesgos para el filtro seleccionado.')
+          else
+            ...bloquesRiesgos,
+        ],
+      ),
+    );
+
+    final dir = await getApplicationDocumentsDirectory();
+    final nombreSeguro = obraNombre
+        .replaceAll(RegExp(r'[^a-zA-Z0-9_-]+'), '_')
+        .replaceAll(RegExp(r'_+'), '_');
+    final file =
+        File('${dir.path}/Reporte_Riesgos_${nombreSeguro}_$fechaFmt.pdf');
+    await file.writeAsBytes(await pdf.save());
+    return file;
+  }
+
   static Future<File> generarRegistroPdf({
     required Riesgo riesgo,
   }) async {
@@ -78,6 +121,156 @@ class RiesgoPdfService {
         File('${dir.path}/Registro_Riesgo_${nombreSeguro}_$fechaFmt.pdf');
     await file.writeAsBytes(await pdf.save());
     return file;
+  }
+
+  static pw.Widget _buildReporteCabecera({
+    required String titulo,
+    required String obraNombre,
+    required int total,
+  }) {
+    final fecha = DateFormat('dd/MM/yyyy HH:mm').format(DateTime.now());
+
+    return pw.Container(
+      width: double.infinity,
+      padding: const pw.EdgeInsets.all(14),
+      decoration: pw.BoxDecoration(
+        color: PdfColor.fromHex('#0A6784'),
+        borderRadius: pw.BorderRadius.circular(10),
+      ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(
+            titulo,
+            style: pw.TextStyle(
+              fontSize: 18,
+              color: PdfColors.white,
+              fontWeight: pw.FontWeight.bold,
+            ),
+          ),
+          pw.SizedBox(height: 8),
+          pw.Text(
+            'Obra: $obraNombre',
+            style: const pw.TextStyle(fontSize: 11, color: PdfColors.white),
+          ),
+          pw.Text(
+            'Generado: $fecha',
+            style: const pw.TextStyle(fontSize: 11, color: PdfColors.white),
+          ),
+          pw.Text(
+            'Hallazgos incluidos: $total',
+            style: const pw.TextStyle(fontSize: 11, color: PdfColors.white),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static Future<pw.Widget> _buildRiesgoResumen(Riesgo riesgo) async {
+    final fecha = DateFormat('dd/MM/yyyy HH:mm').format(riesgo.fecha);
+    final fechaLevantamiento = riesgo.fechaLevantamiento == null
+        ? 'Pendiente'
+        : DateFormat('dd/MM/yyyy HH:mm').format(riesgo.fechaLevantamiento!);
+    final fotosHallazgo = await _cargarImagenes(riesgo.fotoPaths.take(2));
+    final fotosLevantamiento = await _cargarImagenes(
+      riesgo.evidenciaLevantamientoPaths.take(2),
+    );
+
+    return pw.Container(
+      margin: const pw.EdgeInsets.only(bottom: 12),
+      padding: const pw.EdgeInsets.all(12),
+      decoration: pw.BoxDecoration(
+        border: pw.Border.all(color: PdfColor.fromHex('#D7E2EA')),
+        borderRadius: pw.BorderRadius.circular(8),
+      ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Row(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Expanded(
+                child: pw.Text(
+                  '${riesgo.id} · ${riesgo.area}',
+                  style: pw.TextStyle(
+                    fontSize: 13,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
+              ),
+              pw.Container(
+                padding: const pw.EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 4,
+                ),
+                decoration: pw.BoxDecoration(
+                  color: PdfColor.fromHex(
+                    riesgo.estado == EstadoRiesgo.controlado
+                        ? '#E7F6ED'
+                        : '#FFF1E1',
+                  ),
+                  borderRadius: pw.BorderRadius.circular(6),
+                ),
+                child: pw.Text(
+                  riesgo.estado.etiqueta,
+                  style: pw.TextStyle(
+                    fontSize: 9,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 8),
+          _buildReporteFila('Ubicación', riesgo.ubicacion),
+          _buildReporteFila('Gravedad', riesgo.nivel.etiqueta),
+          _buildReporteFila('Responsable', riesgo.responsable),
+          _buildReporteFila('Registrado', '$fecha por ${riesgo.registradoPor}'),
+          _buildReporteFila('Levantamiento', fechaLevantamiento),
+          pw.SizedBox(height: 6),
+          _buildBloqueTexto(riesgo.descripcion),
+          if (riesgo.accionInmediata.trim().isNotEmpty) ...[
+            pw.SizedBox(height: 6),
+            _buildReporteFila('Acción inmediata', riesgo.accionInmediata),
+          ],
+          if (fotosHallazgo.isNotEmpty) ...[
+            pw.SizedBox(height: 8),
+            _buildBloqueTitulo('Fotografía del hallazgo'),
+            pw.SizedBox(height: 6),
+            _buildGaleria(fotosHallazgo),
+          ],
+          if (fotosLevantamiento.isNotEmpty) ...[
+            pw.SizedBox(height: 8),
+            _buildBloqueTitulo('Evidencia de levantamiento'),
+            pw.SizedBox(height: 6),
+            _buildGaleria(fotosLevantamiento),
+          ],
+        ],
+      ),
+    );
+  }
+
+  static pw.Widget _buildReporteFila(String etiqueta, String valor) {
+    return pw.Padding(
+      padding: const pw.EdgeInsets.only(bottom: 3),
+      child: pw.RichText(
+        text: pw.TextSpan(
+          children: [
+            pw.TextSpan(
+              text: '$etiqueta: ',
+              style: pw.TextStyle(
+                fontSize: 10,
+                fontWeight: pw.FontWeight.bold,
+              ),
+            ),
+            pw.TextSpan(
+              text: valor,
+              style: const pw.TextStyle(fontSize: 10),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   static pw.Widget _buildCabecera(Riesgo riesgo) {
@@ -228,7 +421,7 @@ class RiesgoPdfService {
   }
 
   static Future<List<pw.MemoryImage>> _cargarImagenes(
-    List<String> paths,
+    Iterable<String> paths,
   ) async {
     final imagenes = <pw.MemoryImage>[];
     for (final path in paths) {

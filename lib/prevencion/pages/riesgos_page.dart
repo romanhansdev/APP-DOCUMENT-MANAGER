@@ -9,6 +9,7 @@ import '../data/prevencion_session.dart';
 import '../data/riesgos_data.dart';
 import '../models/riesgo_model.dart';
 import '../models/usuario_prevencion_model.dart';
+import '../services/riesgo_pdf_service.dart';
 import 'riesgo_detalle_page.dart';
 import 'nuevo_riesgo_page.dart';
 
@@ -35,6 +36,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
   FiltroRiesgo _filtroSeleccionado = FiltroRiesgo.todos;
   bool _soloPendientesORevision = false;
   bool _soloAltosCriticos = false;
+  bool _exportandoPdf = false;
 
   @override
   void initState() {
@@ -169,6 +171,38 @@ class _RiesgosPageState extends State<RiesgosPage> {
         content: Text('Riesgo registrado correctamente'),
       ),
     );
+  }
+
+  Future<void> _exportarReporteFiltrado() async {
+    final obra = PrevencionSession.instance.obraActiva;
+    final riesgos = _riesgosFiltrados();
+
+    setState(() {
+      _exportandoPdf = true;
+    });
+
+    try {
+      final file = await RiesgoPdfService.generarConsolidadoPdf(
+        riesgos: riesgos,
+        obraNombre: obra?.nombre ?? 'Todas las obras',
+      );
+
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Reporte PDF generado: ${file.path.split('/').last}'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _exportandoPdf = false;
+        });
+      }
+    }
   }
 
   Future<void> _confirmarEliminacion(Riesgo riesgo) async {
@@ -1581,21 +1615,21 @@ class _RiesgosPageState extends State<RiesgosPage> {
         elevation: 0,
         backgroundColor: Colors.white,
         foregroundColor: Colors.black87,
-        title: const Text('Registro de Riesgos'),
+        title: const Text('Registro de Riesgo'),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _crearNuevoRiesgo,
         backgroundColor: const Color(0xFFD94B4B),
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add_alert_outlined),
-        label: const Text('Nuevo riesgo'),
+        label: const Text('Nuevo hallazgo'),
       ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
           children: [
             const Text(
-              'Control preventivo en terreno',
+              'Inspección y registro en terreno',
               style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
@@ -1604,7 +1638,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Registra hallazgos, asigna responsables y sigue el avance de cada riesgo detectado en obra.',
+              'Registra hallazgos de inspección, adjunta evidencia, asigna responsables y exporta el reporte formal desde la misma base de riesgos.',
               style: TextStyle(
                 fontSize: 15,
                 color: Color(0xFF6B6B6B),
@@ -1630,6 +1664,30 @@ class _RiesgosPageState extends State<RiesgosPage> {
                 ),
               ),
             ],
+            const SizedBox(height: 22),
+            OutlinedButton.icon(
+              onPressed: _exportandoPdf ? null : _exportarReporteFiltrado,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF0A6784),
+                side: const BorderSide(color: Color(0xFF0A6784)),
+                minimumSize: const Size(double.infinity, 48),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              icon: _exportandoPdf
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.picture_as_pdf_outlined),
+              label: Text(
+                _exportandoPdf
+                    ? 'Generando reporte...'
+                    : 'Exportar PDF del filtro actual',
+              ),
+            ),
             const SizedBox(height: 22),
             LayoutBuilder(
               builder: (context, constraints) {
