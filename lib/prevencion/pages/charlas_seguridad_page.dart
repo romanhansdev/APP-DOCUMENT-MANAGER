@@ -4,12 +4,14 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:intl/intl.dart';
+import 'package:open_file/open_file.dart';
 
 import '../data/charlas_seguridad_data.dart';
 import '../data/prevencion_session.dart';
 import '../models/asistente_charla_model.dart';
 import '../models/charla_seguridad_model.dart';
 import '../models/usuario_prevencion_model.dart';
+import '../services/charla_seguridad_pdf_service.dart';
 import 'nueva_charla_seguridad_page.dart';
 
 enum FiltroCharla {
@@ -53,6 +55,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
   String _busqueda = '';
   String? _supervisorSeleccionado;
   String? _sectorSeleccionado;
+  bool _exportandoPdf = false;
 
   @override
   void initState() {
@@ -306,6 +309,40 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
 
     if (confirmar == true) {
       _repository.eliminarCharla(charla.id);
+    }
+  }
+
+  Future<void> _descargarCharlaPdf(CharlaSeguridad charla) async {
+    if (_exportandoPdf) {
+      return;
+    }
+
+    setState(() => _exportandoPdf = true);
+    try {
+      final file = await CharlaSeguridadPdfService.generarCharlaPdf(
+        charla: charla,
+      );
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+            content: Text('Charla descargada: ${file.path.split('/').last}')),
+      );
+      await OpenFile.open(file.path);
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo descargar la charla en PDF.'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _exportandoPdf = false);
+      }
     }
   }
 
@@ -1241,18 +1278,64 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
             ),
           ],
           const SizedBox(height: 18),
-          OutlinedButton.icon(
-            onPressed: () => _abrirEvidencias(charla),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFF8E44AD),
-              side: const BorderSide(color: Color(0xFFD8C4E6)),
-              minimumSize: const Size(double.infinity, 46),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-            icon: const Icon(Icons.folder_copy_outlined),
-            label: const Text('Ver evidencias y firmas'),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxWidth < 680;
+              final botones = [
+                OutlinedButton.icon(
+                  onPressed: () => _abrirEvidencias(charla),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF8E44AD),
+                    side: const BorderSide(color: Color(0xFFD8C4E6)),
+                    minimumSize: const Size(double.infinity, 46),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  icon: const Icon(Icons.folder_copy_outlined),
+                  label: const Text('Ver evidencias y firmas'),
+                ),
+                OutlinedButton.icon(
+                  onPressed:
+                      _exportandoPdf ? null : () => _descargarCharlaPdf(charla),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF8E44AD),
+                    side: const BorderSide(color: Color(0xFFD8C4E6)),
+                    minimumSize: const Size(double.infinity, 46),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  icon: _exportandoPdf
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.picture_as_pdf_outlined),
+                  label: const Text('Descargar PDF'),
+                ),
+              ];
+
+              if (compact) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    botones.first,
+                    const SizedBox(height: 10),
+                    botones.last,
+                  ],
+                );
+              }
+
+              return Row(
+                children: [
+                  Expanded(child: botones.first),
+                  const SizedBox(width: 10),
+                  Expanded(child: botones.last),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 12),
           Row(
