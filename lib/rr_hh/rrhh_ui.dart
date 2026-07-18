@@ -96,6 +96,8 @@ class RrhhUi {
       case 'Finiquito en proceso':
       case 'Por finiquitar':
         return const Color(0xFFE59B2F);
+      case 'Por renovar':
+        return const Color(0xFF6B5BB8);
       case 'Finiquitado':
         return const Color(0xFFC75A5A);
       case 'Vencido':
@@ -112,6 +114,8 @@ class RrhhUi {
       case 'Finiquito en proceso':
       case 'Por finiquitar':
         return const Color(0xFFFFF1D9);
+      case 'Por renovar':
+        return const Color(0xFFEDEAFE);
       case 'Finiquitado':
         return const Color(0xFFFBE5E5);
       case 'Vencido':

@@ -280,7 +280,7 @@ class TrabajadorDetallePage extends StatelessWidget {
         ContratosData.obtenerContratoBasePreferido(rutTrabajador);
 
     final String tipoContrato = contratoBase?['tipo'] ?? 'Sin contrato';
-    final String estadoContrato = ContratosData.obtenerEstadoOperacional(
+    final String estadoContrato = ContratosData.obtenerDecisionRrhh(
       rutTrabajador,
       trabajador: trabajador,
     );

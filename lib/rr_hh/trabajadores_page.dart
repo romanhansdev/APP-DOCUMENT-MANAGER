@@ -19,6 +19,8 @@ class _TrabajadoresPageState extends State<TrabajadoresPage> {
     'Vigente',
     'Finiquito en proceso',
     'Finiquitado',
+    'Por finiquitar',
+    'Por renovar',
     'Vencido',
   ];
 
@@ -200,7 +202,7 @@ class _TrabajadoresPageState extends State<TrabajadoresPage> {
     final trabajadoresFiltrados = trabajadores.where((trabajador) {
       final rut = (trabajador['rut'] ?? '').toString();
       final contratoBase = ContratosData.obtenerContratoBasePreferido(rut);
-      final estadoContrato = ContratosData.obtenerEstadoOperacional(
+      final estadoContrato = ContratosData.obtenerDecisionRrhh(
         rut,
         trabajador: trabajador,
       );
@@ -211,7 +213,8 @@ class _TrabajadoresPageState extends State<TrabajadoresPage> {
           _obraSeleccionada == 'Todas las obras' || obra == _obraSeleccionada;
 
       final coincideEstado = _estadoSeleccionado == 'Todos' ||
-          _estadoSeleccionado == estadoContrato;
+          _estadoSeleccionado == estadoContrato ||
+          (_estadoSeleccionado == 'Vencido' && estadoContrato == 'Por renovar');
 
       return coincideObra && coincideEstado;
     }).toList();
@@ -314,7 +317,7 @@ class _TrabajadoresPageState extends State<TrabajadoresPage> {
                                 contratoBase?['tipo'] ?? 'Sin contrato';
 
                             final String estadoContrato =
-                                ContratosData.obtenerEstadoOperacional(
+                                ContratosData.obtenerDecisionRrhh(
                               rut,
                               trabajador: trabajador,
                             );

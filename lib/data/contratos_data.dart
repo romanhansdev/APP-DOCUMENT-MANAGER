@@ -213,6 +213,17 @@ class ContratosData {
     return obtenerEstadoLaboral(rut, trabajador: trabajador);
   }
 
+  static String obtenerDecisionRrhh(
+    String rut, {
+    Map<String, dynamic>? trabajador,
+  }) {
+    final estado = obtenerEstadoOperacional(rut, trabajador: trabajador);
+    if (estado == 'Vencido') {
+      return 'Por renovar';
+    }
+    return estado;
+  }
+
   static String obtenerMotivoFiniquito(String rut) {
     final contrato = obtenerContratoBasePreferido(rut);
     return (contrato?['finiquitoMotivo'] ?? '').toString().trim();

@@ -48,7 +48,7 @@ class _ContratosTrabajadorPageState extends State<ContratosTrabajadorPage> {
 
     final contratoBase = contratoBasePreferido;
     final bool tieneContratoBase = contratoBase != null;
-    final String estadoContratoBase = ContratosData.obtenerEstadoOperacional(
+    final String estadoContratoBase = ContratosData.obtenerDecisionRrhh(
       widget.rutTrabajador,
     );
     final _GestionContractual gestion = _resolverGestionContractual(

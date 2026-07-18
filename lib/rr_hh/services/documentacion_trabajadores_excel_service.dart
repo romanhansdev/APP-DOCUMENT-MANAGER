@@ -129,7 +129,7 @@ class DocumentacionTrabajadoresExcelService {
         TextCellValue(rut),
         TextCellValue(_nombreCompleto(trabajador)),
         TextCellValue(
-          ContratosData.obtenerEstadoOperacional(rut, trabajador: trabajador),
+          ContratosData.obtenerDecisionRrhh(rut, trabajador: trabajador),
         ),
         TextCellValue((trabajador['empresa'] ?? '').toString()),
         TextCellValue((trabajador['tipo_empresa'] ?? '').toString()),
@@ -452,7 +452,7 @@ class DocumentacionTrabajadoresZipService {
       ],
       [
         'Estado laboral',
-        ContratosData.obtenerEstadoOperacional(rut, trabajador: trabajador),
+        ContratosData.obtenerDecisionRrhh(rut, trabajador: trabajador),
       ],
       ['Empresa', (trabajador['empresa'] ?? '').toString()],
       ['Tipo empresa', (trabajador['tipo_empresa'] ?? '').toString()],
@@ -625,7 +625,7 @@ class DocumentacionTrabajadoresZipService {
 
   static String? _buildFiniquitoTxt(Map<String, dynamic> trabajador) {
     final rut = (trabajador['rut'] ?? '').toString();
-    final estado = ContratosData.obtenerEstadoOperacional(
+    final estado = ContratosData.obtenerDecisionRrhh(
       rut,
       trabajador: trabajador,
     );

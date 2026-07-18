@@ -34,7 +34,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
     final nombreCompleto =
         '${trabajador['nombres'] ?? ''} ${trabajador['apellidos'] ?? ''}'
             .trim();
-    final estado = ContratosData.obtenerEstadoOperacional(
+    final estado = ContratosData.obtenerDecisionRrhh(
       rut,
       trabajador: trabajador,
     );
@@ -63,6 +63,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
     'Finiquito en proceso',
     'Finiquitado',
     'Por finiquitar',
+    'Por renovar',
     'Vencido',
   ];
 
@@ -159,7 +160,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
       final apellidos = (trabajador['apellidos'] ?? '').toString();
       final nombreCompleto = '$nombres $apellidos'.trim();
       final empresa = (trabajador['empresa'] ?? '').toString();
-      final estadoTrabajador = ContratosData.obtenerEstadoOperacional(
+      final estadoTrabajador = ContratosData.obtenerDecisionRrhh(
         rut,
         trabajador: trabajador,
       );
@@ -301,7 +302,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
       final trabajador = TrabajadoresData.obtenerPorRut(rut);
       if (trabajador == null) continue;
 
-      final estadoTrabajador = ContratosData.obtenerEstadoOperacional(
+      final estadoTrabajador = ContratosData.obtenerDecisionRrhh(
         rut,
         trabajador: trabajador,
       );
@@ -361,7 +362,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
       final empresa = (trabajador['empresa'] ?? '').toString();
       final obra = (trabajador['hito'] ?? '').toString();
       final cargo = (trabajador['cargo'] ?? '').toString();
-      final estado = ContratosData.obtenerEstadoOperacional(
+      final estado = ContratosData.obtenerDecisionRrhh(
         rut,
         trabajador: trabajador,
       );
@@ -418,7 +419,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
 
     for (final trabajador in trabajadores) {
       final rut = (trabajador['rut'] ?? '').toString();
-      final estado = ContratosData.obtenerEstadoOperacional(
+      final estado = ContratosData.obtenerDecisionRrhh(
         rut,
         trabajador: trabajador,
       );
@@ -544,7 +545,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
       final contrato = ContratosData.obtenerContratoBasePreferido(rut);
       if (contrato == null) continue;
 
-      final estado = ContratosData.obtenerEstadoOperacional(
+      final estado = ContratosData.obtenerDecisionRrhh(
         rut,
         trabajador: trabajador,
       );
@@ -609,6 +610,9 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
   bool _coincideEstado(String estado) {
     if (_estadoSeleccionado == 'Todos') return true;
     if (_estadoSeleccionado == estado) return true;
+    if (_estadoSeleccionado == 'Vencido' && estado == 'Por renovar') {
+      return true;
+    }
     return false;
   }
 
@@ -701,6 +705,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
     if (estado.contains('Vigente')) return Colors.green;
     if (estado.contains('Finiquito en proceso')) return Colors.orange;
     if (estado.contains('Por finiquitar')) return Colors.orange;
+    if (estado.contains('Por renovar')) return Colors.deepPurple;
     if (estado.contains('Finiquitado')) return Colors.red;
     if (estado.contains('Vencido')) return Colors.redAccent;
     if (estado.contains('Cargado')) return Colors.blueGrey;
@@ -1177,6 +1182,12 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
         estado: 'Por finiquitar',
       ),
       (
+        label: 'Por renovar',
+        icon: Icons.autorenew_rounded,
+        categoria: 'Trabajador',
+        estado: 'Por renovar',
+      ),
+      (
         label: 'Con anexos',
         icon: Icons.attach_file_rounded,
         categoria: 'Anexo',
@@ -1246,12 +1257,14 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
 
     for (final trabajador in TrabajadoresData.obtenerTrabajadores()) {
       final rut = (trabajador['rut'] ?? '').toString();
-      final estadoTrabajador = ContratosData.obtenerEstadoOperacional(
+      final estadoTrabajador = ContratosData.obtenerDecisionRrhh(
         rut,
         trabajador: trabajador,
       );
 
-      if (estado != 'Todos' && estadoTrabajador != estado) {
+      if (estado != 'Todos' &&
+          estadoTrabajador != estado &&
+          !(estado == 'Vencido' && estadoTrabajador == 'Por renovar')) {
         continue;
       }
 
