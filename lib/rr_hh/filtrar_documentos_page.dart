@@ -739,7 +739,10 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
 
   bool _coincideTexto(String termino, List<String> valores) {
     if (termino.isEmpty) return true;
-    return valores.any((valor) => valor.toLowerCase().contains(termino));
+    final terminoNormalizado = _normalizarTexto(termino);
+    return valores.any(
+      (valor) => _normalizarTexto(valor).contains(terminoNormalizado),
+    );
   }
 
   bool _coincideRut(String rutBuscado, String rutReal) {
@@ -757,7 +760,21 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
   }
 
   bool _coincideObra(String obra) {
-    return _obraSeleccionada == 'Todas las obras' || obra == _obraSeleccionada;
+    return _obraSeleccionada == 'Todas las obras' ||
+        _normalizarTexto(obra) == _normalizarTexto(_obraSeleccionada);
+  }
+
+  String _normalizarTexto(String valor) {
+    return valor
+        .trim()
+        .toLowerCase()
+        .replaceAll('á', 'a')
+        .replaceAll('é', 'e')
+        .replaceAll('í', 'i')
+        .replaceAll('ó', 'o')
+        .replaceAll('ú', 'u')
+        .replaceAll('ü', 'u')
+        .replaceAll('ñ', 'n');
   }
 
   bool _cumpleFiltroRangoFecha(DateTime? fecha) {
@@ -919,26 +936,10 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                TextField(
-                  controller: _busquedaController,
-                  decoration: RrhhUi.inputDecoration(
-                    'Nombre, empresa, obra, cargo o archivo',
-                    icon: Icons.search_rounded,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _rutController,
-                  decoration: RrhhUi.inputDecoration(
-                    'Filtrar por RUT',
-                    icon: Icons.badge_outlined,
-                  ),
-                ),
-                const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: _obraSeleccionada,
                   decoration: RrhhUi.inputDecoration(
-                    'Obra',
+                    'Obra de la empresa',
                     icon: Icons.apartment_rounded,
                   ),
                   items: obrasDisponibles
@@ -953,6 +954,22 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
                     if (value == null) return;
                     setState(() => _obraSeleccionada = value);
                   },
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _busquedaController,
+                  decoration: RrhhUi.inputDecoration(
+                    'Nombre, empresa, cargo o archivo',
+                    icon: Icons.search_rounded,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _rutController,
+                  decoration: RrhhUi.inputDecoration(
+                    'Filtrar por RUT',
+                    icon: Icons.badge_outlined,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
