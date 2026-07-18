@@ -184,13 +184,17 @@ class PrevencionObraContent extends StatelessWidget {
                   ),
                 ),
                 if (mostrarSelectorObra &&
-                    session.obrasUsuarioActivo.length > 1)
+                    usuario.rol != RolPrevencion.supervisor &&
+                    session.obrasUsuarioActivo.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 14),
                     child: DropdownButtonFormField<String>(
                       initialValue: obra.id,
                       decoration: InputDecoration(
-                        labelText: 'Cambiar obra',
+                        labelText: 'Obra a visualizar',
+                        helperText: session.obrasUsuarioActivo.length == 1
+                            ? 'Este perfil tiene una obra asignada.'
+                            : 'Selecciona la obra que quieres revisar.',
                         filled: true,
                         fillColor: const Color(0xFFF6F6F6),
                         border: OutlineInputBorder(

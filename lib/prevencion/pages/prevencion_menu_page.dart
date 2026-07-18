@@ -102,6 +102,8 @@ class PrevencionMenuPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 22),
+            _buildObraSelectorDashboard(context, session, obras),
+            const SizedBox(height: 22),
             Wrap(
               spacing: 12,
               runSpacing: 12,
@@ -266,6 +268,103 @@ class PrevencionMenuPage extends StatelessWidget {
               ),
             ),
             child: const Text('Administrar'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildObraSelectorDashboard(
+    BuildContext context,
+    PrevencionSession session,
+    List<ObraPrevencion> obras,
+  ) {
+    final obraActiva = session.obraActiva;
+    final obraSeleccionada =
+        obraActiva != null && obras.any((obra) => obra.id == obraActiva.id)
+            ? obraActiva.id
+            : obras.isEmpty
+                ? null
+                : obras.first.id;
+
+    if (obras.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: const Color(0xFFE6E6E6)),
+        ),
+        child: const Text('Este administrador no tiene obras asignadas.'),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Obra a visualizar',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF1F1F1F),
+            ),
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            initialValue: obraSeleccionada,
+            decoration: InputDecoration(
+              labelText: 'Seleccionar obra',
+              helperText: obras.length == 1
+                  ? 'Este perfil tiene una obra asignada.'
+                  : 'Los módulos y accesos operan sobre la obra seleccionada.',
+              filled: true,
+              fillColor: const Color(0xFFF6F6F6),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide.none,
+              ),
+            ),
+            items: obras
+                .map(
+                  (obra) => DropdownMenuItem(
+                    value: obra.id,
+                    child: Text(obra.nombre),
+                  ),
+                )
+                .toList(),
+            onChanged: (value) {
+              if (value != null) {
+                session.seleccionarObra(value);
+              }
+            },
+          ),
+          const SizedBox(height: 14),
+          ElevatedButton.icon(
+            onPressed: () => Navigator.pushNamed(context, '/prevencion_obra'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF1F1F1F),
+              foregroundColor: Colors.white,
+              minimumSize: const Size(double.infinity, 48),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            icon: const Icon(Icons.visibility_outlined),
+            label: const Text('Abrir obra seleccionada'),
           ),
         ],
       ),
