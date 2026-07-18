@@ -396,12 +396,12 @@ class DocumentacionTrabajadoresZipService {
           (documento['nombreArchivo'] ?? 'documento.txt').toString();
       final subcarpeta = _documentFolder(tipo);
       final nombreSalida =
-          '${(i + 1).toString().padLeft(2, '0')}_${_folderName(nombreArchivo)}.txt';
+          '${(i + 1).toString().padLeft(2, '0')}_${_safeFileName(nombreArchivo)}';
 
       archive.addFile(
         _textFile(
           '$carpeta/$base/$subcarpeta/$nombreSalida',
-          _buildDocumentoTxt(documento),
+          _buildDocumentoPlaceholder(documento),
         ),
       );
     }
@@ -664,6 +664,17 @@ class DocumentacionTrabajadoresZipService {
     return lines.map((row) => '${row[0]}: ${row[1]}').join('\n');
   }
 
+  static String _buildDocumentoPlaceholder(Map<String, dynamic> documento) {
+    final nombreArchivo = (documento['nombreArchivo'] ?? '').toString();
+    return [
+      'Archivo documental exportado desde la base RRHH.',
+      '',
+      _buildDocumentoTxt(documento),
+      '',
+      'Nota demo: aqui debe ir el binario original de $nombreArchivo cuando el storage productivo este conectado.',
+    ].join('\n');
+  }
+
   static String? _buildFiniquitoTxt(Map<String, dynamic> trabajador) {
     final rut = (trabajador['rut'] ?? '').toString();
     final estado = ContratosData.obtenerDecisionRrhh(
@@ -705,6 +716,24 @@ class DocumentacionTrabajadoresZipService {
         .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
         .replaceAll(RegExp(r'_+'), '_')
         .replaceAll(RegExp(r'^_|_$'), '');
+  }
+
+  static String _safeFileName(String value) {
+    final cleaned = value
+        .trim()
+        .toLowerCase()
+        .replaceAll('á', 'a')
+        .replaceAll('é', 'e')
+        .replaceAll('í', 'i')
+        .replaceAll('ó', 'o')
+        .replaceAll('ú', 'u')
+        .replaceAll('ñ', 'n')
+        .replaceAll(RegExp(r'[^a-z0-9._-]+'), '_')
+        .replaceAll(RegExp(r'_+'), '_')
+        .replaceAll(RegExp(r'^_|_$'), '');
+
+    if (cleaned.isEmpty) return 'documento.txt';
+    return cleaned.contains('.') ? cleaned : '$cleaned.txt';
   }
 
   static String _documentFolder(String tipo) {
