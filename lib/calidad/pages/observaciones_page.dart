@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
@@ -47,6 +48,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
   final UsuariosCalidadRepository _usuariosRepository =
       UsuariosCalidadRepository.instance;
   final ImagePicker _imagePicker = ImagePicker();
+  final Map<String, _PlanoAdjuntoCalidad> _planosAdjuntos = {};
   bool _exportandoPdf = false;
 
   @override
@@ -618,6 +620,45 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
     }
   }
 
+  Future<void> _subirPlano(CasaModel casa) async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['png', 'jpg', 'jpeg', 'pdf'],
+      withData: kIsWeb,
+    );
+
+    final archivo = result?.files.single;
+    if (archivo == null) {
+      return;
+    }
+
+    final extension = archivo.extension?.toLowerCase() ?? '';
+    final esImagen = ['png', 'jpg', 'jpeg'].contains(extension);
+
+    setState(() {
+      _planosAdjuntos[casa.id] = _PlanoAdjuntoCalidad(
+        nombre: archivo.name,
+        bytes: archivo.bytes,
+        path: archivo.path,
+        esImagen: esImagen,
+      );
+    });
+
+    if (!mounted) {
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          esImagen
+              ? 'Plano ${archivo.name} cargado para marcar observaciones.'
+              : 'Plano PDF ${archivo.name} adjuntado como referencia.',
+        ),
+      ),
+    );
+  }
+
   Future<void> _confirmarEliminacion(ObservacionCalidad observacion) async {
     final confirmar = await showDialog<bool>(
       context: context,
@@ -807,10 +848,76 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
     );
   }
 
+  Widget _buildSubirPlanoCard(CasaModel casa) {
+    final plano = _planosAdjuntos[casa.id];
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE2E7EE)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: const Color(0xFFEAF3FA),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.upload_file_rounded,
+              color: Color(0xFF0F5A89),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Subir plano',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF0B2942),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  plano == null
+                      ? 'Carga PNG, JPG o PDF del plano de esta casa.'
+                      : 'Cargado: ${plano.nombre}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF66788A),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          OutlinedButton.icon(
+            onPressed: () => _subirPlano(casa),
+            icon: const Icon(Icons.file_upload_outlined, size: 18),
+            label: Text(plano == null ? 'Subir' : 'Cambiar'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildPlanoTerreno({
     required CasaModel casa,
     required List<ObservacionCalidad> observaciones,
   }) {
+    final plano = _planosAdjuntos[casa.id];
+
     return _buildFieldCard(
       label: 'Plano',
       child: AspectRatio(
@@ -820,9 +927,42 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              CustomPaint(
-                painter: _PlanoCalidadPainter(),
-              ),
+              if (plano?.esImagen == true && plano?.bytes != null)
+                Image.memory(
+                  plano!.bytes!,
+                  fit: BoxFit.cover,
+                )
+              else if (plano?.esImagen == true && plano?.path != null)
+                Image.file(
+                  File(plano!.path!),
+                  fit: BoxFit.cover,
+                )
+              else
+                CustomPaint(
+                  painter: _PlanoCalidadPainter(),
+                ),
+              if (plano != null && !plano.esImagen)
+                const Center(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.all(Radius.circular(10)),
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      child: Text(
+                        'PDF de plano cargado como referencia',
+                        style: TextStyle(
+                          color: Color(0xFF0B2942),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ...observaciones.asMap().entries.map((entry) {
                 final index = entry.key;
                 final observacion = entry.value;
@@ -1114,6 +1254,8 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                         ),
                       ),
                       const SizedBox(height: 12),
+                      _buildSubirPlanoCard(casa),
+                      const SizedBox(height: 12),
                       _buildPlanoTerreno(
                         casa: casa,
                         observaciones: observacionesCasa,
@@ -1229,6 +1371,20 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
       ),
     );
   }
+}
+
+class _PlanoAdjuntoCalidad {
+  const _PlanoAdjuntoCalidad({
+    required this.nombre,
+    required this.esImagen,
+    this.bytes,
+    this.path,
+  });
+
+  final String nombre;
+  final bool esImagen;
+  final Uint8List? bytes;
+  final String? path;
 }
 
 class _EstadoBadge extends StatelessWidget {
