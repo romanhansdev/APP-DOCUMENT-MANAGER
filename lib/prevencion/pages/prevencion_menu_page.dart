@@ -1,5 +1,9 @@
+import 'package:document_manager/core/config/demo_credenciales.dart';
+import 'package:document_manager/cumplimiento/widgets/boton_cuenta_empresa.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:document_manager/core/marca/marca.dart';
+import 'package:document_manager/core/marca/ui_marca.dart';
 
 import '../data/charlas_seguridad_data.dart';
 import '../data/metricas_seguridad_data.dart';
@@ -31,21 +35,16 @@ class PrevencionMenuPage extends StatelessWidget {
           return _buildDashboardJefe(context, session, usuario);
         }
 
-        return Scaffold(
-          backgroundColor: const Color(0xFFF6F4F7),
-          appBar: AppBar(
-            elevation: 0,
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black87,
-            title: Text(usuario.rol.etiqueta),
-            actions: [
-              TextButton(
-                onPressed: session.cerrarSesionPrevencion,
-                child: const Text('Cerrar sesión'),
-              ),
-            ],
-          ),
-          body: PrevencionObraContent(
+        return PaginaMarca(
+          titulo: 'Prevención',
+          subtitulo: '${usuario.nombre} · ${usuario.rol.etiqueta}',
+          acciones: [
+            TextButton(
+              onPressed: session.cerrarSesionPrevencion,
+              child: const Text('Cerrar sesión'),
+            ),
+          ],
+          cuerpo: PrevencionObraContent(
             session: session,
             usuario: usuario,
             mostrarSelectorObra: true,
@@ -66,211 +65,92 @@ class PrevencionMenuPage extends StatelessWidget {
     final seguridadResumen = SeguridadMetricasRepository.instance
         .construirDashboard(obras.map((obra) => obra.id).toList());
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF6F4F7),
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black87,
-        title: const Text('Administración de Prevención'),
-        actions: [
-          TextButton(
-            onPressed: session.cerrarSesionPrevencion,
-            child: const Text('Cerrar sesión'),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
+    return PaginaMarca(
+      titulo: 'Prevención',
+      acciones: [
+        TextButton(
+          onPressed: session.cerrarSesionPrevencion,
+          child: const Text('Cerrar sesión'),
+        ),
+      ],
+      children: [
+        HeroMarca(
+          etiqueta: 'Días sin accidentes',
+          titulo: '${seguridadResumen.diasSinAccidentes} días',
+          detalle: 'Panel de ${usuario.nombre}',
+          icono: Icons.verified_user_outlined,
+        ),
+        const SizedBox(height: 14),
+        _buildObraSelectorDashboard(context, session, obras),
+        const TituloSeccionMarca('Resumen'),
+        GrillaMarca(
           children: [
-            Text(
-              'Panel de ${usuario.nombre}',
-              style: const TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF1F1F1F),
-              ),
+            _buildResumenCard(
+              context: context,
+              titulo: 'Obras bajo control',
+              valor: obras.length.toString(),
+              color: Marca.navy,
+              icono: Icons.apartment_outlined,
+              ruta: '/prevencion_obra',
             ),
-            const SizedBox(height: 8),
-            const Text(
-              'Aquí puedes monitorear obras, definir quién entra al módulo y dejar lista la estructura operativa de Prevención por rol.',
-              style: TextStyle(
-                fontSize: 15,
-                color: Color(0xFF6B6B6B),
-                height: 1.4,
-              ),
+            _buildResumenCard(
+              context: context,
+              titulo: 'Riesgos activos',
+              valor: riesgosRepo.pendientes.toString(),
+              color: Marca.error,
+              icono: Icons.warning_amber_rounded,
+              ruta: '/riesgos',
             ),
-            const SizedBox(height: 22),
-            _buildObraSelectorDashboard(context, session, obras),
-            const SizedBox(height: 22),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                SizedBox(
-                  width: 260,
-                  child: _buildResumenCard(
-                    context: context,
-                    titulo: 'Días sin accidentes',
-                    valor: seguridadResumen.diasSinAccidentes.toString(),
-                    color: const Color(0xFF2D6A4F),
-                    icono: Icons.workspace_premium_outlined,
-                    ruta: '/metricas_seguridad',
-                  ),
-                ),
-                SizedBox(
-                  width: 260,
-                  child: _buildResumenCard(
-                    context: context,
-                    titulo: 'Obras bajo control',
-                    valor: obras.length.toString(),
-                    color: const Color(0xFF2980B9),
-                    icono: Icons.apartment_outlined,
-                    ruta: '/prevencion_obra',
-                  ),
-                ),
-                SizedBox(
-                  width: 260,
-                  child: _buildResumenCard(
-                    context: context,
-                    titulo: 'Usuarios activos',
-                    valor: session.usuariosVisiblesEnGestion.length.toString(),
-                    color: const Color(0xFF1F1F1F),
-                    icono: Icons.manage_accounts_outlined,
-                    ruta: '/prevencion_usuarios',
-                  ),
-                ),
-                SizedBox(
-                  width: 260,
-                  child: _buildResumenCard(
-                    context: context,
-                    titulo: 'Base de riesgos',
-                    valor: riesgosRepo.total.toString(),
-                    color: const Color(0xFF0A6784),
-                    icono: Icons.analytics_outlined,
-                    ruta: '/base_riesgos',
-                  ),
-                ),
-                SizedBox(
-                  width: 260,
-                  child: _buildResumenCard(
-                    context: context,
-                    titulo: 'Riesgos activos',
-                    valor: riesgosRepo.pendientes.toString(),
-                    color: const Color(0xFFD94B4B),
-                    icono: Icons.warning_amber_rounded,
-                    ruta: '/riesgos',
-                  ),
-                ),
-                SizedBox(
-                  width: 260,
-                  child: _buildResumenCard(
-                    context: context,
-                    titulo: 'Charlas pendientes',
-                    valor: charlasRepo.pendientes.toString(),
-                    color: const Color(0xFF8E44AD),
-                    icono: Icons.groups_outlined,
-                    ruta: '/charlas_seguridad',
-                  ),
-                ),
-              ],
+            _buildResumenCard(
+              context: context,
+              titulo: 'Charlas pendientes',
+              valor: charlasRepo.pendientes.toString(),
+              color: Marca.naranja,
+              icono: Icons.groups_outlined,
+              ruta: '/charlas_seguridad',
             ),
-            const SizedBox(height: 24),
-            _buildAccesosOperativos(context),
-            const SizedBox(height: 24),
-            _buildGestionUsuariosCta(context),
-            const SizedBox(height: 26),
-            const Text(
-              'Obras asignadas',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF1F1F1F),
-              ),
+            _buildResumenCard(
+              context: context,
+              titulo: 'Base de riesgos',
+              valor: riesgosRepo.total.toString(),
+              color: Marca.navyClaro,
+              icono: Icons.analytics_outlined,
+              ruta: '/base_riesgos',
             ),
-            const SizedBox(height: 14),
-            ...obras.map(
-              (obra) => Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: _buildObraCard(context, session: session, obra: obra),
-              ),
+            _buildResumenCard(
+              context: context,
+              titulo: 'Usuarios activos',
+              valor: session.usuariosVisiblesEnGestion.length.toString(),
+              color: Marca.navy,
+              icono: Icons.manage_accounts_outlined,
+              ruta: '/prevencion_usuarios',
+            ),
+            _buildResumenCard(
+              context: context,
+              titulo: 'Días sin accidentes',
+              valor: seguridadResumen.diasSinAccidentes.toString(),
+              color: const Color(0xFF1E9E63),
+              icono: Icons.workspace_premium_outlined,
+              ruta: '/metricas_seguridad',
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildGestionUsuariosCta(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+        const TituloSeccionMarca('Accesos'),
+        ..._buildAccesosOperativos(context),
+        FilaMarca(
+          icono: Icons.person_add_alt_1_outlined,
+          titulo: 'Gestión de usuarios',
+          detalle: 'Administradores, prevencionistas y supervisores por obra.',
+          onTap: () => Navigator.pushNamed(context, '/prevencion_usuarios'),
+        ),
+        const TituloSeccionMarca('Obras asignadas'),
+        ...obras.map(
+          (obra) => Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _buildObraCard(context, session: session, obra: obra),
           ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 54,
-            height: 54,
-            decoration: BoxDecoration(
-              color: const Color(0xFF1F1F1F).withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Icon(
-              Icons.person_add_alt_1_outlined,
-              color: Color(0xFF1F1F1F),
-            ),
-          ),
-          const SizedBox(width: 16),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Gestión de usuarios',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF1F1F1F),
-                  ),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  'Crea administradores, prevencionistas y supervisores con acceso propio al módulo y asócialos a una o más obras.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Color(0xFF6B6B6B),
-                    height: 1.35,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pushNamed(context, '/prevencion_usuarios');
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF1F1F1F),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-            child: const Text('Administrar'),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -288,61 +168,28 @@ class PrevencionMenuPage extends StatelessWidget {
                 : obras.first.id;
 
     if (obras.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: const Color(0xFFE6E6E6)),
-        ),
-        child: const Text('Este administrador no tiene obras asignadas.'),
+      return const AvisoMarca(
+        'Este administrador no tiene obras asignadas.',
+        color: Marca.navy,
       );
     }
 
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+    return TarjetaMarca(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'Obra a visualizar',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF1F1F1F),
-            ),
-          ),
-          const SizedBox(height: 12),
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: obraSeleccionada,
-            decoration: InputDecoration(
-              labelText: 'Seleccionar obra',
-              helperText: obras.length == 1
-                  ? 'Este perfil tiene una obra asignada.'
-                  : 'Los módulos y accesos operan sobre la obra seleccionada.',
-              filled: true,
-              fillColor: const Color(0xFFF6F6F6),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide.none,
-              ),
+            decoration: decoracionCampoMarca(
+              label: 'Obra a visualizar',
+              icono: Icons.apartment_outlined,
             ),
             items: obras
                 .map(
                   (obra) => DropdownMenuItem(
                     value: obra.id,
-                    child: Text(obra.nombre),
+                    child: Text(obra.nombre, overflow: TextOverflow.ellipsis),
                   ),
                 )
                 .toList(),
@@ -352,123 +199,65 @@ class PrevencionMenuPage extends StatelessWidget {
               }
             },
           ),
-          const SizedBox(height: 14),
-          ElevatedButton.icon(
+          const SizedBox(height: 12),
+          BotonMarca(
+            texto: 'Abrir obra',
+            icono: Icons.visibility_outlined,
             onPressed: () => Navigator.pushNamed(context, '/prevencion_obra'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF1F1F1F),
-              foregroundColor: Colors.white,
-              minimumSize: const Size(double.infinity, 48),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-            icon: const Icon(Icons.visibility_outlined),
-            label: const Text('Abrir obra seleccionada'),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildAccesosOperativos(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+  List<Widget> _buildAccesosOperativos(BuildContext context) {
+    final accesos = [
+      (
+        titulo: 'Registro de riesgos',
+        detalle: 'Levanta y controla riesgos de la obra',
+        ruta: '/riesgos',
+        icono: Icons.report_problem_outlined,
+        color: Marca.error,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Accesos operativos',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF1F1F1F),
-            ),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Accede directo a los flujos preventivos vigentes usando la obra activa de la sesión.',
-            style: TextStyle(
-              fontSize: 13,
-              color: Color(0xFF6B6B6B),
-              height: 1.35,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              _buildAccesoModuloButton(
-                context: context,
-                titulo: 'Registro de Riesgos',
-                ruta: '/riesgos',
-                color: const Color(0xFFD94B4B),
-              ),
-              _buildAccesoModuloButton(
-                context: context,
-                titulo: 'Base de Riesgos',
-                ruta: '/base_riesgos',
-                color: const Color(0xFF0A6784),
-              ),
-              _buildAccesoModuloButton(
-                context: context,
-                titulo: 'Cargar Charlas Diarias',
-                ruta: '/cargar_charlas_diarias',
-                color: const Color(0xFF8E44AD),
-              ),
-              _buildAccesoModuloButton(
-                context: context,
-                titulo: 'Charlas realizadas',
-                ruta: '/charlas_realizadas',
-                color: const Color(0xFF6D3C8F),
-              ),
-              _buildAccesoModuloButton(
-                context: context,
-                titulo: 'Métricas de seguridad',
-                ruta: '/metricas_seguridad',
-                color: const Color(0xFF2D6A4F),
-              ),
-            ],
-          ),
-        ],
+      (
+        titulo: 'Base de riesgos',
+        detalle: 'Catálogo de riesgos y medidas',
+        ruta: '/base_riesgos',
+        icono: Icons.library_books_outlined,
+        color: Marca.navyClaro,
       ),
-    );
-  }
-
-  Widget _buildAccesoModuloButton({
-    required BuildContext context,
-    required String titulo,
-    required String ruta,
-    required Color color,
-  }) {
-    return ElevatedButton(
-      onPressed: () => Navigator.pushNamed(context, ruta),
-      style: ElevatedButton.styleFrom(
-        backgroundColor: color.withValues(alpha: 0.12),
-        foregroundColor: color,
-        elevation: 0,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+      (
+        titulo: 'Cargar charlas diarias',
+        detalle: 'Programa las charlas de la semana',
+        ruta: '/cargar_charlas_diarias',
+        icono: Icons.event_note_outlined,
+        color: Marca.naranja,
+      ),
+      (
+        titulo: 'Charlas realizadas',
+        detalle: 'Historial con firmas',
+        ruta: '/charlas_realizadas',
+        icono: Icons.fact_check_outlined,
+        color: Marca.navy,
+      ),
+      (
+        titulo: 'Métricas de seguridad',
+        detalle: 'Accidentes, días perdidos e índices',
+        ruta: '/metricas_seguridad',
+        icono: Icons.insights_outlined,
+        color: const Color(0xFF1E9E63),
+      ),
+    ];
+    return [
+      for (final a in accesos)
+        FilaMarca(
+          icono: a.icono,
+          titulo: a.titulo,
+          detalle: a.detalle,
+          color: a.color,
+          onTap: () => Navigator.pushNamed(context, a.ruta),
         ),
-      ),
-      child: Text(
-        titulo,
-        style: const TextStyle(fontWeight: FontWeight.w700),
-      ),
-    );
+    ];
   }
 
   Widget _buildObraCard(
@@ -486,19 +275,7 @@ class PrevencionMenuPage extends StatelessWidget {
     final charlasPendientes =
         charlas.where((item) => item.estado == EstadoCharla.pendiente).length;
 
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+    return TarjetaMarca(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -507,7 +284,7 @@ class PrevencionMenuPage extends StatelessWidget {
             style: const TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF1F1F1F),
+              color: Color(0xFF1B1D2E),
             ),
           ),
           const SizedBox(height: 6),
@@ -515,7 +292,7 @@ class PrevencionMenuPage extends StatelessWidget {
             '${obra.ubicacion} · ${obra.mandante}',
             style: const TextStyle(
               fontSize: 14,
-              color: Color(0xFF6B6B6B),
+              color: Color(0xFF6B7084),
             ),
           ),
           const SizedBox(height: 14),
@@ -543,31 +320,26 @@ class PrevencionMenuPage extends StatelessWidget {
               _buildMetricBadge(
                 label: 'Riesgos activos',
                 value: riesgosActivos.toString(),
-                color: const Color(0xFFD94B4B),
+                color: Marca.error,
               ),
               _buildMetricBadge(
                 label: 'Charlas pendientes',
                 value: charlasPendientes.toString(),
-                color: const Color(0xFF8E44AD),
+                color: const Color(0xFF1F2E4D),
               ),
             ],
           ),
           const SizedBox(height: 18),
-          ElevatedButton.icon(
-            onPressed: () {
-              session.seleccionarObra(obra.id);
-              Navigator.pushNamed(context, '/prevencion_obra');
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF1F1F1F),
-              foregroundColor: Colors.white,
-              minimumSize: const Size(double.infinity, 50),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
+          SizedBox(
+            width: double.infinity,
+            child: BotonMarca(
+              texto: 'Monitorear obra',
+              icono: Icons.visibility_outlined,
+              onPressed: () {
+                session.seleccionarObra(obra.id);
+                Navigator.pushNamed(context, '/prevencion_obra');
+              },
             ),
-            icon: const Icon(Icons.visibility_outlined),
-            label: const Text('Monitorear obra'),
           ),
         ],
       ),
@@ -582,59 +354,12 @@ class PrevencionMenuPage extends StatelessWidget {
     required IconData icono,
     required String ruta,
   }) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: () => Navigator.pushNamed(context, ruta),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Row(
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(icono, color: color),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      valor,
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1F1F1F),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      titulo,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF6B6B6B),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(
-                Icons.touch_app_outlined,
-                size: 18,
-                color: Color(0xFF9A9A9A),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return MosaicoMarca(
+      icono: icono,
+      titulo: valor,
+      detalle: titulo,
+      color: color,
+      onTap: () => Navigator.pushNamed(context, ruta),
     );
   }
 
@@ -645,19 +370,19 @@ class PrevencionMenuPage extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFF3F3F3),
+        color: Marca.fondo,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icono, size: 16, color: const Color(0xFF666666)),
+          Icon(icono, size: 16, color: Marca.gris),
           const SizedBox(width: 6),
           Text(
             texto,
             style: const TextStyle(
               fontSize: 13,
-              color: Color(0xFF4A4A4A),
+              color: Marca.tinta,
             ),
           ),
         ],
@@ -692,7 +417,7 @@ class PrevencionMenuPage extends StatelessWidget {
             label,
             style: const TextStyle(
               fontSize: 12,
-              color: Color(0xFF555555),
+              color: Marca.gris,
             ),
           ),
         ],
@@ -743,273 +468,102 @@ class _PrevencionAccessViewState extends State<_PrevencionAccessView> {
     );
   }
 
-  InputDecoration _inputDecoration({
-    required String label,
-    String? hint,
-    Widget? suffixIcon,
-  }) {
-    return InputDecoration(
-      labelText: label,
-      hintText: hint,
-      suffixIcon: suffixIcon,
-      filled: true,
-      fillColor: Colors.white,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide.none,
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFE1E1E1)),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFF1F1F1F), width: 1.4),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF6F4F7),
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black87,
-        title: const Text('Acceso Prevención'),
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            const Text(
-              'Ingreso al módulo',
-              style: TextStyle(
-                fontSize: 30,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF1F1F1F),
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Después de entrar a Document Manager, aquí cada usuario de Prevención ingresa con su usuario y una clave corta de 4 dígitos.',
-              style: TextStyle(
-                fontSize: 15,
-                color: Color(0xFF6B6B6B),
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 22),
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(22),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Credenciales del módulo',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1F1F1F),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    TextFormField(
-                      controller: _usuarioController,
-                      autocorrect: false,
-                      decoration: _inputDecoration(
-                        label: 'Usuario',
-                        hint: 'Ej: cnavarro',
-                      ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Ingresa el usuario de Prevención.';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    TextFormField(
-                      controller: _pinController,
-                      obscureText: true,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(4),
-                      ],
-                      decoration: _inputDecoration(
-                        label: 'Clave corta',
-                        hint: '4 dígitos',
-                      ),
-                      validator: (value) {
-                        if (!PrevencionSession.esPinValido(
-                          value?.trim() ?? '',
-                        )) {
-                          return 'La clave debe tener 4 dígitos.';
-                        }
-                        return null;
-                      },
-                      onFieldSubmitted: (_) => _ingresar(),
-                    ),
-                    const SizedBox(height: 18),
-                    ElevatedButton.icon(
-                      onPressed: _ingresar,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF1F1F1F),
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size(double.infinity, 52),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      icon: const Icon(Icons.lock_open_outlined),
-                      label: const Text('Ingresar a Prevención'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 22),
-            const Text(
-              'Accesos de prueba',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF1F1F1F),
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Mientras la autenticación siga en memoria, puedes usar estos usuarios para probar el flujo por rol.',
-              style: TextStyle(
-                fontSize: 14,
-                color: Color(0xFF6B6B6B),
-                height: 1.35,
-              ),
-            ),
-            const SizedBox(height: 14),
-            ...widget.session.usuariosDemoAcceso.map(
-              (usuario) => Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _DemoAccessCard(
-                  usuario: usuario,
-                  onTap: () {
-                    setState(() {
-                      _usuarioController.text = usuario.username;
-                      _pinController.text = usuario.pin;
-                    });
-                  },
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _DemoAccessCard extends StatelessWidget {
-  const _DemoAccessCard({
-    required this.usuario,
-    required this.onTap,
-  });
-
-  final UsuarioPrevencion usuario;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
+    return AccesoModuloMarca(
+      titulo: 'Prevención',
+      subtitulo: 'Cada usuario de Prevención entra con su usuario y una clave de 4 dígitos.',
+      icono: Icons.health_and_safety_outlined,
+      textoBoton: 'Ingresar a Prevención',
+      alIngresar: _ingresar,
+      campos: [
+        Form(
+          key: _formKey,
+          child: Column(
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: _colorRol(usuario.rol).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(14),
+              TextFormField(
+                controller: _usuarioController,
+                autocorrect: false,
+                textInputAction: TextInputAction.next,
+                decoration: decoracionCampoMarca(
+                  hint: 'Usuario',
+                  icono: Icons.person_outline_rounded,
                 ),
-                child: Icon(
-                  _iconoRol(usuario.rol),
-                  color: _colorRol(usuario.rol),
-                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Ingresa el usuario de Prevención.';
+                  }
+                  return null;
+                },
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      usuario.nombre,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1F1F1F),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${usuario.rol.etiqueta} · ${usuario.username} / ${usuario.pin}',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF6B6B6B),
-                      ),
-                    ),
-                  ],
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _pinController,
+                obscureText: true,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(4),
+                ],
+                decoration: decoracionCampoMarca(
+                  hint: 'Clave de 4 dígitos',
+                  icono: Icons.lock_outline_rounded,
                 ),
-              ),
-              const Icon(
-                Icons.north_west_outlined,
-                color: Color(0xFF8A8A8A),
+                validator: (value) {
+                  if (!PrevencionSession.esPinValido(value?.trim() ?? '')) {
+                    return 'La clave debe tener 4 dígitos.';
+                  }
+                  return null;
+                },
+                onFieldSubmitted: (_) => _ingresar(),
               ),
             ],
           ),
         ),
-      ),
+      ],
+      extras: [
+        const SizedBox(height: 10),
+        BotonCuentaEmpresa(
+          modulo: 'prevencion',
+          ingresar: widget.session.iniciarSesionConServidor,
+        ),
+      ],
+      demo: [
+        if (kDemoHabilitado)
+          for (final usuario in widget.session.usuariosDemoAcceso)
+            UsuarioDemoMarca(
+              nombre: usuario.nombre,
+              detalle: '${usuario.rol.etiqueta} · ${usuario.username}',
+              icono: _iconoRol(usuario.rol),
+              color: _colorRol(usuario.rol),
+              onTap: () => setState(() {
+                _usuarioController.text = usuario.username;
+                _pinController.clear();
+              }),
+            ),
+      ],
     );
   }
+}
 
-  Color _colorRol(RolPrevencion rol) {
-    switch (rol) {
-      case RolPrevencion.jefePrevencion:
-        return const Color(0xFF1F1F1F);
-      case RolPrevencion.prevencionista:
-        return const Color(0xFFD94B4B);
-      case RolPrevencion.supervisor:
-        return const Color(0xFF2980B9);
-    }
+Color _colorRol(RolPrevencion rol) {
+  switch (rol) {
+    case RolPrevencion.jefePrevencion:
+      return Marca.navy;
+    case RolPrevencion.prevencionista:
+      return Marca.naranja;
+    case RolPrevencion.supervisor:
+      return Marca.navyClaro;
   }
+}
 
-  IconData _iconoRol(RolPrevencion rol) {
-    switch (rol) {
-      case RolPrevencion.jefePrevencion:
-        return Icons.analytics_outlined;
-      case RolPrevencion.prevencionista:
-        return Icons.health_and_safety_outlined;
-      case RolPrevencion.supervisor:
-        return Icons.manage_accounts_outlined;
-    }
+IconData _iconoRol(RolPrevencion rol) {
+  switch (rol) {
+    case RolPrevencion.jefePrevencion:
+      return Icons.analytics_outlined;
+    case RolPrevencion.prevencionista:
+      return Icons.health_and_safety_outlined;
+    case RolPrevencion.supervisor:
+      return Icons.manage_accounts_outlined;
   }
 }

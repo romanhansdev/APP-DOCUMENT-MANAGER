@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 
-const Color _homePageBg = Color(0xFFF5F1E8);
-const Color _homePageBgSoft = Color(0xFFEEE8DD);
-const Color _homePageBgLight = Color(0xFFF9F6F0);
-const Color _homeInk = Color(0xFF34271B);
-const Color _homeMuted = Color(0xFF7A6F63);
-const Color _homeLine = Color(0xFFD8D0C4);
-const Color _homeHeroStart = Color(0xFF2F2113);
-const Color _homeHeroMid = Color(0xFF59483A);
-const Color _homeHeroEnd = Color(0xFF8C8072);
+import '../core/marca/marca.dart';
+
+const Color _homePageBg = Color(0xFFF3F4F9);
+const Color _homePageBgSoft = Color(0xFFE9ECF4);
+const Color _homePageBgLight = Color(0xFFF7F8FB);
+const Color _homeInk = Color(0xFF1B1D2E);
+const Color _homeMuted = Color(0xFF6B7084);
+const Color _homeLine = Color(0xFFE1E4EE);
+const Color _homeHeroStart = Color(0xFF3A4D78);
+const Color _homeHeroMid = Color(0xFF1F2E4D);
+const Color _homeHeroEnd = Color(0xFF15203A);
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -61,8 +63,8 @@ class HomePage extends StatelessWidget {
                                       subtitle:
                                           'Riesgos, AST, inspecciones y control operativo por obra.',
                                       route: '/prevencion',
-                                      accent: const Color(0xFF8B6A42),
-                                      surface: const Color(0xFFF2E7D7),
+                                      accent: const Color(0xFFF07A1A),
+                                      surface: const Color(0xFFFFEEDF),
                                       icon: Icons.health_and_safety_outlined,
                                       compact: compact,
                                     ),
@@ -72,8 +74,8 @@ class HomePage extends StatelessWidget {
                                       subtitle:
                                           'Trabajadores, contratos, anexos y documentos en un solo flujo.',
                                       route: '/rrhh',
-                                      accent: const Color(0xFF6F6458),
-                                      surface: const Color(0xFFECE6DF),
+                                      accent: const Color(0xFF1F2E4D),
+                                      surface: const Color(0xFFE8ECF3),
                                       icon: Icons.badge_outlined,
                                       compact: compact,
                                     ),
@@ -83,8 +85,8 @@ class HomePage extends StatelessWidget {
                                       subtitle:
                                           'Seguimiento visual, observaciones y control por vivienda.',
                                       route: '/calidad',
-                                      accent: const Color(0xFF4F6A63),
-                                      surface: const Color(0xFFE4ECE8),
+                                      accent: const Color(0xFF1E9E63),
+                                      surface: const Color(0xFFE3F6EE),
                                       icon: Icons.verified_outlined,
                                       compact: compact,
                                     ),
@@ -98,8 +100,8 @@ class HomePage extends StatelessWidget {
                                         subtitle:
                                             'Riesgos, AST, inspecciones y control operativo por obra.',
                                         route: '/prevencion',
-                                        accent: const Color(0xFF8B6A42),
-                                        surface: const Color(0xFFF2E7D7),
+                                        accent: const Color(0xFFF07A1A),
+                                        surface: const Color(0xFFFFEEDF),
                                         icon: Icons.health_and_safety_outlined,
                                         compact: compact,
                                       ),
@@ -111,8 +113,8 @@ class HomePage extends StatelessWidget {
                                         subtitle:
                                             'Trabajadores, contratos, anexos y documentos en un solo flujo.',
                                         route: '/rrhh',
-                                        accent: const Color(0xFF6F6458),
-                                        surface: const Color(0xFFECE6DF),
+                                        accent: const Color(0xFF1F2E4D),
+                                        surface: const Color(0xFFE8ECF3),
                                         icon: Icons.badge_outlined,
                                         compact: compact,
                                       ),
@@ -124,8 +126,8 @@ class HomePage extends StatelessWidget {
                                         subtitle:
                                             'Seguimiento visual, observaciones y control por vivienda.',
                                         route: '/calidad',
-                                        accent: const Color(0xFF4F6A63),
-                                        surface: const Color(0xFFE4ECE8),
+                                        accent: const Color(0xFF1E9E63),
+                                        surface: const Color(0xFFE3F6EE),
                                         icon: Icons.verified_outlined,
                                         compact: compact,
                                       ),
@@ -146,25 +148,11 @@ class HomePage extends StatelessWidget {
   }
 
   Widget _buildTopBar() {
-    return Row(
+    return const Row(
       children: [
-        Container(
-          width: 46,
-          height: 46,
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.7),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: _homeLine,
-            ),
-          ),
-          child: const Icon(
-            Icons.dashboard_customize_outlined,
-            color: _homeInk,
-          ),
-        ),
-        const SizedBox(width: 14),
-        const Expanded(
+        IconoMarca(size: 46, sombra: false),
+        SizedBox(width: 14),
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -235,7 +223,7 @@ class HomePage extends StatelessWidget {
               width: compact ? 80 : 110,
               height: compact ? 80 : 110,
               decoration: BoxDecoration(
-                color: const Color(0xFFF1E5D6).withValues(alpha: 0.18),
+                color: const Color(0xFFFFFFFF).withValues(alpha: 0.18),
                 shape: BoxShape.circle,
               ),
             ),
@@ -255,7 +243,7 @@ class HomePage extends StatelessWidget {
                 child: const Text(
                   'Plataforma modular',
                   style: TextStyle(
-                    color: Color(0xFFF3EBE2),
+                    color: Color(0xFFE8ECF3),
                     fontWeight: FontWeight.w600,
                     fontSize: 12,
                   ),
@@ -279,7 +267,7 @@ class HomePage extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14,
                   height: 1.5,
-                  color: Color(0xFFF0E5D9),
+                  color: Color(0xFFE8ECF3),
                 ),
               ),
               const SizedBox(height: 22),
@@ -475,7 +463,7 @@ class _HeroMetric extends StatelessWidget {
             label,
             style: const TextStyle(
               fontSize: 11,
-              color: Color(0xFFF2E9DE),
+              color: Color(0xFFE8ECF3),
             ),
           ),
         ],

@@ -8,6 +8,7 @@ import '../data/rrhh_fecha_ingreso_helper.dart';
 import '../data/trabajadores_data.dart';
 import 'rrhh_ui.dart';
 import 'services/documentacion_trabajadores_excel_service.dart';
+import 'package:document_manager/core/marca/marca.dart';
 
 class FiltrarDocumentosPage extends StatefulWidget {
   const FiltrarDocumentosPage({super.key});
@@ -852,11 +853,11 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
   Color _colorCategoria(String categoria) {
     switch (categoria) {
       case 'Trabajador':
-        return Colors.indigo;
+        return Marca.navy;
       case 'Contrato':
-        return Colors.deepPurple;
+        return Marca.navy;
       case 'Anexo':
-        return Colors.teal;
+        return Marca.navyClaro;
       case 'Finiquito':
         return Colors.redAccent;
       case 'Documento del trabajador':
@@ -870,7 +871,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
     if (estado.contains('Vigente')) return Colors.green;
     if (estado.contains('Finiquito en proceso')) return Colors.orange;
     if (estado.contains('Por finiquitar')) return Colors.orange;
-    if (estado.contains('Por renovar')) return Colors.deepPurple;
+    if (estado.contains('Por renovar')) return Marca.navy;
     if (estado.contains('Finiquitado')) return Colors.red;
     if (estado.contains('Vencido')) return Colors.redAccent;
     if (estado.contains('Cargado')) return Colors.blueGrey;
@@ -1256,7 +1257,7 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
               icon: Icons.groups_rounded,
               label: 'Trabajadores',
               value: resumen.trabajadores.toString(),
-              color: Colors.indigo,
+              color: Marca.navy,
             ),
             _metricCard(
               icon: Icons.assignment_turned_in_rounded,
@@ -1738,10 +1739,10 @@ class _FiltrarDocumentosPageState extends State<FiltrarDocumentosPage> {
                     leading: CircleAvatar(
                       backgroundColor: alerta.esUrgente
                           ? Colors.orange.withValues(alpha: 0.16)
-                          : Colors.blue.withValues(alpha: 0.12),
+                          : Marca.navyClaro.withValues(alpha: 0.12),
                       child: Icon(
                         alerta.esUrgente ? Icons.warning_amber : Icons.schedule,
-                        color: alerta.esUrgente ? Colors.orange : Colors.blue,
+                        color: alerta.esUrgente ? Colors.orange : Marca.navyClaro,
                       ),
                     ),
                     title: Text(alerta.nombreCompleto),

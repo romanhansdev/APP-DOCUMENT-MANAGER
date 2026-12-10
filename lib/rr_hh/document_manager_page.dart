@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:document_manager/core/marca/marca.dart';
 
 class DocumentManagerPage extends StatelessWidget {
   const DocumentManagerPage({super.key});
@@ -9,7 +10,7 @@ class DocumentManagerPage extends StatelessWidget {
       // AppBar superior
       appBar: AppBar(
         title: const Text('Document Manager'),
-        backgroundColor: Colors.indigo.shade900,
+        backgroundColor: Marca.navyProfundo,
       ),
 
       body: Padding(
@@ -41,9 +42,9 @@ class DocumentManagerPage extends StatelessWidget {
               children: [
                 _menuButton(
                   context,
-                  icon: Icons.edit_document,
-                  label: 'Firma electrónica',
-                  route: '/firma',
+                  icon: Icons.verified_user_outlined,
+                  label: 'Firmas del trabajador',
+                  route: '/mis_documentos',
                 ),
                 _menuButton(
                   context,
@@ -117,7 +118,7 @@ class DocumentManagerPage extends StatelessWidget {
           ),
           child: Column(
             children: [
-              Icon(icon, size: 36, color: Colors.deepPurple),
+              Icon(icon, size: 36, color: Marca.navy),
               const SizedBox(height: 10),
               Text(
                 label,

@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:open_file/open_file.dart';
+import 'package:document_manager/core/platform/abrir_archivo.dart';
 
 import '../data/riesgos_data.dart';
 import '../models/riesgo_model.dart';
@@ -58,7 +58,7 @@ class _RiesgoDetallePageState extends State<RiesgoDetallePage> {
           content: Text('PDF generado en ${file.path.split('/').last}'),
         ),
       );
-      await OpenFile.open(file.path);
+      await abrirArchivo(file.path);
     } finally {
       if (mounted) {
         setState(() {
@@ -117,7 +117,7 @@ class _RiesgoDetallePageState extends State<RiesgoDetallePage> {
           style: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: Color(0xFF1F1F1F),
+            color: Color(0xFF1B1D2E),
           ),
         ),
         const SizedBox(height: 10),
@@ -208,7 +208,7 @@ class _RiesgoDetallePageState extends State<RiesgoDetallePage> {
         riesgo.estado == EstadoRiesgo.controlado ? 'Si' : 'No',
         riesgo.estado == EstadoRiesgo.controlado
             ? const Color(0xFF2E9E62)
-            : const Color(0xFFE67E22),
+            : const Color(0xFFF07A1A),
       ),
       ('Auditor', riesgo.registradoPor, const Color(0xFF0C5F79)),
       (
@@ -221,7 +221,7 @@ class _RiesgoDetallePageState extends State<RiesgoDetallePage> {
     ];
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F4F7),
+      backgroundColor: const Color(0xFFF3F4F9),
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
@@ -249,7 +249,7 @@ class _RiesgoDetallePageState extends State<RiesgoDetallePage> {
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF0A6784), Color(0xFF0B7C97)],
+                  colors: [Color(0xFF3A4D78), Color(0xFF0B7C97)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -287,7 +287,7 @@ class _RiesgoDetallePageState extends State<RiesgoDetallePage> {
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF1F1F1F),
+                color: Color(0xFF1B1D2E),
               ),
             ),
             const SizedBox(height: 6),
@@ -301,7 +301,7 @@ class _RiesgoDetallePageState extends State<RiesgoDetallePage> {
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF1F1F1F),
+                color: Color(0xFF1B1D2E),
               ),
             ),
             const SizedBox(height: 6),
@@ -319,7 +319,7 @@ class _RiesgoDetallePageState extends State<RiesgoDetallePage> {
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF1F1F1F),
+                color: Color(0xFF1B1D2E),
               ),
             ),
             const SizedBox(height: 6),
@@ -333,7 +333,7 @@ class _RiesgoDetallePageState extends State<RiesgoDetallePage> {
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF1F1F1F),
+                color: Color(0xFF1B1D2E),
               ),
             ),
             const SizedBox(height: 6),
@@ -363,7 +363,7 @@ class _RiesgoDetallePageState extends State<RiesgoDetallePage> {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF2455A6),
+                        color: Color(0xFF1F2E4D),
                       ),
                     ),
                     if (riesgo.fechaAccionTomada != null) ...[
@@ -417,7 +417,7 @@ class _RiesgoDetallePageState extends State<RiesgoDetallePage> {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF2455A6),
+                          color: Color(0xFF1F2E4D),
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -437,7 +437,7 @@ class _RiesgoDetallePageState extends State<RiesgoDetallePage> {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF2455A6),
+                          color: Color(0xFF1F2E4D),
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -461,7 +461,7 @@ class _RiesgoDetallePageState extends State<RiesgoDetallePage> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF1F1F1F),
+                  color: Color(0xFF1B1D2E),
                 ),
               ),
               const SizedBox(height: 6),

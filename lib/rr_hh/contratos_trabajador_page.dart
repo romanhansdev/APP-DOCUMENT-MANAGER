@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:open_file/open_file.dart';
+import 'package:document_manager/core/platform/abrir_archivo.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
@@ -117,7 +117,7 @@ class _ContratosTrabajadorPageState extends State<ContratosTrabajadorPage> {
                     return;
                   }
 
-                  await OpenFile.open(path.toString());
+                  await abrirArchivo(path.toString());
                 },
                 trailing: IconButton(
                   icon: const Icon(
@@ -195,7 +195,7 @@ class _ContratosTrabajadorPageState extends State<ContratosTrabajadorPage> {
                       return;
                     }
 
-                    await OpenFile.open(path.toString());
+                    await abrirArchivo(path.toString());
                   },
                   trailing: IconButton(
                     icon: const Icon(

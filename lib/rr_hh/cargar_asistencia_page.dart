@@ -10,6 +10,7 @@ import 'data/rrhh_session.dart';
 import 'fotos_trabajadores_page.dart';
 import 'rrhh_ui.dart';
 import 'tarjas_asistencia_page.dart';
+import 'package:document_manager/core/platform/escritorio.dart';
 
 enum FiltroResumenAsistencia {
   todos,
@@ -674,7 +675,7 @@ class _CargarAsistenciaPageState extends State<CargarAsistenciaPage> {
           nombre = seleccionado.name;
         } else {
           final seleccionado = await imagePicker.pickImage(
-            source: ImageSource.gallery,
+            source: fuenteImagenSegura(ImageSource.gallery),
             imageQuality: 85,
           );
           if (seleccionado == null) {
@@ -1495,7 +1496,7 @@ class _CargarAsistenciaPageState extends State<CargarAsistenciaPage> {
                                   : marcado
                                       ? RrhhUi.primaryDark
                                       : medioDia
-                                          ? const Color(0xFF4A7BB7)
+                                          ? const Color(0xFF3A4D78)
                                           : ausente
                                               ? const Color(0xFFC75A5A)
                                               : RrhhUi.border,
@@ -1513,7 +1514,7 @@ class _CargarAsistenciaPageState extends State<CargarAsistenciaPage> {
                                   : marcado
                                       ? Colors.white
                                       : medioDia
-                                          ? const Color(0xFF4A7BB7)
+                                          ? const Color(0xFF3A4D78)
                                           : ausente
                                               ? const Color(0xFFC75A5A)
                                               : RrhhUi.textPrimary,
@@ -1530,7 +1531,7 @@ class _CargarAsistenciaPageState extends State<CargarAsistenciaPage> {
                                   : marcado
                                       ? Colors.white70
                                       : medioDia
-                                          ? const Color(0xFF4A7BB7)
+                                          ? const Color(0xFF3A4D78)
                                           : _stateOrTextColor(estadoTicket),
                             ),
                           ),
@@ -1552,7 +1553,7 @@ class _CargarAsistenciaPageState extends State<CargarAsistenciaPage> {
                                 : marcado
                                     ? Colors.white
                                     : medioDia
-                                        ? const Color(0xFF4A7BB7)
+                                        ? const Color(0xFF3A4D78)
                                         : _stateOrTextColor(estadoTicket),
                           ),
                         ],
@@ -1593,8 +1594,8 @@ class _CargarAsistenciaPageState extends State<CargarAsistenciaPage> {
                         )
                     : null,
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF4A7BB7),
-                  side: const BorderSide(color: Color(0xFF4A7BB7)),
+                  foregroundColor: const Color(0xFF3A4D78),
+                  side: const BorderSide(color: Color(0xFF3A4D78)),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -1643,8 +1644,8 @@ class _CargarAsistenciaPageState extends State<CargarAsistenciaPage> {
                     ? () => _enviarAPrestamo(item)
                     : null,
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF7B61A8),
-                  side: const BorderSide(color: Color(0xFF7B61A8)),
+                  foregroundColor: const Color(0xFF3A4D78),
+                  side: const BorderSide(color: Color(0xFF3A4D78)),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -1863,11 +1864,11 @@ class _CargarAsistenciaPageState extends State<CargarAsistenciaPage> {
       case EstadoAsistenciaPlanilla.presente:
         return Colors.white70;
       case EstadoAsistenciaPlanilla.medioDia:
-        return const Color(0xFF4A7BB7);
+        return const Color(0xFF3A4D78);
       case EstadoAsistenciaPlanilla.ausente:
         return const Color(0xFFC75A5A);
       case EstadoAsistenciaPlanilla.aPrestamo:
-        return const Color(0xFF7B61A8);
+        return const Color(0xFF3A4D78);
       case EstadoAsistenciaPlanilla.pendiente:
         return RrhhUi.textMuted;
     }

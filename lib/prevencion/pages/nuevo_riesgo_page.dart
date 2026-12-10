@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../data/prevencion_session.dart';
 import '../data/riesgos_data.dart';
 import '../models/riesgo_model.dart';
+import 'package:document_manager/core/platform/escritorio.dart';
 
 class NuevoRiesgoPage extends StatefulWidget {
   const NuevoRiesgoPage({super.key});
@@ -94,7 +95,7 @@ class _NuevoRiesgoPageState extends State<NuevoRiesgoPage> {
 
     try {
       final foto = await _picker.pickImage(
-        source: source,
+        source: fuenteImagenSegura(source),
         imageQuality: 85,
       );
 
@@ -194,7 +195,7 @@ class _NuevoRiesgoPageState extends State<NuevoRiesgoPage> {
     final usuario = session.usuarioActivo;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F4F7),
+      backgroundColor: const Color(0xFFF3F4F9),
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
@@ -212,7 +213,7 @@ class _NuevoRiesgoPageState extends State<NuevoRiesgoPage> {
                 style: TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF1F1F1F),
+                  color: Color(0xFF1B1D2E),
                 ),
               ),
               const SizedBox(height: 8),
@@ -220,7 +221,7 @@ class _NuevoRiesgoPageState extends State<NuevoRiesgoPage> {
                 'Deja documentado el riesgo, su ubicación, la fotografía obligatoria y la acción inmediata que se debe ejecutar en obra.',
                 style: TextStyle(
                   fontSize: 15,
-                  color: Color(0xFF6B6B6B),
+                  color: Color(0xFF6B7084),
                   height: 1.4,
                 ),
               ),
@@ -256,7 +257,7 @@ class _NuevoRiesgoPageState extends State<NuevoRiesgoPage> {
                             style: const TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF1F1F1F),
+                              color: Color(0xFF1B1D2E),
                             ),
                           ),
                         ],
@@ -272,7 +273,7 @@ class _NuevoRiesgoPageState extends State<NuevoRiesgoPage> {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFE4E4E4)),
+                    border: Border.all(color: const Color(0xFFE1E4EE)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -282,7 +283,7 @@ class _NuevoRiesgoPageState extends State<NuevoRiesgoPage> {
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF1F1F1F),
+                          color: Color(0xFF1B1D2E),
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -290,7 +291,7 @@ class _NuevoRiesgoPageState extends State<NuevoRiesgoPage> {
                         'Registrado por: ${usuario.nombre}',
                         style: const TextStyle(
                           fontSize: 14,
-                          color: Color(0xFF6B6B6B),
+                          color: Color(0xFF6B7084),
                         ),
                       ),
                     ],
@@ -414,7 +415,7 @@ class _NuevoRiesgoPageState extends State<NuevoRiesgoPage> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE4E4E4)),
+                  border: Border.all(color: const Color(0xFFE1E4EE)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -427,7 +428,7 @@ class _NuevoRiesgoPageState extends State<NuevoRiesgoPage> {
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF1F1F1F),
+                              color: Color(0xFF1B1D2E),
                             ),
                           ),
                         ),
@@ -435,7 +436,7 @@ class _NuevoRiesgoPageState extends State<NuevoRiesgoPage> {
                           '${_fotoPaths.length} foto(s)',
                           style: const TextStyle(
                             fontSize: 13,
-                            color: Color(0xFF6B6B6B),
+                            color: Color(0xFF6B7084),
                           ),
                         ),
                       ],
@@ -445,7 +446,7 @@ class _NuevoRiesgoPageState extends State<NuevoRiesgoPage> {
                       'Puedes adjuntar una o varias fotos del hallazgo desde cámara o galería.',
                       style: TextStyle(
                         fontSize: 14,
-                        color: Color(0xFF6B6B6B),
+                        color: Color(0xFF6B7084),
                         height: 1.4,
                       ),
                     ),

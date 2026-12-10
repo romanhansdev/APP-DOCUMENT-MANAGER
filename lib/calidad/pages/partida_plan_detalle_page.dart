@@ -96,7 +96,7 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
   Color _colorEstado(EstadoPlanPartidaCasa estado) {
     switch (estado) {
       case EstadoPlanPartidaCasa.pendiente:
-        return const Color(0xFF90A5B7);
+        return const Color(0xFF8A8FA3);
       case EstadoPlanPartidaCasa.enProceso:
         return const Color(0xFFA96A12);
       case EstadoPlanPartidaCasa.observada:
@@ -263,7 +263,7 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
                       'Inicio de la unidad: ${_formatearFecha(casa.fechaInicio)}',
                       style: const TextStyle(
                         fontSize: 13,
-                        color: Color(0xFF66788A),
+                        color: Color(0xFF6B7084),
                       ),
                     ),
                   ),
@@ -445,11 +445,11 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
     );
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FB),
+      backgroundColor: const Color(0xFFF3F4F9),
       appBar: AppBar(
         title: Text(partida.nombre),
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF274055),
+        foregroundColor: const Color(0xFF1F2E4D),
         elevation: 0,
       ),
       body: ListView(
@@ -461,8 +461,8 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
               borderRadius: BorderRadius.circular(28),
               gradient: const LinearGradient(
                 colors: [
-                  Color(0xFFEEF5FB),
-                  Color(0xFFD9E9F6),
+                  Color(0xFFEEF0F7),
+                  Color(0xFFDDE2EF),
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
@@ -476,7 +476,7 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
                   style: const TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF22313F),
+                    color: Color(0xFF1B1D2E),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -487,7 +487,7 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
                   style: const TextStyle(
                     fontSize: 14,
                     height: 1.45,
-                    color: Color(0xFF66788A),
+                    color: Color(0xFF6B7084),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -512,7 +512,7 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
                   icon: const Icon(Icons.edit_calendar_outlined),
                   label: const Text('Editar plan'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2B5876),
+                    backgroundColor: const Color(0xFF1F2E4D),
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
@@ -553,7 +553,7 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFE1EAF2)),
+        border: Border.all(color: const Color(0xFFE1E4EE)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -563,7 +563,7 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF22313F),
+              color: Color(0xFF1B1D2E),
             ),
           ),
           const SizedBox(height: 6),
@@ -571,7 +571,7 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
             'Vista tipo plan para ${casa.nombre}, con el orden en que sale cada partida.',
             style: const TextStyle(
               fontSize: 13,
-              color: Color(0xFF66788A),
+              color: Color(0xFF6B7084),
             ),
           ),
           const SizedBox(height: 16),
@@ -595,7 +595,7 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
                   border: Border.all(
                     color: seleccionada
                         ? const Color(0xFF9EC4E2)
-                        : const Color(0xFFE1EAF2),
+                        : const Color(0xFFE1E4EE),
                   ),
                 ),
                 child: Column(
@@ -627,7 +627,7 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
                             style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF22313F),
+                              color: Color(0xFF1B1D2E),
                             ),
                           ),
                         ),
@@ -647,7 +647,7 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
                       child: LinearProgressIndicator(
                         value: progreso == 0 ? 0.02 : progreso,
                         minHeight: 10,
-                        backgroundColor: const Color(0xFFEAF3FA),
+                        backgroundColor: const Color(0xFFEEF0F7),
                         valueColor: AlwaysStoppedAnimation<Color>(
                             _colorEstado(plan.estado)),
                       ),
@@ -657,7 +657,7 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
                       'Inicio ${_formatearFecha(plan.fechaInicio)} · Fin ${_formatearFecha(plan.fechaTermino)} · ${plan.tareasDiarias.where((t) => t.completada).length}/${plan.tareasDiarias.length} tareas',
                       style: const TextStyle(
                         fontSize: 12,
-                        color: Color(0xFF66788A),
+                        color: Color(0xFF6B7084),
                       ),
                     ),
                   ],
@@ -683,7 +683,7 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFE1EAF2)),
+        border: Border.all(color: const Color(0xFFE1E4EE)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -696,7 +696,7 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF22313F),
+                    color: Color(0xFF1B1D2E),
                   ),
                 ),
               ),
@@ -708,7 +708,7 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
                 icon: const Icon(Icons.add_task_outlined),
                 label: const Text('Nueva tarea'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2B5876),
+                  backgroundColor: const Color(0xFF1F2E4D),
                   foregroundColor: Colors.white,
                 ),
               ),
@@ -719,7 +719,7 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
             'Define el trabajo diario de esta partida y marca el avance real.',
             style: TextStyle(
               fontSize: 13,
-              color: Color(0xFF66788A),
+              color: Color(0xFF6B7084),
             ),
           ),
           const SizedBox(height: 16),
@@ -735,7 +735,7 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
                 'Todavia no hay tareas cargadas para esta partida.',
                 style: TextStyle(
                   fontSize: 13,
-                  color: Color(0xFF66788A),
+                  color: Color(0xFF6B7084),
                 ),
               ),
             )
@@ -747,7 +747,7 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFF9FBFD),
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0xFFE1EAF2)),
+                  border: Border.all(color: const Color(0xFFE1E4EE)),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -773,8 +773,8 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                               color: tarea.completada
-                                  ? const Color(0xFF66788A)
-                                  : const Color(0xFF22313F),
+                                  ? const Color(0xFF6B7084)
+                                  : const Color(0xFF1B1D2E),
                               decoration: tarea.completada
                                   ? TextDecoration.lineThrough
                                   : null,
@@ -789,7 +789,7 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
                                 : 'Fecha: ${_formatearFecha(tarea.fecha)}',
                             style: const TextStyle(
                               fontSize: 12,
-                              color: Color(0xFF66788A),
+                              color: Color(0xFF6B7084),
                             ),
                           ),
                         ],
@@ -804,7 +804,7 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
                       ),
                       icon: const Icon(
                         Icons.edit_outlined,
-                        color: Color(0xFF2B5876),
+                        color: Color(0xFF1F2E4D),
                       ),
                     ),
                     IconButton(
@@ -842,7 +842,7 @@ class _PartidaPlanDetallePageState extends State<PartidaPlanDetallePage> {
         style: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: Color(0xFF2B5876),
+          color: Color(0xFF1F2E4D),
         ),
       ),
     );

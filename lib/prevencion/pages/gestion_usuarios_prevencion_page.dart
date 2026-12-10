@@ -25,7 +25,7 @@ class GestionUsuariosPrevencionPage extends StatelessWidget {
 
         if (usuario.rol != RolPrevencion.jefePrevencion) {
           return Scaffold(
-            backgroundColor: const Color(0xFFF6F4F7),
+            backgroundColor: const Color(0xFFF3F4F9),
             appBar: AppBar(
               elevation: 0,
               backgroundColor: Colors.white,
@@ -45,7 +45,7 @@ class GestionUsuariosPrevencionPage extends StatelessWidget {
         }
 
         return Scaffold(
-          backgroundColor: const Color(0xFFF6F4F7),
+          backgroundColor: const Color(0xFFF3F4F9),
           appBar: AppBar(
             elevation: 0,
             backgroundColor: Colors.white,
@@ -61,7 +61,7 @@ class GestionUsuariosPrevencionPage extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF1F1F1F),
+                    color: Color(0xFF1B1D2E),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -69,7 +69,7 @@ class GestionUsuariosPrevencionPage extends StatelessWidget {
                   _descripcionGestion(usuario.rol),
                   style: const TextStyle(
                     fontSize: 15,
-                    color: Color(0xFF6B6B6B),
+                    color: Color(0xFF6B7084),
                     height: 1.4,
                   ),
                 ),
@@ -152,7 +152,7 @@ class GestionUsuariosPrevencionPage extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF1F1F1F),
+                        color: Color(0xFF1B1D2E),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -160,7 +160,7 @@ class GestionUsuariosPrevencionPage extends StatelessWidget {
                       'Las obras seleccionadas quedarán asociadas al nuevo usuario desde este mismo flujo.',
                       style: TextStyle(
                         fontSize: 13,
-                        color: Color(0xFF6B6B6B),
+                        color: Color(0xFF6B7084),
                         height: 1.35,
                       ),
                     ),
@@ -201,7 +201,7 @@ class GestionUsuariosPrevencionPage extends StatelessWidget {
               );
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF1F1F1F),
+              backgroundColor: const Color(0xFF1B1D2E),
               foregroundColor: Colors.white,
               minimumSize: const Size(double.infinity, 50),
               shape: RoundedRectangleBorder(
@@ -234,7 +234,7 @@ class GestionUsuariosPrevencionPage extends StatelessWidget {
         _ResumenGestionCard(
           titulo: 'Usuarios visibles',
           valor: visibles.length.toString(),
-          color: const Color(0xFF1F1F1F),
+          color: const Color(0xFF1B1D2E),
           icono: Icons.manage_accounts_outlined,
         ),
         _ResumenGestionCard(
@@ -259,7 +259,7 @@ class GestionUsuariosPrevencionPage extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE6E6E6)),
+        border: Border.all(color: const Color(0xFFE1E4EE)),
       ),
       child: Text(
         usuario.rol == RolPrevencion.supervisor
@@ -287,7 +287,7 @@ class GestionUsuariosPrevencionPage extends StatelessWidget {
   Color _colorRol(RolPrevencion rol) {
     switch (rol) {
       case RolPrevencion.jefePrevencion:
-        return const Color(0xFF1F1F1F);
+        return const Color(0xFF1B1D2E);
       case RolPrevencion.prevencionista:
         return const Color(0xFFD94B4B);
       case RolPrevencion.supervisor:
@@ -350,7 +350,7 @@ class _ResumenGestionCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF1F1F1F),
+                    color: Color(0xFF1B1D2E),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -358,7 +358,7 @@ class _ResumenGestionCard extends StatelessWidget {
                   titulo,
                   style: const TextStyle(
                     fontSize: 13,
-                    color: Color(0xFF6B6B6B),
+                    color: Color(0xFF6B7084),
                   ),
                 ),
               ],
@@ -423,7 +423,7 @@ class _UsuarioGestionCard extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF1F1F1F),
+                        color: Color(0xFF1B1D2E),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -458,7 +458,7 @@ class _UsuarioGestionCard extends StatelessWidget {
   Color _colorRol(RolPrevencion rol) {
     switch (rol) {
       case RolPrevencion.jefePrevencion:
-        return const Color(0xFF1F1F1F);
+        return const Color(0xFF1B1D2E);
       case RolPrevencion.prevencionista:
         return const Color(0xFFD94B4B);
       case RolPrevencion.supervisor:

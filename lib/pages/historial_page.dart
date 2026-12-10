@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/historial_busquedas_data.dart';
 import '../rr_hh/rrhh_ui.dart';
+import 'package:document_manager/core/marca/marca.dart';
 
 class HistorialPage extends StatefulWidget {
   const HistorialPage({super.key});
@@ -204,13 +205,13 @@ class _HistorialPageState extends State<HistorialPage> {
   Color _colorCategoria(String categoria) {
     switch (categoria) {
       case 'Trabajador':
-        return Colors.indigo;
+        return Marca.navy;
       case 'Ultimo trabajador':
-        return Colors.teal;
+        return Marca.navyClaro;
       case 'Contrato':
-        return Colors.deepPurple;
+        return Marca.navy;
       case 'Anexo':
-        return Colors.teal;
+        return Marca.navyClaro;
       case 'Documento del trabajador':
         return Colors.blueGrey;
       case 'Todo':

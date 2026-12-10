@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../core/config/demo_credenciales.dart';
+import '../core/marca/marca.dart';
+import '../core/marca/ui_marca.dart';
 import 'data/rrhh_session.dart';
 import 'rrhh_menu_page.dart';
 
@@ -48,252 +51,54 @@ class _RrhhAccesoPageState extends State<RrhhAccesoPage> {
           return const RRHHMenuPage();
         }
 
-        return Scaffold(
-          backgroundColor: const Color(0xFFF6F2F8),
-          appBar: AppBar(
-            title: const Text('Acceso RR.HH.'),
-            backgroundColor: Colors.white,
-            foregroundColor: const Color(0xFF2D2435),
-            elevation: 0,
-          ),
-          body: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              Container(
-                padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(28),
-                  gradient: const LinearGradient(
-                    colors: [
-                      Color(0xFFF3ECF8),
-                      Color(0xFFE4D8F0),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+        return AccesoModuloMarca(
+          titulo: 'Recursos Humanos',
+          subtitulo:
+              'Administradores y supervisores de obra, cada uno con sus permisos.',
+          icono: Icons.groups_rounded,
+          textoBoton: 'Entrar a RR.HH.',
+          alIngresar: _ingresar,
+          campos: [
+            TextField(
+              controller: _usernameController,
+              autocorrect: false,
+              textInputAction: TextInputAction.next,
+              decoration: decoracionCampoMarca(
+                hint: 'Usuario',
+                icono: Icons.person_outline_rounded,
+              ),
+            ),
+            TextField(
+              controller: _pinController,
+              obscureText: !_pinVisible,
+              keyboardType: TextInputType.number,
+              onSubmitted: (_) => _ingresar(),
+              decoration: decoracionCampoMarca(
+                hint: 'PIN',
+                icono: Icons.lock_outline_rounded,
+                sufijo: IconButton(
+                  onPressed: () => setState(() => _pinVisible = !_pinVisible),
+                  icon: Icon(
+                    _pinVisible
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    color: Marca.gris,
                   ),
                 ),
-                child: const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Ingreso por rol de RR.HH.',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF2D2435),
-                      ),
-                    ),
-                    SizedBox(height: 8),
-                    Text(
-                      'Aquí entran administradores y supervisores de obra para operar planilla, asistencia y respaldos con permisos diferenciados.',
-                      style: TextStyle(
-                        fontSize: 14,
-                        height: 1.45,
-                        color: Color(0xFF7C7187),
-                      ),
-                    ),
-                  ],
-                ),
               ),
-              const SizedBox(height: 18),
-              _buildLoginCard(),
-              const SizedBox(height: 18),
-              _buildDemoUsers(),
-            ],
-          ),
+            ),
+          ],
+          demo: [
+            if (kDemoHabilitado)
+              for (final usuario in _session.usuariosDemo)
+                UsuarioDemoMarca(
+                  nombre: usuario.nombre,
+                  detalle: '${usuario.rol.etiqueta} · ${usuario.username}',
+                  onTap: () => _session.seleccionarUsuario(usuario),
+                ),
+          ],
         );
       },
-    );
-  }
-
-  Widget _buildLoginCard() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFE2D6EC)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF2D2435).withValues(alpha: 0.05),
-            blurRadius: 12,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Panel de login',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF2D2435),
-            ),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _usernameController,
-            decoration: _inputDecoration(
-              label: 'Usuario',
-              icon: Icons.person_outline_rounded,
-            ),
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: _pinController,
-            obscureText: !_pinVisible,
-            keyboardType: TextInputType.number,
-            decoration: _inputDecoration(
-              label: 'PIN',
-              icon: Icons.lock_outline_rounded,
-              suffix: IconButton(
-                onPressed: () {
-                  setState(() {
-                    _pinVisible = !_pinVisible;
-                  });
-                },
-                icon: Icon(
-                  _pinVisible
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 18),
-          ElevatedButton.icon(
-            onPressed: _ingresar,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF6F5C87),
-              foregroundColor: Colors.white,
-              minimumSize: const Size(double.infinity, 52),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-              ),
-            ),
-            icon: const Icon(Icons.login_rounded),
-            label: const Text('Entrar a RR.HH.'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDemoUsers() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFE2D6EC)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Usuarios demo',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF2D2435),
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Puedes entrar rápido tocando uno de estos perfiles.',
-            style: TextStyle(
-              color: Color(0xFF7C7187),
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 14),
-          ..._session.usuariosDemo.map(
-            (usuario) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: InkWell(
-                onTap: () => _session.seleccionarUsuario(usuario),
-                borderRadius: BorderRadius.circular(18),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF9F6FC),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: const Color(0xFFE2D6EC)),
-                  ),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        backgroundColor: const Color(0xFFF1E9F6),
-                        foregroundColor: const Color(0xFF58466E),
-                        child: Text(
-                          usuario.nombre.isEmpty ? '?' : usuario.nombre[0],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              usuario.nombre,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF2D2435),
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${usuario.rol.etiqueta} · ${usuario.username} / ${usuario.pin}',
-                              style: const TextStyle(
-                                color: Color(0xFF7C7187),
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(
-                        Icons.arrow_forward_ios_rounded,
-                        size: 16,
-                        color: Color(0xFF998DA5),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  InputDecoration _inputDecoration({
-    required String label,
-    required IconData icon,
-    Widget? suffix,
-  }) {
-    return InputDecoration(
-      labelText: label,
-      prefixIcon: Icon(icon, color: const Color(0xFF6F5C87)),
-      suffixIcon: suffix,
-      filled: true,
-      fillColor: const Color(0xFFFCFAFE),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: const BorderSide(color: Color(0xFFE2D6EC)),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: const BorderSide(color: Color(0xFFE2D6EC)),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: const BorderSide(color: Color(0xFF6F5C87), width: 1.4),
-      ),
     );
   }
 }

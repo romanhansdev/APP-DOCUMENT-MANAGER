@@ -574,7 +574,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
                   style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF22313F),
+                    color: Color(0xFF1B1D2E),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -585,7 +585,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
                   style: const TextStyle(
                     fontSize: 13,
                     height: 1.4,
-                    color: Color(0xFF66788A),
+                    color: Color(0xFF6B7084),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -597,7 +597,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
                             padding: EdgeInsets.symmetric(vertical: 20),
                             child: Text(
                               'Sin observaciones para mostrar.',
-                              style: TextStyle(color: Color(0xFF66788A)),
+                              style: TextStyle(color: Color(0xFF6B7084)),
                             ),
                           ),
                         )
@@ -613,7 +613,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(18),
                                 border: Border.all(
-                                  color: const Color(0xFFE1EAF2),
+                                  color: const Color(0xFFE1E4EE),
                                 ),
                               ),
                               child: Column(
@@ -624,7 +624,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
                                     style: const TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w600,
-                                      color: Color(0xFF22313F),
+                                      color: Color(0xFF1B1D2E),
                                     ),
                                   ),
                                   const SizedBox(height: 8),
@@ -696,11 +696,11 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
     final totalObservaciones = _observacionesCasa(casa.id).length;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FB),
+      backgroundColor: const Color(0xFFF3F4F9),
       appBar: AppBar(
         title: Text('Espacios · ${casa.nombre}'),
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF274055),
+        foregroundColor: const Color(0xFF1F2E4D),
         elevation: 0,
       ),
       body: ListView(
@@ -712,7 +712,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
               borderRadius: BorderRadius.circular(28),
               gradient: const LinearGradient(
                 colors: [
-                  Color(0xFFEEF5FB),
+                  Color(0xFFEEF0F7),
                   Color(0xFFDCEBF6),
                 ],
                 begin: Alignment.topLeft,
@@ -720,7 +720,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
               ),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF274055).withValues(alpha: 0.08),
+                  color: const Color(0xFF1F2E4D).withValues(alpha: 0.08),
                   blurRadius: 18,
                   offset: const Offset(0, 8),
                 ),
@@ -734,7 +734,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
                   style: const TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF22313F),
+                    color: Color(0xFF1B1D2E),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -743,7 +743,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
                   style: TextStyle(
                     fontSize: 14,
                     height: 1.45,
-                    color: const Color(0xFF22313F).withValues(alpha: 0.72),
+                    color: const Color(0xFF1B1D2E).withValues(alpha: 0.72),
                   ),
                 ),
                 const SizedBox(height: 18),
@@ -813,7 +813,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
                       icon: const Icon(Icons.add_home_work_outlined),
                       label: const Text('Crear espacio'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2B5876),
+                        backgroundColor: const Color(0xFF1F2E4D),
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 16,
@@ -838,7 +838,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
                         _exportandoPdf ? 'Generando...' : 'Exportar PDF',
                       ),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF2B5876),
+                        foregroundColor: const Color(0xFF1F2E4D),
                         side: const BorderSide(color: Color(0xFFBFD5E6)),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 16,
@@ -860,7 +860,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFE1EAF2)),
+              border: Border.all(color: const Color(0xFFE1E4EE)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -870,7 +870,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF22313F),
+                    color: Color(0xFF1B1D2E),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -878,7 +878,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
                   _resumenObservaciones(casa),
                   style: const TextStyle(
                     fontSize: 13,
-                    color: Color(0xFF66788A),
+                    color: Color(0xFF6B7084),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -929,7 +929,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: const Color(0xFFE1EAF2)),
+                border: Border.all(color: const Color(0xFFE1E4EE)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -939,7 +939,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF22313F),
+                      color: Color(0xFF1B1D2E),
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -948,7 +948,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
                     style: const TextStyle(
                       fontSize: 13,
                       height: 1.4,
-                      color: Color(0xFF66788A),
+                      color: Color(0xFF6B7084),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -957,7 +957,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
                       'Ya agregaste todos los espacios sugeridos para este nivel.',
                       style: TextStyle(
                         fontSize: 13,
-                        color: Color(0xFF66788A),
+                        color: Color(0xFF6B7084),
                       ),
                     ),
                   Wrap(
@@ -970,12 +970,12 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
                           avatar: const Icon(
                             Icons.add_circle_outline,
                             size: 18,
-                            color: Color(0xFF2B5876),
+                            color: Color(0xFF1F2E4D),
                           ),
-                          side: const BorderSide(color: Color(0xFFD6E3EF)),
+                          side: const BorderSide(color: Color(0xFFDDE2EF)),
                           backgroundColor: const Color(0xFFF7FBFE),
                           labelStyle: const TextStyle(
-                            color: Color(0xFF2B5876),
+                            color: Color(0xFF1F2E4D),
                             fontWeight: FontWeight.w600,
                           ),
                           onPressed: () => _crearEspacioSugerido(
@@ -990,12 +990,12 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
                         avatar: const Icon(
                           Icons.add,
                           size: 18,
-                          color: Color(0xFF2B5876),
+                          color: Color(0xFF1F2E4D),
                         ),
-                        side: const BorderSide(color: Color(0xFFD6E3EF)),
+                        side: const BorderSide(color: Color(0xFFDDE2EF)),
                         backgroundColor: const Color(0xFFF7FBFE),
                         labelStyle: const TextStyle(
-                          color: Color(0xFF2B5876),
+                          color: Color(0xFF1F2E4D),
                           fontWeight: FontWeight.w700,
                         ),
                         onPressed: () => _crearEspacio(casa),
@@ -1046,7 +1046,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
               style: const TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF22313F),
+                color: Color(0xFF1B1D2E),
               ),
             ),
             const SizedBox(height: 4),
@@ -1054,7 +1054,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
               titulo,
               style: const TextStyle(
                 fontSize: 12,
-                color: Color(0xFF66788A),
+                color: Color(0xFF6B7084),
               ),
             ),
             if (onTap != null) ...[
@@ -1064,7 +1064,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF2B5876),
+                  color: Color(0xFF1F2E4D),
                 ),
               ),
             ],
@@ -1083,7 +1083,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
       color: seleccionado ? const Color(0xFFD8EAF8) : Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: Color(0xFFD6E3EF)),
+        side: const BorderSide(color: Color(0xFFDDE2EF)),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -1142,7 +1142,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFE1EAF2)),
+        border: Border.all(color: const Color(0xFFE1E4EE)),
       ),
       child: Column(
         children: [
@@ -1157,7 +1157,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF22313F),
+              color: Color(0xFF1B1D2E),
             ),
           ),
           const SizedBox(height: 6),
@@ -1167,7 +1167,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
             style: TextStyle(
               fontSize: 13,
               height: 1.45,
-              color: Color(0xFF66788A),
+              color: Color(0xFF6B7084),
             ),
           ),
           const SizedBox(height: 16),
@@ -1176,7 +1176,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
             icon: const Icon(Icons.add_business_outlined),
             label: const Text('Agregar nivel'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2B5876),
+              backgroundColor: const Color(0xFF1F2E4D),
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               shape: RoundedRectangleBorder(
@@ -1195,7 +1195,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFE1EAF2)),
+        border: Border.all(color: const Color(0xFFE1E4EE)),
       ),
       child: const Column(
         children: [
@@ -1210,7 +1210,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF22313F),
+              color: Color(0xFF1B1D2E),
             ),
           ),
           SizedBox(height: 6),
@@ -1220,7 +1220,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
             style: TextStyle(
               fontSize: 13,
               height: 1.45,
-              color: Color(0xFF66788A),
+              color: Color(0xFF6B7084),
             ),
           ),
         ],
@@ -1252,10 +1252,10 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: const Color(0xFFE1EAF2)),
+          border: Border.all(color: const Color(0xFFE1E4EE)),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF274055).withValues(alpha: 0.04),
+              color: const Color(0xFF1F2E4D).withValues(alpha: 0.04),
               blurRadius: 12,
               offset: const Offset(0, 6),
             ),
@@ -1269,12 +1269,12 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEAF3FA),
+                    color: const Color(0xFFEEF0F7),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: const Icon(
                     Icons.door_sliding_outlined,
-                    color: Color(0xFF2B5876),
+                    color: Color(0xFF1F2E4D),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -1287,7 +1287,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
                         style: const TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF22313F),
+                          color: Color(0xFF1B1D2E),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -1295,7 +1295,7 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
                         espacio.nivel.etiqueta,
                         style: const TextStyle(
                           fontSize: 13,
-                          color: Color(0xFF66788A),
+                          color: Color(0xFF6B7084),
                         ),
                       ),
                     ],
@@ -1306,13 +1306,13 @@ class _CalidadEspaciosPageState extends State<CalidadEspaciosPage> {
                   tooltip: 'Editar espacio',
                   icon: const Icon(
                     Icons.edit_outlined,
-                    color: Color(0xFF90A5B7),
+                    color: Color(0xFF8A8FA3),
                   ),
                 ),
                 const Icon(
                   Icons.arrow_forward_ios,
                   size: 16,
-                  color: Color(0xFF90A5B7),
+                  color: Color(0xFF8A8FA3),
                 ),
               ],
             ),

@@ -1,10 +1,12 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:signature/signature.dart';
 
+import '../../cumplimiento/cumplimiento_api.dart';
+import '../../cumplimiento/cumplimiento_sesion.dart';
+import '../../cumplimiento/widgets/firma_trabajador_sheet.dart';
+import '../../cumplimiento/widgets/requiere_sesion_empresa.dart';
 import '../data/charlas_seguridad_catalogo_data.dart';
 import '../data/charlas_seguridad_data.dart';
 import '../data/prevencion_session.dart';
@@ -13,6 +15,7 @@ import '../models/charla_seguridad_catalogo_model.dart';
 import '../models/charla_seguridad_model.dart';
 import '../models/obra_prevencion_model.dart';
 import '../services/cruce_rrhh_prevencion_service.dart';
+import 'package:document_manager/core/platform/escritorio.dart';
 
 class NuevaCharlaSeguridadPage extends StatefulWidget {
   const NuevaCharlaSeguridadPage({
@@ -135,7 +138,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFF8E44AD), width: 1.4),
+        borderSide: const BorderSide(color: Color(0xFF1F2E4D), width: 1.4),
       ),
     );
   }
@@ -206,97 +209,85 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
     });
   }
 
+  /// Cada trabajador firma su asistencia con su propia clave (no se dibuja en el teléfono
+  /// del supervisor). La charla se registra en el servidor la primera vez que alguien firma.
   Future<void> _firmarAsistente(AsistenteCharla asistente) async {
-    final controller = SignatureController(
-      penStrokeWidth: 3,
-      penColor: Colors.black,
-      exportBackgroundColor: Colors.white,
-    );
-
+    if (asistente.tieneFirmaDigital) return;
+    final rut = asistente.rut?.trim();
+    if (rut == null || rut.isEmpty) {
+      _avisar('Sin RUT no hay firma con clave: este asistente firma la hoja en papel.');
+      return;
+    }
+    if (!await asegurarSesionEmpresa(context) || !mounted) return;
+    final sesion = CumplimientoSesion.instance;
     try {
-      final firmaDataUrl = await showDialog<String>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text('Firma de ${asistente.nombre}'),
-          content: SizedBox(
-            width: 520,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'El trabajador firma aquí para respaldar que asistió a la charla diaria.',
-                  style: TextStyle(
-                    color: Color(0xFF666666),
-                    height: 1.35,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Container(
-                  height: 220,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFD7D7D7)),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: Signature(
-                      controller: controller,
-                      backgroundColor: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: controller.clear,
-              child: const Text('Borrar'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancelar'),
-            ),
-            ElevatedButton.icon(
-              onPressed: () async {
-                if (controller.isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Primero debe firmar.')),
-                  );
-                  return;
-                }
-                final bytes = await controller.toPngBytes();
-                if (bytes == null || !context.mounted) {
-                  return;
-                }
-                Navigator.pop(
-                  context,
-                  'data:image/png;base64,${base64Encode(bytes)}',
-                );
-              },
-              icon: const Icon(Icons.draw_outlined),
-              label: const Text('Guardar firma'),
-            ),
-          ],
-        ),
-      );
-
-      if (firmaDataUrl == null || !mounted) {
+      final charlaId = await _asegurarCharlaServidor(sesion);
+      if (charlaId == null || !mounted) return;
+      if (!_trabajadoresServidor.containsKey(_normalizarRut(rut))) {
+        _avisar('${asistente.nombre} no estaba en la lista cuando se abrió la firma: firma la hoja en papel.');
         return;
       }
-
+      final r = await pedirFirmaTrabajador(
+        context,
+        titulo: 'Asistencia de ${asistente.nombre}',
+        detalle: 'Confirmo que asistí a la charla "${_temaController.text.trim()}".',
+        rutTrabajador: rut,
+        firmar: (token, clave) => sesion.api.firmarCharla(token, charlaId, clave),
+      );
+      if (r == null || !mounted) return;
       setState(() {
         final index = _asistentes.indexOf(asistente);
-        if (index == -1) {
-          return;
-        }
-        _asistentes[index] = asistente.copyWith(firmaPath: firmaDataUrl);
+        if (index == -1) return;
+        _asistentes[index] = asistente.copyWith(firmaPath: 'clave:${r.documentoId}:${r.sha256}');
       });
-    } finally {
-      controller.dispose();
+    } on CumplimientoError catch (e) {
+      sesion.manejarError(e);
+      _avisar(e.mensaje);
+    } catch (_) {
+      _avisar('No hay conexión con el servidor.');
     }
+  }
+
+  String? _charlaServidorId;
+  final Map<String, String> _trabajadoresServidor = {};
+
+  static String _normalizarRut(String rut) => rut.replaceAll(RegExp(r'[^0-9kK]'), '').toUpperCase();
+
+  Future<String?> _asegurarCharlaServidor(CumplimientoSesion sesion) async {
+    if (_charlaServidorId != null) return _charlaServidorId;
+    final token = sesion.token!;
+    for (final a in _asistentes) {
+      final rut = a.rut?.trim();
+      if (rut == null || rut.isEmpty) continue;
+      final encontrados = await sesion.api.trabajadores(token, q: rut);
+      for (final t in encontrados) {
+        if (_normalizarRut(t['rut'].toString()) == _normalizarRut(rut)) {
+          _trabajadoresServidor[_normalizarRut(rut)] = t['id'].toString();
+        }
+      }
+    }
+    if (_trabajadoresServidor.isEmpty) {
+      _avisar('Ninguno de los asistentes está registrado para firmar con clave. Usa la hoja en papel.');
+      return null;
+    }
+    final obra = _obraContexto;
+    final r = await sesion.api.crearCharla(
+      token,
+      tema: _temaController.text.trim().isEmpty ? 'Charla de seguridad' : _temaController.text.trim(),
+      contenido: [_objetivoController.text.trim(), _acuerdosController.text.trim()].where((t) => t.isNotEmpty).join('\n\n'),
+      relator: _supervisorController.text.trim().isEmpty ? 'Supervisor' : _supervisorController.text.trim(),
+      lugar: _sectorController.text.trim().isEmpty ? (obra?.nombre ?? 'Obra') : _sectorController.text.trim(),
+      obra: obra?.nombre ?? 'Obra',
+      fecha: widget.charlaPlanificada?.fecha ?? DateTime.now(),
+      trabajadorIds: _trabajadoresServidor.values.toSet().toList(),
+    );
+    _charlaServidorId = r['id'].toString();
+    return _charlaServidorId;
+  }
+
+  void _avisar(String texto) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
   }
 
   CruceCharlaRrhh? _cruceActual() {
@@ -387,7 +378,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
 
     try {
       final foto = await _picker.pickImage(
-        source: source,
+        source: fuenteImagenSegura(source),
         imageQuality: 85,
       );
 
@@ -452,6 +443,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
       obraId: obra.id,
       obraNombre: obra.nombre,
       registradoPor: usuario.nombre,
+      servidorId: _charlaServidorId,
       supervisorId: widget.charlaPlanificada?.supervisorId,
       plantillaId: _plantillaSeleccionada?.id,
       categoria: _plantillaSeleccionada?.categoria,
@@ -500,7 +492,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color:
-              path == null ? const Color(0xFFE5D7EE) : const Color(0xFF8E44AD),
+              path == null ? const Color(0xFFE5D7EE) : const Color(0xFF1F2E4D),
         ),
       ),
       child: Column(
@@ -508,7 +500,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
         children: [
           Row(
             children: [
-              Icon(icono, color: const Color(0xFF8E44AD)),
+              Icon(icono, color: const Color(0xFF1F2E4D)),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -519,7 +511,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF1F1F1F),
+                        color: Color(0xFF1B1D2E),
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -527,7 +519,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                       descripcion,
                       style: const TextStyle(
                         fontSize: 13,
-                        color: Color(0xFF6B6B6B),
+                        color: Color(0xFF6B7084),
                         height: 1.35,
                       ),
                     ),
@@ -542,8 +534,8 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                 ? null
                 : () => _seleccionarFuenteFoto(tipo: tipo),
             style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFF8E44AD),
-              side: const BorderSide(color: Color(0xFF8E44AD)),
+              foregroundColor: const Color(0xFF1F2E4D),
+              side: const BorderSide(color: Color(0xFF1F2E4D)),
               minimumSize: const Size(double.infinity, 48),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -633,7 +625,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
     final esEjecucionPlanificada = widget.charlaPlanificada != null;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F4F7),
+      backgroundColor: const Color(0xFFF3F4F9),
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
@@ -653,7 +645,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                 style: const TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF1F1F1F),
+                  color: Color(0xFF1B1D2E),
                 ),
               ),
               const SizedBox(height: 8),
@@ -663,7 +655,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                     : 'Registra la charla del supervisor, los asistentes del turno y una foto de evidencia del registro o del grupo. Puedes partir desde una plantilla base y luego editarla.',
                 style: const TextStyle(
                   fontSize: 15,
-                  color: Color(0xFF6B6B6B),
+                  color: Color(0xFF6B7084),
                   height: 1.4,
                 ),
               ),
@@ -679,7 +671,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                   children: [
                     const Icon(
                       Icons.record_voice_over_outlined,
-                      color: Color(0xFF8E44AD),
+                      color: Color(0xFF1F2E4D),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -699,7 +691,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                             style: const TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF1F1F1F),
+                              color: Color(0xFF1B1D2E),
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -725,7 +717,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFE4E4E4)),
+                    border: Border.all(color: const Color(0xFFE1E4EE)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -735,7 +727,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF1F1F1F),
+                          color: Color(0xFF1B1D2E),
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -743,7 +735,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                         'Registrado por: ${usuario.nombre}',
                         style: const TextStyle(
                           fontSize: 14,
-                          color: Color(0xFF6B6B6B),
+                          color: Color(0xFF6B7084),
                         ),
                       ),
                     ],
@@ -982,7 +974,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE4E4E4)),
+                  border: Border.all(color: const Color(0xFFE1E4EE)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -992,7 +984,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF1F1F1F),
+                        color: Color(0xFF1B1D2E),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -1000,7 +992,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                       'Se precargan desde RRHH según la obra activa. Si alguien no pertenece a la dotación, agrégalo manualmente como visita o préstamo.',
                       style: TextStyle(
                         fontSize: 14,
-                        color: Color(0xFF6B6B6B),
+                        color: Color(0xFF6B7084),
                         height: 1.4,
                       ),
                     ),
@@ -1062,7 +1054,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                         ElevatedButton(
                           onPressed: _agregarAsistente,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF8E44AD),
+                            backgroundColor: const Color(0xFF1F2E4D),
                             foregroundColor: Colors.white,
                             minimumSize: const Size(52, 52),
                             shape: RoundedRectangleBorder(
@@ -1137,7 +1129,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                                                   asistente.rut!,
                                                 asistente.tipo.etiqueta,
                                                 asistente.tieneFirmaDigital
-                                                    ? 'Firmado'
+                                                    ? 'Firmado con su clave'
                                                     : 'Firma pendiente',
                                               ].join(' · '),
                                               style: const TextStyle(
@@ -1149,18 +1141,22 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                                         ),
                                       ),
                                       TextButton.icon(
-                                        onPressed: () =>
-                                            _firmarAsistente(asistente),
-                                        icon: const Icon(Icons.draw_outlined),
+                                        onPressed: asistente.tieneFirmaDigital
+                                            ? null
+                                            : () => _firmarAsistente(asistente),
+                                        icon: Icon(asistente.tieneFirmaDigital
+                                            ? Icons.verified_outlined
+                                            : Icons.lock_outline),
                                         label: Text(
                                           asistente.tieneFirmaDigital
-                                              ? 'Re-firmar'
-                                              : 'Firmar',
+                                              ? 'Firmado'
+                                              : 'Firmar con clave',
                                         ),
                                       ),
                                       IconButton(
-                                        onPressed: () =>
-                                            _quitarAsistente(asistente),
+                                        onPressed: asistente.tieneFirmaDigital
+                                            ? null
+                                            : () => _quitarAsistente(asistente),
                                         icon: const Icon(Icons.close),
                                       ),
                                     ],
@@ -1179,7 +1175,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE4E4E4)),
+                  border: Border.all(color: const Color(0xFFE1E4EE)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1189,7 +1185,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF1F1F1F),
+                        color: Color(0xFF1B1D2E),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -1197,7 +1193,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
                       'Adjunta obligatoriamente una foto del personal presente y una foto de la charla física firmada en terreno.',
                       style: TextStyle(
                         fontSize: 14,
-                        color: Color(0xFF6B6B6B),
+                        color: Color(0xFF6B7084),
                         height: 1.4,
                       ),
                     ),
@@ -1226,7 +1222,7 @@ class _NuevaCharlaSeguridadPageState extends State<NuevaCharlaSeguridadPage> {
               ElevatedButton.icon(
                 onPressed: _guardarCharla,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF8E44AD),
+                  backgroundColor: const Color(0xFF1F2E4D),
                   foregroundColor: Colors.white,
                   minimumSize: const Size(double.infinity, 56),
                   shape: RoundedRectangleBorder(

@@ -15,6 +15,7 @@ import '../repositories/espacios_calidad_repository.dart';
 import '../repositories/observaciones_repository.dart';
 import '../repositories/partidas_repository.dart';
 import '../repositories/usuarios_calidad_repository.dart';
+import 'package:document_manager/core/platform/escritorio.dart';
 
 class CalidadEspacioDetallePage extends StatefulWidget {
   const CalidadEspacioDetallePage({super.key});
@@ -223,7 +224,7 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
             Future<void> tomarFoto() async {
               if (kIsWeb) {
                 final image = await _imagePicker.pickImage(
-                  source: ImageSource.gallery,
+                  source: fuenteImagenSegura(ImageSource.gallery),
                 );
                 if (image == null) {
                   return;
@@ -241,7 +242,7 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
               }
 
               final image = await _imagePicker.pickImage(
-                source: ImageSource.camera,
+                source: fuenteImagenSegura(ImageSource.camera),
                 imageQuality: 84,
               );
               if (image == null) return;
@@ -265,7 +266,7 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
                       '${espacio.nombre} · ${espacio.nivel.etiqueta}',
                       style: const TextStyle(
                         fontSize: 13,
-                        color: Color(0xFF66788A),
+                        color: Color(0xFF6B7084),
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -320,7 +321,7 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
                         style: TextStyle(
                           fontSize: 12,
                           color: dictando
-                              ? const Color(0xFF2B5876)
+                              ? const Color(0xFF1F2E4D)
                               : const Color(0xFFAE3E44),
                         ),
                       ),
@@ -598,11 +599,11 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
         .toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FB),
+      backgroundColor: const Color(0xFFF3F4F9),
       appBar: AppBar(
         title: Text(espacio.nombre),
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF274055),
+        foregroundColor: const Color(0xFF1F2E4D),
         elevation: 0,
       ),
       body: ListView(
@@ -613,7 +614,7 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFE1EAF2)),
+              border: Border.all(color: const Color(0xFFE1E4EE)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -623,7 +624,7 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
                   style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF22313F),
+                    color: Color(0xFF1B1D2E),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -632,7 +633,7 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
                   style: TextStyle(
                     fontSize: 14,
                     height: 1.45,
-                    color: Color(0xFF66788A),
+                    color: Color(0xFF6B7084),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -655,7 +656,7 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFE1EAF2)),
+              border: Border.all(color: const Color(0xFFE1E4EE)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -665,7 +666,7 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF22313F),
+                    color: Color(0xFF1B1D2E),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -673,7 +674,7 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
                   'Así no se muestran todas a la vez y la revisión se siente más ordenada.',
                   style: TextStyle(
                     fontSize: 13,
-                    color: Color(0xFF66788A),
+                    color: Color(0xFF6B7084),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -734,10 +735,10 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFE1EAF2)),
+        border: Border.all(color: const Color(0xFFE1E4EE)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF274055).withValues(alpha: 0.04),
+            color: const Color(0xFF1F2E4D).withValues(alpha: 0.04),
             blurRadius: 12,
             offset: const Offset(0, 6),
           ),
@@ -757,7 +758,7 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
                       style: const TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF22313F),
+                        color: Color(0xFF1B1D2E),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -765,7 +766,7 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
                       partida.descripcion,
                       style: const TextStyle(
                         fontSize: 13,
-                        color: Color(0xFF66788A),
+                        color: Color(0xFF6B7084),
                       ),
                     ),
                   ],
@@ -812,7 +813,7 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
                           : const Color(0xFF536576),
                       fontWeight: FontWeight.w600,
                     ),
-                    side: const BorderSide(color: Color(0xFFD6E3EF)),
+                    side: const BorderSide(color: Color(0xFFDDE2EF)),
                   ),
                 )
                 .toList(),
@@ -837,7 +838,7 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF22313F),
+                          color: Color(0xFF1B1D2E),
                         ),
                       ),
                     ),
@@ -881,7 +882,7 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
                 icon: const Icon(Icons.add_a_photo_outlined),
                 label: const Text('Agregar observación'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2B5876),
+                  backgroundColor: const Color(0xFF1F2E4D),
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -897,7 +898,7 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
                 '${observacionesPartida.length} registradas',
                 style: const TextStyle(
                   fontSize: 13,
-                  color: Color(0xFF66788A),
+                  color: Color(0xFF6B7084),
                 ),
               ),
             ],
@@ -944,7 +945,7 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF22313F),
+                    color: Color(0xFF1B1D2E),
                   ),
                 ),
               ),
@@ -979,7 +980,7 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
                           style: const TextStyle(
                             fontSize: 14,
                             height: 1.4,
-                            color: Color(0xFF22313F),
+                            color: Color(0xFF1B1D2E),
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -1006,7 +1007,7 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFEAF3FA),
+        color: const Color(0xFFEEF0F7),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
@@ -1014,7 +1015,7 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
         style: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: Color(0xFF2B5876),
+          color: Color(0xFF1F2E4D),
         ),
       ),
     );
@@ -1026,7 +1027,7 @@ class _CalidadEspacioDetallePageState extends State<CalidadEspacioDetallePage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: const Color(0xFFD6E3EF)),
+        border: Border.all(color: const Color(0xFFDDE2EF)),
       ),
       child: Text(
         texto,

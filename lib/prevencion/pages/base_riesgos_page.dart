@@ -152,7 +152,7 @@ class _BaseRiesgosPageState extends State<BaseRiesgosPage> {
       case EstadoRiesgo.pendiente:
         return const Color(0xFFD94B4B);
       case EstadoRiesgo.enRevision:
-        return const Color(0xFFE67E22);
+        return const Color(0xFFF07A1A);
       case EstadoRiesgo.controlado:
         return const Color(0xFF2E9E62);
     }
@@ -172,7 +172,7 @@ class _BaseRiesgosPageState extends State<BaseRiesgosPage> {
     final patrones = _patronesRecurrentes();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F4F7),
+      backgroundColor: const Color(0xFFF3F4F9),
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
@@ -188,7 +188,7 @@ class _BaseRiesgosPageState extends State<BaseRiesgosPage> {
               style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF1F1F1F),
+                color: Color(0xFF1B1D2E),
               ),
             ),
             const SizedBox(height: 8),
@@ -196,7 +196,7 @@ class _BaseRiesgosPageState extends State<BaseRiesgosPage> {
               'Consulta riesgos registrados y levantados por período para detectar recurrencias y enfocar acciones preventivas.',
               style: TextStyle(
                 fontSize: 15,
-                color: Color(0xFF6B6B6B),
+                color: Color(0xFF6B7084),
                 height: 1.4,
               ),
             ),
@@ -207,14 +207,14 @@ class _BaseRiesgosPageState extends State<BaseRiesgosPage> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE4E4E4)),
+                  border: Border.all(color: const Color(0xFFE1E4EE)),
                 ),
                 child: Text(
                   'Obra activa: ${obra.nombre}',
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF1F1F1F),
+                    color: Color(0xFF1B1D2E),
                   ),
                 ),
               ),
@@ -250,7 +250,7 @@ class _BaseRiesgosPageState extends State<BaseRiesgosPage> {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF1F1F1F),
+                color: Color(0xFF1B1D2E),
               ),
             ),
             const SizedBox(height: 12),
@@ -269,12 +269,12 @@ class _BaseRiesgosPageState extends State<BaseRiesgosPage> {
                               _periodoSeleccionado = periodo;
                             });
                           },
-                          selectedColor: const Color(0xFF0A6784),
+                          selectedColor: const Color(0xFF3A4D78),
                           backgroundColor: Colors.white,
                           side: BorderSide(
                             color: _periodoSeleccionado == periodo
-                                ? const Color(0xFF0A6784)
-                                : const Color(0xFFE2E2E2),
+                                ? const Color(0xFF3A4D78)
+                                : const Color(0xFFE1E4EE),
                           ),
                           labelStyle: TextStyle(
                             color: _periodoSeleccionado == periodo
@@ -335,7 +335,7 @@ class _BaseRiesgosPageState extends State<BaseRiesgosPage> {
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF1F1F1F),
+                color: Color(0xFF1B1D2E),
               ),
             ),
             const SizedBox(height: 8),
@@ -343,7 +343,7 @@ class _BaseRiesgosPageState extends State<BaseRiesgosPage> {
               'Agrupación simple por área y ubicación para visualizar dónde se repite el riesgo con mayor frecuencia.',
               style: TextStyle(
                 fontSize: 14,
-                color: Color(0xFF6B6B6B),
+                color: Color(0xFF6B7084),
                 height: 1.35,
               ),
             ),
@@ -369,7 +369,7 @@ class _BaseRiesgosPageState extends State<BaseRiesgosPage> {
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF1F1F1F),
+                            color: Color(0xFF1B1D2E),
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -379,7 +379,7 @@ class _BaseRiesgosPageState extends State<BaseRiesgosPage> {
                           children: [
                             _PatronPill(
                               texto: '${patron.total} registro(s)',
-                              color: const Color(0xFF1F1F1F),
+                              color: const Color(0xFF1B1D2E),
                             ),
                             _PatronPill(
                               texto: '${patron.activos} activo(s)',
@@ -405,7 +405,7 @@ class _BaseRiesgosPageState extends State<BaseRiesgosPage> {
                           'Última aparición: ${_dateFormat.format(patron.ultimaFecha)}',
                           style: const TextStyle(
                             fontSize: 13,
-                            color: Color(0xFF6B6B6B),
+                            color: Color(0xFF6B7084),
                           ),
                         ),
                       ],
@@ -511,7 +511,7 @@ class _PeriodoDetalleCard extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF1F1F1F),
+                color: Color(0xFF1B1D2E),
               ),
             ),
           ),
@@ -579,7 +579,7 @@ class _RiesgoBaseCard extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF1F1F1F),
+                              color: Color(0xFF1B1D2E),
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -621,11 +621,11 @@ class _RiesgoBaseCard extends StatelessWidget {
                   children: [
                     _PatronPill(
                       texto: riesgo.id,
-                      color: const Color(0xFF1F1F1F),
+                      color: const Color(0xFF1B1D2E),
                     ),
                     _PatronPill(
                       texto: riesgo.registradoPor,
-                      color: const Color(0xFF2455A6),
+                      color: const Color(0xFF1F2E4D),
                     ),
                     if (fechaReferencia != null)
                       _PatronPill(

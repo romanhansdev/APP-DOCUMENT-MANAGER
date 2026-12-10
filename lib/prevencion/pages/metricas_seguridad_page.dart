@@ -91,7 +91,7 @@ class _MetricasSeguridadContent extends StatelessWidget {
               titulo: 'Accidentes registrados',
               valor: resumen.accidentesRegistrados.toString(),
               subtitulo: 'Consolidado de tus obras activas',
-              color: const Color(0xFF2455A6),
+              color: const Color(0xFF1F2E4D),
               icono: Icons.assignment_outlined,
             ),
             _KpiCard(
@@ -363,7 +363,7 @@ class _MetricasSeguridadContent extends StatelessWidget {
                         value: categoria.total / maximo,
                         backgroundColor: const Color(0xFFE8EEF5),
                         valueColor: const AlwaysStoppedAnimation<Color>(
-                          Color(0xFF2455A6),
+                          Color(0xFF1F2E4D),
                         ),
                       ),
                     ),
@@ -547,12 +547,12 @@ class _MetricasEmptyState extends StatelessWidget {
                 width: 64,
                 height: 64,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF2455A6).withValues(alpha: 0.1),
+                  color: const Color(0xFF1F2E4D).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: const Icon(
                   Icons.analytics_outlined,
-                  color: Color(0xFF2455A6),
+                  color: Color(0xFF1F2E4D),
                 ),
               ),
               const SizedBox(height: 16),
@@ -836,8 +836,8 @@ class _LineChart extends StatelessWidget {
               child: CustomPaint(
                 painter: _TrendChartPainter(
                   puntos: puntos,
-                  lineColor: const Color(0xFF2455A6),
-                  fillColor: const Color(0xFF2455A6).withValues(alpha: 0.12),
+                  lineColor: const Color(0xFF1F2E4D),
+                  fillColor: const Color(0xFF1F2E4D).withValues(alpha: 0.12),
                   gridColor: const Color(0xFFE2E8F0),
                 ),
               ),

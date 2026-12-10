@@ -8,6 +8,7 @@ import '../core/platform/file_bytes_reader.dart';
 import '../data/planilla_sueldos_data.dart';
 import 'data/rrhh_session.dart';
 import 'rrhh_ui.dart';
+import 'package:document_manager/core/platform/escritorio.dart';
 
 class FotosTrabajadoresPage extends StatefulWidget {
   const FotosTrabajadoresPage({
@@ -58,11 +59,11 @@ class _FotosTrabajadoresPageState extends State<FotosTrabajadoresPage> {
       case EstadoAsistenciaPlanilla.presente:
         return const Color(0xFF2E8B57);
       case EstadoAsistenciaPlanilla.medioDia:
-        return const Color(0xFF4A7BB7);
+        return const Color(0xFF3A4D78);
       case EstadoAsistenciaPlanilla.ausente:
         return const Color(0xFFC75A5A);
       case EstadoAsistenciaPlanilla.aPrestamo:
-        return const Color(0xFF7B61A8);
+        return const Color(0xFF3A4D78);
       case EstadoAsistenciaPlanilla.pendiente:
         return const Color(0xFF8A7A99);
     }
@@ -123,7 +124,7 @@ class _FotosTrabajadoresPageState extends State<FotosTrabajadoresPage> {
           nombre = seleccionado.name;
         } else {
           final seleccionado = await imagePicker.pickImage(
-            source: ImageSource.gallery,
+            source: fuenteImagenSegura(ImageSource.gallery),
             imageQuality: 85,
           );
           if (seleccionado == null) {

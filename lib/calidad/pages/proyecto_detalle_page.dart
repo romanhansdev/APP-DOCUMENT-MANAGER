@@ -335,11 +335,11 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
             unidades.length;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FB),
+      backgroundColor: const Color(0xFFF3F4F9),
       appBar: AppBar(
         title: Text(proyecto.nombre),
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF274055),
+        foregroundColor: const Color(0xFF1F2E4D),
         elevation: 0,
       ),
       body: ListView(
@@ -351,8 +351,8 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
               borderRadius: BorderRadius.circular(28),
               gradient: const LinearGradient(
                 colors: [
-                  Color(0xFFEEF5FB),
-                  Color(0xFFD9E9F6),
+                  Color(0xFFEEF0F7),
+                  Color(0xFFDDE2EF),
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
@@ -366,7 +366,7 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
                   style: const TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF22313F),
+                    color: Color(0xFF1B1D2E),
                   ),
                 ),
                 if (proyecto.descripcion != null &&
@@ -377,7 +377,7 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
                     style: const TextStyle(
                       fontSize: 14,
                       height: 1.45,
-                      color: Color(0xFF66788A),
+                      color: Color(0xFF6B7084),
                     ),
                   ),
                 ],
@@ -406,7 +406,7 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
                       icon: const Icon(Icons.account_tree_outlined),
                       label: const Text('Crear etapa'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2B5876),
+                        backgroundColor: const Color(0xFF1F2E4D),
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 16,
@@ -424,7 +424,7 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
                       icon: const Icon(Icons.add_home_work_outlined),
                       label: const Text('Crear unidad'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF2B5876),
+                        foregroundColor: const Color(0xFF1F2E4D),
                         side: const BorderSide(color: Color(0xFFB7CCDC)),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 16,
@@ -469,10 +469,10 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFE1EAF2)),
+        border: Border.all(color: const Color(0xFFE1E4EE)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF274055).withValues(alpha: 0.04),
+            color: const Color(0xFF1F2E4D).withValues(alpha: 0.04),
             blurRadius: 12,
             offset: const Offset(0, 6),
           ),
@@ -486,12 +486,12 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEAF3FA),
+                  color: const Color(0xFFEEF0F7),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: const Icon(
                   Icons.account_tree_outlined,
-                  color: Color(0xFF2B5876),
+                  color: Color(0xFF1F2E4D),
                 ),
               ),
               const SizedBox(width: 14),
@@ -504,7 +504,7 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF22313F),
+                        color: Color(0xFF1B1D2E),
                       ),
                     ),
                     if (etapa.descripcion != null &&
@@ -514,7 +514,7 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
                         etapa.descripcion!,
                         style: const TextStyle(
                           fontSize: 13,
-                          color: Color(0xFF66788A),
+                          color: Color(0xFF6B7084),
                         ),
                       ),
                     ],
@@ -533,7 +533,7 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
             icon: const Icon(Icons.add_home_work_outlined),
             label: const Text('Agregar unidad a esta etapa'),
             style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFF2B5876),
+              foregroundColor: const Color(0xFF1F2E4D),
               side: const BorderSide(color: Color(0xFFB7CCDC)),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               shape: RoundedRectangleBorder(
@@ -554,7 +554,7 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
                 'Todavía no hay unidades en esta etapa.',
                 style: TextStyle(
                   fontSize: 13,
-                  color: Color(0xFF66788A),
+                  color: Color(0xFF6B7084),
                 ),
               ),
             )
@@ -587,10 +587,10 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
         decoration: BoxDecoration(
           color: const Color(0xFFF9FBFD),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFE1EAF2)),
+          border: Border.all(color: const Color(0xFFE1E4EE)),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF274055).withValues(alpha: 0.02),
+              color: const Color(0xFF1F2E4D).withValues(alpha: 0.02),
               blurRadius: 8,
               offset: const Offset(0, 4),
             ),
@@ -603,14 +603,14 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEAF3FA),
+                    color: const Color(0xFFEEF0F7),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Icon(
                     casa.etiquetaUnidad == 'Casa'
                         ? Icons.home_work_outlined
                         : Icons.apartment_outlined,
-                    color: const Color(0xFF2B5876),
+                    color: const Color(0xFF1F2E4D),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -623,7 +623,7 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
                         style: const TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF22313F),
+                          color: Color(0xFF1B1D2E),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -631,7 +631,7 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
                         '${casa.tipo} · ${casa.estadoGeneral.etiqueta}',
                         style: const TextStyle(
                           fontSize: 13,
-                          color: Color(0xFF66788A),
+                          color: Color(0xFF6B7084),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -648,7 +648,7 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
                 const Icon(
                   Icons.arrow_forward_ios,
                   size: 16,
-                  color: Color(0xFF90A5B7),
+                  color: Color(0xFF8A8FA3),
                 ),
               ],
             ),
@@ -658,7 +658,7 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: const Color(0xFFE1EAF2)),
+                border: Border.all(color: const Color(0xFFE1E4EE)),
               ),
               child: Row(
                 children: [
@@ -673,7 +673,7 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF22313F),
+                            color: Color(0xFF1B1D2E),
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -682,7 +682,7 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
                           child: LinearProgressIndicator(
                             value: avance / 100,
                             minHeight: 8,
-                            backgroundColor: const Color(0xFFEAF3FA),
+                            backgroundColor: const Color(0xFFEEF0F7),
                             valueColor: AlwaysStoppedAnimation(
                               _colorAvance(avance),
                             ),
@@ -715,9 +715,9 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
 
   Color _colorAvance(double avance) {
     if (avance >= 90) return const Color(0xFF2B7A4B);
-    if (avance >= 50) return const Color(0xFF2B5876);
+    if (avance >= 50) return const Color(0xFF1F2E4D);
     if (avance > 0) return const Color(0xFFA96A12);
-    return const Color(0xFF90A5B7);
+    return const Color(0xFF8A8FA3);
   }
 
   Widget _buildProgressRing(double avance) {
@@ -733,7 +733,7 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
             child: CircularProgressIndicator(
               value: avance / 100,
               strokeWidth: 7,
-              backgroundColor: const Color(0xFFEAF3FA),
+              backgroundColor: const Color(0xFFEEF0F7),
               valueColor: AlwaysStoppedAnimation(_colorAvance(avance)),
             ),
           ),
@@ -742,7 +742,7 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
             style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF22313F),
+              color: Color(0xFF1B1D2E),
             ),
           ),
         ],
@@ -762,7 +762,7 @@ class _ProyectoDetallePageState extends State<ProyectoDetallePage> {
         style: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: Color(0xFF2B5876),
+          color: Color(0xFF1F2E4D),
         ),
       ),
     );

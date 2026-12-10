@@ -217,11 +217,11 @@ class _CasasPageState extends State<CasasPage> {
     final avancePromedio = _avanceService.porcentajeGeneral();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FB),
+      backgroundColor: const Color(0xFFF3F4F9),
       appBar: AppBar(
         title: const Text('Proyectos'),
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF274055),
+        foregroundColor: const Color(0xFF1F2E4D),
         elevation: 0,
       ),
       body: ListView(
@@ -233,8 +233,8 @@ class _CasasPageState extends State<CasasPage> {
               borderRadius: BorderRadius.circular(28),
               gradient: const LinearGradient(
                 colors: [
-                  Color(0xFFEEF5FB),
-                  Color(0xFFD9E9F6),
+                  Color(0xFFEEF0F7),
+                  Color(0xFFDDE2EF),
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
@@ -248,7 +248,7 @@ class _CasasPageState extends State<CasasPage> {
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF22313F),
+                    color: Color(0xFF1B1D2E),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -257,7 +257,7 @@ class _CasasPageState extends State<CasasPage> {
                   style: TextStyle(
                     fontSize: 14,
                     height: 1.45,
-                    color: Color(0xFF66788A),
+                    color: Color(0xFF6B7084),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -282,7 +282,7 @@ class _CasasPageState extends State<CasasPage> {
                     icon: const Icon(Icons.add_business_outlined),
                     label: const Text('Crear proyecto'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2B5876),
+                      backgroundColor: const Color(0xFF1F2E4D),
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
@@ -338,10 +338,10 @@ class _CasasPageState extends State<CasasPage> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: const Color(0xFFE1EAF2)),
+          border: Border.all(color: const Color(0xFFE1E4EE)),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF274055).withValues(alpha: 0.04),
+              color: const Color(0xFF1F2E4D).withValues(alpha: 0.04),
               blurRadius: 12,
               offset: const Offset(0, 6),
             ),
@@ -356,12 +356,12 @@ class _CasasPageState extends State<CasasPage> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEAF3FA),
+                    color: const Color(0xFFEEF0F7),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: const Icon(
                     Icons.domain_outlined,
-                    color: Color(0xFF2B5876),
+                    color: Color(0xFF1F2E4D),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -374,7 +374,7 @@ class _CasasPageState extends State<CasasPage> {
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF22313F),
+                          color: Color(0xFF1B1D2E),
                         ),
                       ),
                       if (proyecto.descripcion != null &&
@@ -384,7 +384,7 @@ class _CasasPageState extends State<CasasPage> {
                           proyecto.descripcion!,
                           style: const TextStyle(
                             fontSize: 13,
-                            color: Color(0xFF66788A),
+                            color: Color(0xFF6B7084),
                           ),
                         ),
                       ],
@@ -395,7 +395,7 @@ class _CasasPageState extends State<CasasPage> {
                           'Inicio ${_formatearFecha(proyecto.fechaInicio)} · Entrega ${_formatearFecha(proyecto.fechaEntrega)}',
                           style: const TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF66788A),
+                            color: Color(0xFF6B7084),
                           ),
                         ),
                       ],
@@ -405,7 +405,7 @@ class _CasasPageState extends State<CasasPage> {
                 const Icon(
                   Icons.arrow_forward_ios,
                   size: 16,
-                  color: Color(0xFF90A5B7),
+                  color: Color(0xFF8A8FA3),
                 ),
               ],
             ),
@@ -437,7 +437,7 @@ class _CasasPageState extends State<CasasPage> {
         style: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: Color(0xFF2B5876),
+          color: Color(0xFF1F2E4D),
         ),
       ),
     );

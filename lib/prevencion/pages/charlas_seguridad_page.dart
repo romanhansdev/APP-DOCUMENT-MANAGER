@@ -4,8 +4,11 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:intl/intl.dart';
-import 'package:open_file/open_file.dart';
+import 'package:document_manager/core/platform/abrir_archivo.dart';
 
+import '../../cumplimiento/cumplimiento_sesion.dart';
+import '../../cumplimiento/widgets/dialogos.dart';
+import '../../cumplimiento/widgets/requiere_sesion_empresa.dart';
 import '../data/charlas_seguridad_data.dart';
 import '../data/prevencion_session.dart';
 import '../models/asistente_charla_model.dart';
@@ -286,30 +289,31 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
     );
   }
 
-  Future<void> _confirmarEliminacion(CharlaSeguridad charla) async {
-    final confirmar = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Eliminar charla'),
-        content: const Text(
-          '¿Deseas eliminar este registro de charla? Esta acción no se puede deshacer.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Eliminar'),
-          ),
-        ],
-      ),
-    );
+  Future<void> _anularCharla(CharlaSeguridad charla) async {
+    if (charla.anulada) return;
+    final motivo = await pedirMotivoAnulacion(context, que: 'la charla');
+    if (motivo == null || !mounted) return;
 
-    if (confirmar == true) {
-      _repository.eliminarCharla(charla.id);
+    // Si la charla tiene firmas en el servidor, la anulación queda ahí también.
+    final servidorId = charla.servidorId;
+    if (servidorId != null) {
+      if (!await asegurarSesionEmpresa(context)) return;
+      final sesion = CumplimientoSesion.instance;
+      try {
+        await sesion.api.anularCharla(sesion.token!, servidorId, motivo);
+      } catch (e) {
+        sesion.manejarError(e);
+        if (mounted) avisar(context, 'No se pudo anular en el servidor: $e');
+        return;
+      }
     }
+
+    _repository.anularCharla(
+      charla.id,
+      motivo: motivo,
+      usuario: PrevencionSession.instance.usuarioActivo?.nombre ?? '',
+    );
+    if (mounted) avisar(context, 'Charla anulada. Queda en el historial con su motivo.');
   }
 
   Future<void> _descargarCharlaPdf(CharlaSeguridad charla) async {
@@ -329,7 +333,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
         SnackBar(
             content: Text('Charla descargada: ${file.path.split('/').last}')),
       );
-      await OpenFile.open(file.path);
+      await abrirArchivo(file.path);
     } catch (_) {
       if (!mounted) {
         return;
@@ -382,7 +386,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
                         ),
                         child: const Icon(
                           Icons.folder_copy_outlined,
-                          color: Color(0xFF8E44AD),
+                          color: Color(0xFF1F2E4D),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -395,7 +399,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
                               style: TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.w800,
-                                color: Color(0xFF1F1F1F),
+                                color: Color(0xFF1B1D2E),
                               ),
                             ),
                             const SizedBox(height: 3),
@@ -492,7 +496,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
   }) {
     return Row(
       children: [
-        Icon(icono, size: 20, color: const Color(0xFF8E44AD)),
+        Icon(icono, size: 20, color: const Color(0xFF1F2E4D)),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -500,7 +504,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
             style: const TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF1F1F1F),
+              color: Color(0xFF1B1D2E),
             ),
           ),
         ),
@@ -580,7 +584,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
         border: Border.all(
           color: asistente.tieneFirmaDigital
               ? const Color(0xFFB8DFC0)
-              : const Color(0xFFE4E4E4),
+              : const Color(0xFFE1E4EE),
         ),
       ),
       child: Column(
@@ -594,7 +598,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
                     : Icons.pending_actions_outlined,
                 color: asistente.tieneFirmaDigital
                     ? const Color(0xFF2E9E62)
-                    : const Color(0xFFE67E22),
+                    : const Color(0xFFF07A1A),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -605,7 +609,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
                       asistente.nombre,
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF1F1F1F),
+                        color: Color(0xFF1B1D2E),
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -711,7 +715,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
                       style: const TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF1F1F1F),
+                        color: Color(0xFF1B1D2E),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -719,7 +723,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
                       titulo,
                       style: const TextStyle(
                         fontSize: 13,
-                        color: Color(0xFF6B6B6B),
+                        color: Color(0xFF6B7084),
                       ),
                     ),
                   ],
@@ -759,7 +763,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE2E2E2)),
+          borderSide: const BorderSide(color: Color(0xFFE1E4EE)),
         ),
       ),
       items: [
@@ -805,10 +809,10 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
           fontWeight: FontWeight.w600,
           color: isSelected ? Colors.white : const Color(0xFF444444),
         ),
-        selectedColor: const Color(0xFF8E44AD),
+        selectedColor: const Color(0xFF1F2E4D),
         backgroundColor: Colors.white,
         side: BorderSide(
-          color: isSelected ? const Color(0xFF8E44AD) : const Color(0xFFE2E2E2),
+          color: isSelected ? const Color(0xFF1F2E4D) : const Color(0xFFE1E4EE),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       ),
@@ -928,7 +932,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF1F1F1F),
+                    color: Color(0xFF1B1D2E),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -950,9 +954,9 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
 
   Widget _buildCharlaCard(CharlaSeguridad charla) {
     final colorEstado = charla.estado == EstadoCharla.pendiente
-        ? const Color(0xFFE67E22)
+        ? const Color(0xFFF07A1A)
         : charla.estado == EstadoCharla.realizada
-            ? const Color(0xFF8E44AD)
+            ? const Color(0xFF1F2E4D)
             : const Color(0xFF2E9E62);
 
     return Container(
@@ -1017,7 +1021,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
                       style: const TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF1F1F1F),
+                        color: Color(0xFF1B1D2E),
                       ),
                     ),
                     if (charla.categoria != null) ...[
@@ -1036,7 +1040,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
                       '${charla.supervisor} · ${charla.sector}',
                       style: const TextStyle(
                         fontSize: 14,
-                        color: Color(0xFF6B6B6B),
+                        color: Color(0xFF6B7084),
                       ),
                     ),
                     if (charla.generadaDesdeProgramaSegura &&
@@ -1047,7 +1051,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF0A6784),
+                          color: Color(0xFF3A4D78),
                         ),
                       ),
                     ],
@@ -1088,7 +1092,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
             width: double.infinity,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8F8F8),
+              color: const Color(0xFFF7F8FB),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Column(
@@ -1285,7 +1289,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
                 OutlinedButton.icon(
                   onPressed: () => _abrirEvidencias(charla),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF8E44AD),
+                    foregroundColor: const Color(0xFF1F2E4D),
                     side: const BorderSide(color: Color(0xFFD8C4E6)),
                     minimumSize: const Size(double.infinity, 46),
                     shape: RoundedRectangleBorder(
@@ -1299,7 +1303,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
                   onPressed:
                       _exportandoPdf ? null : () => _descargarCharlaPdf(charla),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF8E44AD),
+                    foregroundColor: const Color(0xFF1F2E4D),
                     side: const BorderSide(color: Color(0xFFD8C4E6)),
                     minimumSize: const Size(double.infinity, 46),
                     shape: RoundedRectangleBorder(
@@ -1347,7 +1351,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
                     elevation: 0,
                     backgroundColor: colorEstado,
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor: const Color(0xFFE4E4E4),
+                    disabledBackgroundColor: const Color(0xFFE1E4EE),
                     disabledForegroundColor: const Color(0xFF6F6F6F),
                     minimumSize: const Size.fromHeight(48),
                     shape: RoundedRectangleBorder(
@@ -1360,14 +1364,17 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
               ),
               const SizedBox(width: 10),
               IconButton(
-                onPressed: () => _confirmarEliminacion(charla),
+                tooltip: charla.anulada
+                    ? 'Anulada: ${charla.motivoAnulacion ?? ''}'
+                    : 'Anular con motivo',
+                onPressed: charla.anulada ? null : () => _anularCharla(charla),
                 style: IconButton.styleFrom(
                   backgroundColor: const Color(0xFFF3F3F3),
                   minimumSize: const Size(48, 48),
                 ),
-                icon: const Icon(
-                  Icons.delete_outline,
-                  color: Color(0xFF7A7A7A),
+                icon: Icon(
+                  charla.anulada ? Icons.block : Icons.block_outlined,
+                  color: const Color(0xFF7A7A7A),
                 ),
               ),
             ],
@@ -1398,7 +1405,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
           const Icon(
             Icons.groups_2_outlined,
             size: 42,
-            color: Color(0xFF8E44AD),
+            color: Color(0xFF1F2E4D),
           ),
           const SizedBox(height: 12),
           const Text(
@@ -1406,7 +1413,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF1F1F1F),
+              color: Color(0xFF1B1D2E),
             ),
             textAlign: TextAlign.center,
           ),
@@ -1417,7 +1424,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
                 : 'Registra una nueva charla diaria o cambia el filtro para revisar otros registros.',
             style: const TextStyle(
               fontSize: 14,
-              color: Color(0xFF6B6B6B),
+              color: Color(0xFF6B7084),
               height: 1.4,
             ),
             textAlign: TextAlign.center,
@@ -1475,7 +1482,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
       if (supervisoresSinCharlaHoy.isNotEmpty)
         _buildAlertaCard(
           icono: Icons.person_search_outlined,
-          color: const Color(0xFFE67E22),
+          color: const Color(0xFFF07A1A),
           titulo: 'Supervisores sin charla hoy',
           descripcion:
               '${supervisoresSinCharlaHoy.map((item) => item.nombre).join(', ')} aún no registra charla en esta obra.',
@@ -1491,7 +1498,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
       if (pendientes > 0)
         _buildAlertaCard(
           icono: Icons.pending_actions_outlined,
-          color: const Color(0xFF8E44AD),
+          color: const Color(0xFF1F2E4D),
           titulo: 'Charlas pendientes de cierre',
           descripcion:
               'Hay $pendientes charla(s) que todavía no terminan su ciclo de seguimiento.',
@@ -1499,7 +1506,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
     ];
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F4F7),
+      backgroundColor: const Color(0xFFF3F4F9),
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
@@ -1527,7 +1534,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
               style: const TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF1F1F1F),
+                color: Color(0xFF1B1D2E),
               ),
             ),
             const SizedBox(height: 8),
@@ -1539,7 +1546,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
                       : 'Ejecuta las charlas que el prevencionista dejó planificadas para la obra. Confirma asistencia, extras, firmas y evidencia del turno.',
               style: const TextStyle(
                 fontSize: 15,
-                color: Color(0xFF6B6B6B),
+                color: Color(0xFF6B7084),
                 height: 1.4,
               ),
             ),
@@ -1550,14 +1557,14 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE4E4E4)),
+                  border: Border.all(color: const Color(0xFFE1E4EE)),
                 ),
                 child: Text(
                   'Obra activa: ${obra.nombre}',
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF1F1F1F),
+                    color: Color(0xFF1B1D2E),
                   ),
                 ),
               ),
@@ -1598,7 +1605,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
                       child: _buildResumenCard(
                         titulo: 'Charlas de hoy',
                         valor: hoy.toString(),
-                        color: const Color(0xFF8E44AD),
+                        color: const Color(0xFF1F2E4D),
                         icono: Icons.today_outlined,
                         isSelected: _filtroSeleccionado == FiltroCharla.todas &&
                             _filtroPeriodo == FiltroPeriodoCharla.hoy &&
@@ -1617,7 +1624,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
                       child: _buildResumenCard(
                         titulo: 'Esta semana',
                         valor: estaSemana.toString(),
-                        color: const Color(0xFFE67E22),
+                        color: const Color(0xFFF07A1A),
                         icono: Icons.date_range_outlined,
                         isSelected: _filtroSeleccionado == FiltroCharla.todas &&
                             _filtroPeriodo == FiltroPeriodoCharla.semana &&
@@ -1662,7 +1669,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF1F1F1F),
+                color: Color(0xFF1B1D2E),
               ),
             ),
             const SizedBox(height: 12),
@@ -1695,7 +1702,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
-                  borderSide: const BorderSide(color: Color(0xFFE2E2E2)),
+                  borderSide: const BorderSide(color: Color(0xFFE1E4EE)),
                 ),
               ),
             ),
@@ -1747,7 +1754,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF1F1F1F),
+                color: Color(0xFF1B1D2E),
               ),
             ),
             const SizedBox(height: 10),
@@ -1780,7 +1787,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF1F1F1F),
+                color: Color(0xFF1B1D2E),
               ),
             ),
             const SizedBox(height: 10),
@@ -1830,7 +1837,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF1F1F1F),
+                color: Color(0xFF1B1D2E),
               ),
             ),
             const SizedBox(height: 10),
@@ -1887,7 +1894,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF1F1F1F),
+                      color: Color(0xFF1B1D2E),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -1896,7 +1903,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFE4E4E4)),
+                      border: Border.all(color: const Color(0xFFE1E4EE)),
                     ),
                     child: Text(
                       'Mostrando ${charlas.length} de ${charlasBase.length} charla(s) del historial.',
@@ -1924,7 +1931,7 @@ class _CharlasSeguridadPageState extends State<CharlasSeguridadPage> {
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF1F1F1F),
+                  color: Color(0xFF1B1D2E),
                 ),
               ),
               const SizedBox(height: 12),

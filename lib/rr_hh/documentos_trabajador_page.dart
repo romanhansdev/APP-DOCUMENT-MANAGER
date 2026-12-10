@@ -1,6 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:open_file/open_file.dart';
+import 'package:document_manager/core/platform/abrir_archivo.dart';
 
 import '../data/contratos_data.dart';
 import '../data/documentos_trabajador_data.dart';
@@ -128,7 +128,7 @@ class _DocumentosTrabajadorPageState extends State<DocumentosTrabajadorPage> {
       return;
     }
 
-    await OpenFile.open(path);
+    await abrirArchivo(path);
   }
 
   String _formatearFecha(dynamic fecha) {
@@ -458,6 +458,6 @@ class _DocumentosTrabajadorPageState extends State<DocumentosTrabajadorPage> {
       return;
     }
 
-    await OpenFile.open(path);
+    await abrirArchivo(path);
   }
 }

@@ -403,7 +403,7 @@ class FloorPlanPainter extends CustomPainter {
         .map((punto) => Offset(punto.dx * size.width, punto.dy * size.height))
         .toList();
     final paint = Paint()
-      ..color = const Color(0xFF1565C0)
+      ..color = const Color(0xFF1F2E4D)
       ..strokeWidth = 2.5
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round;
@@ -417,11 +417,11 @@ class FloorPlanPainter extends CustomPainter {
       canvas.drawLine(
         puntos.last,
         puntos.first,
-        paint..color = const Color(0xFF1565C0).withValues(alpha: 0.45),
+        paint..color = const Color(0xFF1F2E4D).withValues(alpha: 0.45),
       );
     }
 
-    final pointPaint = Paint()..color = const Color(0xFF1565C0);
+    final pointPaint = Paint()..color = const Color(0xFF1F2E4D);
     for (final punto in puntos) {
       canvas.drawCircle(punto, 5, pointPaint);
       canvas.drawCircle(

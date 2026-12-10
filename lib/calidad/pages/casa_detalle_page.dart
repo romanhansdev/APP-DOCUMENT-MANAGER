@@ -223,7 +223,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
         ),
         icon: const Icon(
           Icons.timeline_outlined,
-          color: Color(0xFF2B5876),
+          color: Color(0xFF1F2E4D),
         ),
       ),
       IconButton(
@@ -234,7 +234,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
         ),
         icon: const Icon(
           Icons.edit_outlined,
-          color: Color(0xFF2B5876),
+          color: Color(0xFF1F2E4D),
         ),
       ),
       IconButton(
@@ -791,11 +791,11 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
         _observacionesRepository.obtenerPorCasa(casa.id).length;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FB),
+      backgroundColor: const Color(0xFFF3F4F9),
       appBar: AppBar(
         title: Text(casa.nombre),
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF274055),
+        foregroundColor: const Color(0xFF1F2E4D),
         elevation: 0,
       ),
       body: ListView(
@@ -808,15 +808,15 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
               borderRadius: BorderRadius.circular(28),
               gradient: const LinearGradient(
                 colors: [
-                  Color(0xFFEEF5FB),
-                  Color(0xFFD9E9F6),
+                  Color(0xFFEEF0F7),
+                  Color(0xFFDDE2EF),
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF274055).withValues(alpha: 0.08),
+                  color: const Color(0xFF1F2E4D).withValues(alpha: 0.08),
                   blurRadius: 18,
                   offset: const Offset(0, 8),
                 ),
@@ -834,7 +834,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
                         style: const TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF22313F),
+                          color: Color(0xFF1B1D2E),
                         ),
                       ),
                     ),
@@ -843,7 +843,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
                       onPressed: () => _editarNombreUnidad(casa),
                       icon: const Icon(Icons.edit_outlined),
                       tooltip: 'Editar nombre',
-                      color: const Color(0xFF2B5876),
+                      color: const Color(0xFF1F2E4D),
                       style: IconButton.styleFrom(
                         backgroundColor: Colors.white.withValues(alpha: 0.74),
                         shape: RoundedRectangleBorder(
@@ -858,7 +858,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
                   '${casa.tipo} · ${casa.estadoGeneral.etiqueta}',
                   style: const TextStyle(
                     fontSize: 13,
-                    color: Color(0xFF66788A),
+                    color: Color(0xFF6B7084),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -867,7 +867,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
                   style: TextStyle(
                     fontSize: 14,
                     height: 1.45,
-                    color: Color(0xFF22313F),
+                    color: Color(0xFF1B1D2E),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -913,10 +913,10 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFE1EAF2)),
+              border: Border.all(color: const Color(0xFFE1E4EE)),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF274055).withValues(alpha: 0.04),
+                  color: const Color(0xFF1F2E4D).withValues(alpha: 0.04),
                   blurRadius: 12,
                   offset: const Offset(0, 6),
                 ),
@@ -937,7 +937,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF22313F),
+                                color: Color(0xFF1B1D2E),
                               ),
                             ),
                           ),
@@ -946,7 +946,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
                             icon: const Icon(Icons.add_task_outlined),
                             label: const Text('Crear partida'),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF2B5876),
+                              backgroundColor: const Color(0xFF1F2E4D),
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 14,
@@ -969,7 +969,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF22313F),
+                            color: Color(0xFF1B1D2E),
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -980,7 +980,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
                             icon: const Icon(Icons.add_task_outlined),
                             label: const Text('Crear partida'),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF2B5876),
+                              backgroundColor: const Color(0xFF1F2E4D),
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 14,
@@ -1002,7 +1002,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
                   style: TextStyle(
                     fontSize: 13,
                     height: 1.4,
-                    color: Color(0xFF66788A),
+                    color: Color(0xFF6B7084),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -1018,7 +1018,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
                       'Todavia no hay partidas creadas para esta unidad.',
                       style: TextStyle(
                         fontSize: 13,
-                        color: Color(0xFF66788A),
+                        color: Color(0xFF6B7084),
                       ),
                     ),
                   )
@@ -1049,7 +1049,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
                                     color: const Color(0xFFF9FBFD),
                                     borderRadius: BorderRadius.circular(18),
                                     border: Border.all(
-                                      color: const Color(0xFFE1EAF2),
+                                      color: const Color(0xFFE1E4EE),
                                     ),
                                   ),
                                   child: compacta
@@ -1066,7 +1066,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
                                                       const EdgeInsets.all(10),
                                                   decoration: BoxDecoration(
                                                     color:
-                                                        const Color(0xFFEAF3FA),
+                                                        const Color(0xFFEEF0F7),
                                                     borderRadius:
                                                         BorderRadius.circular(
                                                             14),
@@ -1077,7 +1077,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
                                                       fontSize: 11,
                                                       fontWeight:
                                                           FontWeight.w700,
-                                                      color: Color(0xFF2B5876),
+                                                      color: Color(0xFF1F2E4D),
                                                     ),
                                                   ),
                                                 ),
@@ -1095,7 +1095,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
                                                           fontWeight:
                                                               FontWeight.w700,
                                                           color:
-                                                              Color(0xFF22313F),
+                                                              Color(0xFF1B1D2E),
                                                         ),
                                                       ),
                                                       const SizedBox(height: 4),
@@ -1108,7 +1108,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
                                                         style: const TextStyle(
                                                           fontSize: 13,
                                                           color:
-                                                              Color(0xFF66788A),
+                                                              Color(0xFF6B7084),
                                                         ),
                                                       ),
                                                     ],
@@ -1152,7 +1152,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
                                             Container(
                                               padding: const EdgeInsets.all(10),
                                               decoration: BoxDecoration(
-                                                color: const Color(0xFFEAF3FA),
+                                                color: const Color(0xFFEEF0F7),
                                                 borderRadius:
                                                     BorderRadius.circular(14),
                                               ),
@@ -1161,7 +1161,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
                                                 style: const TextStyle(
                                                   fontSize: 11,
                                                   fontWeight: FontWeight.w700,
-                                                  color: Color(0xFF2B5876),
+                                                  color: Color(0xFF1F2E4D),
                                                 ),
                                               ),
                                             ),
@@ -1177,7 +1177,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
                                                       fontSize: 15,
                                                       fontWeight:
                                                           FontWeight.w700,
-                                                      color: Color(0xFF22313F),
+                                                      color: Color(0xFF1B1D2E),
                                                     ),
                                                   ),
                                                   const SizedBox(height: 4),
@@ -1187,7 +1187,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
                                                         : partida.descripcion,
                                                     style: const TextStyle(
                                                       fontSize: 13,
-                                                      color: Color(0xFF66788A),
+                                                      color: Color(0xFF6B7084),
                                                     ),
                                                   ),
                                                   const SizedBox(height: 8),
@@ -1264,10 +1264,10 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: const Color(0xFFE1EAF2)),
+          border: Border.all(color: const Color(0xFFE1E4EE)),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF274055).withValues(alpha: 0.04),
+              color: const Color(0xFF1F2E4D).withValues(alpha: 0.04),
               blurRadius: 12,
               offset: const Offset(0, 6),
             ),
@@ -1278,12 +1278,12 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFFEAF3FA),
+                color: const Color(0xFFEEF0F7),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Icon(
                 icono,
-                color: const Color(0xFF2B5876),
+                color: const Color(0xFF1F2E4D),
                 size: 24,
               ),
             ),
@@ -1297,7 +1297,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
                     style: const TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF22313F),
+                      color: Color(0xFF1B1D2E),
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -1306,7 +1306,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
                     style: const TextStyle(
                       fontSize: 13,
                       height: 1.35,
-                      color: Color(0xFF66788A),
+                      color: Color(0xFF6B7084),
                     ),
                   ),
                 ],
@@ -1316,7 +1316,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
             const Icon(
               Icons.arrow_forward_ios,
               size: 16,
-              color: Color(0xFF90A5B7),
+              color: Color(0xFF8A8FA3),
             ),
           ],
         ),
@@ -1336,7 +1336,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
         style: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: Color(0xFF2B5876),
+          color: Color(0xFF1F2E4D),
         ),
       ),
     );
@@ -1346,7 +1346,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFFEAF3FA),
+        color: const Color(0xFFEEF0F7),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
@@ -1354,7 +1354,7 @@ class _CasaDetallePageState extends State<CasaDetallePage> {
         style: const TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w600,
-          color: Color(0xFF2B5876),
+          color: Color(0xFF1F2E4D),
         ),
       ),
     );

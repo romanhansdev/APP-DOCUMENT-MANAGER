@@ -1,7 +1,7 @@
 // carpeta_personalizada_page.dart
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:open_file/open_file.dart';
+import 'package:document_manager/core/platform/abrir_archivo.dart' as sistema;
 
 class CarpetaPersonalizadaPage extends StatefulWidget {
   const CarpetaPersonalizadaPage({super.key});
@@ -30,7 +30,8 @@ class _CarpetaPersonalizadaPageState extends State<CarpetaPersonalizadaPage> {
 
   // Método para abrir un archivo
   void abrirArchivo(PlatformFile archivo) {
-    OpenFile.open(archivo.path);
+    final ruta = archivo.path;
+    if (ruta != null) sistema.abrirArchivo(ruta);
   }
 
   @override

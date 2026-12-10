@@ -1229,7 +1229,7 @@ class _SueldosPlanillaPageState extends State<SueldosPlanillaPage> {
                     _buildAttendanceSummaryChip(
                       label: 'Medio dia',
                       value: totalMedioDia.toString(),
-                      foreground: const Color(0xFF4A7BB7),
+                      foreground: const Color(0xFF3A4D78),
                       background: const Color(0xFFE8F1FF),
                     ),
                     _buildAttendanceSummaryChip(
@@ -1257,7 +1257,7 @@ class _SueldosPlanillaPageState extends State<SueldosPlanillaPage> {
                     ),
                     _buildAttendanceLegendItem(
                       label: 'Medio dia',
-                      color: const Color(0xFF4A7BB7),
+                      color: const Color(0xFF3A4D78),
                     ),
                     _buildAttendanceLegendItem(
                       label: 'Ausente',
@@ -1462,11 +1462,11 @@ class _SueldosPlanillaPageState extends State<SueldosPlanillaPage> {
       case EstadoAsistenciaPlanilla.presente:
         return Colors.white70;
       case EstadoAsistenciaPlanilla.medioDia:
-        return const Color(0xFF4A7BB7);
+        return const Color(0xFF3A4D78);
       case EstadoAsistenciaPlanilla.ausente:
         return const Color(0xFFC75A5A);
       case EstadoAsistenciaPlanilla.aPrestamo:
-        return const Color(0xFF7B61A8);
+        return const Color(0xFF3A4D78);
       case EstadoAsistenciaPlanilla.pendiente:
         return RrhhUi.textMuted;
     }
@@ -1487,11 +1487,11 @@ class _SueldosPlanillaPageState extends State<SueldosPlanillaPage> {
       case EstadoAsistenciaPlanilla.presente:
         return RrhhUi.primaryDark;
       case EstadoAsistenciaPlanilla.medioDia:
-        return const Color(0xFF4A7BB7);
+        return const Color(0xFF3A4D78);
       case EstadoAsistenciaPlanilla.ausente:
         return const Color(0xFFC75A5A);
       case EstadoAsistenciaPlanilla.aPrestamo:
-        return const Color(0xFF7B61A8);
+        return const Color(0xFF3A4D78);
       case EstadoAsistenciaPlanilla.pendiente:
         return RrhhUi.textMuted;
     }

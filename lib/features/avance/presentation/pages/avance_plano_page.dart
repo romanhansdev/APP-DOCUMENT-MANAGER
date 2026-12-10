@@ -502,7 +502,7 @@ class _AvancePlanoPageState extends ConsumerState<AvancePlanoPage> {
     final partidasAsync = ref.watch(partidasProvider(widget.proyectoId));
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FB),
+      backgroundColor: const Color(0xFFF3F4F9),
       appBar: AppBar(
         backgroundColor: Colors.white.withValues(alpha: 0.72),
         foregroundColor: const Color(0xFF193247),
@@ -574,7 +574,7 @@ class _AvancePlanoPageState extends ConsumerState<AvancePlanoPage> {
             children: [
               if (!_planoAmplio)
                 Material(
-                  color: const Color(0xFFF4F7FB),
+                  color: const Color(0xFFF3F4F9),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
                     child: Row(
@@ -600,7 +600,7 @@ class _AvancePlanoPageState extends ConsumerState<AvancePlanoPage> {
                             side: BorderSide.none,
                             backgroundColor: Color(0xFFD8ECFA),
                             labelStyle: TextStyle(
-                              color: Color(0xFF194762),
+                              color: Color(0xFF15203A),
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -663,7 +663,7 @@ class _AvancePlanoPageState extends ConsumerState<AvancePlanoPage> {
                                             label: const Text('Partida'),
                                             style: FilledButton.styleFrom(
                                               backgroundColor:
-                                                  const Color(0xFF2A7198),
+                                                  const Color(0xFF3A4D78),
                                               foregroundColor: Colors.white,
                                               textStyle: const TextStyle(
                                                 fontWeight: FontWeight.w800,
@@ -682,7 +682,7 @@ class _AvancePlanoPageState extends ConsumerState<AvancePlanoPage> {
                                               backgroundColor:
                                                   const Color(0xFFDCEEF8),
                                               foregroundColor:
-                                                  const Color(0xFF194762),
+                                                  const Color(0xFF15203A),
                                             ),
                                           ),
                                         ],
@@ -864,7 +864,7 @@ class _PlanoPillSelector extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.layers_outlined, color: Color(0xFF2A7198)),
+            const Icon(Icons.layers_outlined, color: Color(0xFF3A4D78)),
             const SizedBox(width: 10),
             Flexible(
               child: Text(
@@ -985,7 +985,7 @@ class _PartidaAvanceCard extends StatelessWidget {
               color: atraso.atrasado
                   ? colorPorHacer
                   : selected
-                      ? const Color(0xFF2A7198)
+                      ? const Color(0xFF3A4D78)
                       : const Color(0xFFE4EAF1),
               width: atraso.atrasado || selected ? 2 : 0,
             ),

@@ -130,7 +130,7 @@ class _CrearUsuarioPrevencionPageState
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFF1F1F1F), width: 1.4),
+        borderSide: const BorderSide(color: Color(0xFF1B1D2E), width: 1.4),
       ),
     );
   }
@@ -141,7 +141,7 @@ class _CrearUsuarioPrevencionPageState
     final rolObjetivo = _rolObjetivo;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F4F7),
+      backgroundColor: const Color(0xFFF3F4F9),
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
@@ -163,7 +163,7 @@ class _CrearUsuarioPrevencionPageState
                       style: const TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF1F1F1F),
+                        color: Color(0xFF1B1D2E),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -174,7 +174,7 @@ class _CrearUsuarioPrevencionPageState
                       ),
                       style: const TextStyle(
                         fontSize: 15,
-                        color: Color(0xFF6B6B6B),
+                        color: Color(0xFF6B7084),
                         height: 1.4,
                       ),
                     ),
@@ -185,7 +185,7 @@ class _CrearUsuarioPrevencionPageState
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: const Color(0xFFE6E6E6)),
+                          border: Border.all(color: const Color(0xFFE1E4EE)),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -195,7 +195,7 @@ class _CrearUsuarioPrevencionPageState
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF1F1F1F),
+                                color: Color(0xFF1B1D2E),
                               ),
                             ),
                             const SizedBox(height: 14),
@@ -222,7 +222,7 @@ class _CrearUsuarioPrevencionPageState
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: const Color(0xFFE6E6E6)),
+                        border: Border.all(color: const Color(0xFFE1E4EE)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -232,7 +232,7 @@ class _CrearUsuarioPrevencionPageState
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF1F1F1F),
+                              color: Color(0xFF1B1D2E),
                             ),
                           ),
                           const SizedBox(height: 14),
@@ -300,7 +300,7 @@ class _CrearUsuarioPrevencionPageState
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: const Color(0xFFE6E6E6)),
+                        border: Border.all(color: const Color(0xFFE1E4EE)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -310,7 +310,7 @@ class _CrearUsuarioPrevencionPageState
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF1F1F1F),
+                              color: Color(0xFF1B1D2E),
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -322,7 +322,7 @@ class _CrearUsuarioPrevencionPageState
                                     : 'El administrador tendrá visibilidad sobre las obras seleccionadas.',
                             style: const TextStyle(
                               fontSize: 13,
-                              color: Color(0xFF6B6B6B),
+                              color: Color(0xFF6B7084),
                               height: 1.35,
                             ),
                           ),
@@ -349,7 +349,7 @@ class _CrearUsuarioPrevencionPageState
                                 'Cada supervisor queda asociado a una sola obra.',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: Color(0xFF6B6B6B),
+                                  color: Color(0xFF6B7084),
                                 ),
                               ),
                             ),
@@ -371,7 +371,7 @@ class _CrearUsuarioPrevencionPageState
                     ElevatedButton.icon(
                       onPressed: _obrasSeleccionadas.isEmpty ? null : _guardar,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF1F1F1F),
+                        backgroundColor: const Color(0xFF1B1D2E),
                         foregroundColor: Colors.white,
                         minimumSize: const Size(double.infinity, 52),
                         shape: RoundedRectangleBorder(

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
+import '../../cumplimiento/widgets/dialogos.dart';
 import '../data/prevencion_session.dart';
 import '../data/riesgos_data.dart';
 import '../models/riesgo_model.dart';
@@ -12,6 +13,7 @@ import '../models/usuario_prevencion_model.dart';
 import '../services/riesgo_pdf_service.dart';
 import 'riesgo_detalle_page.dart';
 import 'nuevo_riesgo_page.dart';
+import 'package:document_manager/core/platform/escritorio.dart';
 
 enum FiltroRiesgo {
   todos,
@@ -205,30 +207,16 @@ class _RiesgosPageState extends State<RiesgosPage> {
     }
   }
 
-  Future<void> _confirmarEliminacion(Riesgo riesgo) async {
-    final confirmar = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Eliminar riesgo'),
-        content: const Text(
-          '¿Deseas eliminar este registro? Esta acción no se puede deshacer.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Eliminar'),
-          ),
-        ],
-      ),
+  Future<void> _anularRiesgo(Riesgo riesgo) async {
+    if (riesgo.anulado) return;
+    final motivo = await pedirMotivoAnulacion(context, que: 'el riesgo');
+    if (motivo == null || !mounted) return;
+    _repository.anularRiesgo(
+      riesgo.id,
+      motivo: motivo,
+      usuario: PrevencionSession.instance.usuarioActivo?.nombre ?? '',
     );
-
-    if (confirmar == true) {
-      _repository.eliminarRiesgo(riesgo.id);
-    }
+    avisar(context, 'Riesgo anulado. Queda en el historial con su motivo.');
   }
 
   Future<void> _avanzarEstadoRiesgo(Riesgo riesgo) async {
@@ -258,7 +246,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
 
       try {
         final foto = await _picker.pickImage(
-          source: source,
+          source: fuenteImagenSegura(source),
           imageQuality: 85,
         );
 
@@ -335,7 +323,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF1F1F1F),
+                        color: Color(0xFF1B1D2E),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -343,7 +331,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
                       'Para marcarlo como levantado, debes dejar al menos una foto del levantamiento real en terreno.',
                       style: TextStyle(
                         fontSize: 14,
-                        color: Color(0xFF6B6B6B),
+                        color: Color(0xFF6B7084),
                         height: 1.4,
                       ),
                     ),
@@ -434,7 +422,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
                         hintText:
                             'Ej: Se instaló la barrera, se retiró el riesgo y se verificó el cierre.',
                         filled: true,
-                        fillColor: const Color(0xFFF8F8F8),
+                        fillColor: const Color(0xFFF7F8FB),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
                           borderSide: BorderSide.none,
@@ -442,7 +430,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
                           borderSide: const BorderSide(
-                            color: Color(0xFFE2E2E2),
+                            color: Color(0xFFE1E4EE),
                           ),
                         ),
                       ),
@@ -626,7 +614,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF1F1F1F),
+                        color: Color(0xFF1B1D2E),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -634,7 +622,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
                       descripcionDestino,
                       style: const TextStyle(
                         fontSize: 14,
-                        color: Color(0xFF6B6B6B),
+                        color: Color(0xFF6B7084),
                         height: 1.4,
                       ),
                     ),
@@ -645,7 +633,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
                         titulo: 'Se comunica a',
                         valor:
                             '${comunicadoSeleccionado.nombre} · ${comunicadoSeleccionado.rol.etiqueta}',
-                        color: const Color(0xFF1F1F1F),
+                        color: const Color(0xFF1B1D2E),
                         icono: Icons.person_pin_circle_outlined,
                       ),
                     if (usuario.rol == RolPrevencion.jefePrevencion &&
@@ -665,7 +653,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
                         decoration: InputDecoration(
                           labelText: 'Se comunica a',
                           filled: true,
-                          fillColor: const Color(0xFFF8F8F8),
+                          fillColor: const Color(0xFFF7F8FB),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
                             borderSide: BorderSide.none,
@@ -673,7 +661,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
                             borderSide: const BorderSide(
-                              color: Color(0xFFE2E2E2),
+                              color: Color(0xFFE1E4EE),
                             ),
                           ),
                         ),
@@ -703,7 +691,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
                         decoration: InputDecoration(
                           labelText: 'Responsable del levantamiento',
                           filled: true,
-                          fillColor: const Color(0xFFF8F8F8),
+                          fillColor: const Color(0xFFF7F8FB),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
                             borderSide: BorderSide.none,
@@ -711,7 +699,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
                             borderSide: const BorderSide(
-                              color: Color(0xFFE2E2E2),
+                              color: Color(0xFFE1E4EE),
                             ),
                           ),
                         ),
@@ -742,7 +730,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
                             'No hay supervisores asignados a esta obra. Puedes adjudicarte el levantamiento para gestionarlo tú mismo.',
                             style: TextStyle(
                               fontSize: 12,
-                              color: Color(0xFFE67E22),
+                              color: Color(0xFFF07A1A),
                               height: 1.35,
                             ),
                           ),
@@ -760,7 +748,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
                       _buildAccionInfoCard(
                         titulo: 'Se comunica a',
                         valor: '${responsableSeleccionado.nombre} · Supervisor',
-                        color: const Color(0xFF1F1F1F),
+                        color: const Color(0xFF1B1D2E),
                         icono: Icons.person_pin_circle_outlined,
                       ),
                     ],
@@ -774,7 +762,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
                         hintText:
                             'Ej:\n1. Delimitar el área.\n2. Instalar barandas temporales.\n3. Validar cierre seguro con evidencia.',
                         filled: true,
-                        fillColor: const Color(0xFFF8F8F8),
+                        fillColor: const Color(0xFFF7F8FB),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
                           borderSide: BorderSide.none,
@@ -782,7 +770,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
                           borderSide: const BorderSide(
-                            color: Color(0xFFE2E2E2),
+                            color: Color(0xFFE1E4EE),
                           ),
                         ),
                       ),
@@ -797,7 +785,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
                         hintText:
                             'Ej: Coordinar hoy mismo la instalación de las medidas y confirmar con fotos.',
                         filled: true,
-                        fillColor: const Color(0xFFF8F8F8),
+                        fillColor: const Color(0xFFF7F8FB),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
                           borderSide: BorderSide.none,
@@ -805,7 +793,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
                           borderSide: const BorderSide(
-                            color: Color(0xFFE2E2E2),
+                            color: Color(0xFFE1E4EE),
                           ),
                         ),
                       ),
@@ -988,7 +976,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
                       style: const TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF1F1F1F),
+                        color: Color(0xFF1B1D2E),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -996,7 +984,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
                       titulo,
                       style: const TextStyle(
                         fontSize: 13,
-                        color: Color(0xFF6B6B6B),
+                        color: Color(0xFF6B7084),
                       ),
                     ),
                   ],
@@ -1042,7 +1030,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
         selectedColor: const Color(0xFFD94B4B),
         backgroundColor: Colors.white,
         side: BorderSide(
-          color: isSelected ? const Color(0xFFD94B4B) : const Color(0xFFE2E2E2),
+          color: isSelected ? const Color(0xFFD94B4B) : const Color(0xFFE1E4EE),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       ),
@@ -1138,7 +1126,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF2455A6),
+                      color: Color(0xFF1F2E4D),
                     ),
                   ),
                   if (riesgo.usuarioComunicadoNombre.trim().isNotEmpty) ...[
@@ -1237,8 +1225,8 @@ class _RiesgosPageState extends State<RiesgosPage> {
                     );
                   },
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF0A6784),
-                    side: const BorderSide(color: Color(0xFF0A6784)),
+                    foregroundColor: const Color(0xFF3A4D78),
+                    side: const BorderSide(color: Color(0xFF3A4D78)),
                     minimumSize: const Size(0, 44),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -1255,7 +1243,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
                     elevation: 0,
                     backgroundColor: colorNivel,
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor: const Color(0xFFE4E4E4),
+                    disabledBackgroundColor: const Color(0xFFE1E4EE),
                     disabledForegroundColor: const Color(0xFF6F6F6F),
                     minimumSize: const Size(0, 44),
                     shape: RoundedRectangleBorder(
@@ -1285,14 +1273,18 @@ class _RiesgosPageState extends State<RiesgosPage> {
                   Expanded(child: primaryActions.last),
                   const SizedBox(width: 10),
                   IconButton(
-                    onPressed: () => _confirmarEliminacion(riesgo),
+                    tooltip: riesgo.anulado
+                        ? 'Anulado: ${riesgo.motivoAnulacion ?? ''}'
+                        : 'Anular con motivo',
+                    onPressed:
+                        riesgo.anulado ? null : () => _anularRiesgo(riesgo),
                     style: IconButton.styleFrom(
                       backgroundColor: const Color(0xFFF3F3F3),
                       minimumSize: const Size(44, 44),
                     ),
-                    icon: const Icon(
-                      Icons.delete_outline,
-                      color: Color(0xFF7A7A7A),
+                    icon: Icon(
+                      riesgo.anulado ? Icons.block : Icons.block_outlined,
+                      color: const Color(0xFF7A7A7A),
                     ),
                   ),
                 ],
@@ -1468,7 +1460,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
             );
           },
           style: OutlinedButton.styleFrom(
-            foregroundColor: const Color(0xFF0A6784),
+            foregroundColor: const Color(0xFF3A4D78),
             side: const BorderSide(color: Color(0xFFD8E5EC)),
             minimumSize: const Size(double.infinity, 48),
             shape: RoundedRectangleBorder(
@@ -1489,7 +1481,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
   Color _colorEstadoTexto(EstadoRiesgo estado) {
     switch (estado) {
       case EstadoRiesgo.pendiente:
-        return const Color(0xFFE67E22);
+        return const Color(0xFFF07A1A);
       case EstadoRiesgo.enRevision:
         return const Color(0xFF607D8B);
       case EstadoRiesgo.controlado:
@@ -1571,7 +1563,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF1F1F1F),
+              color: Color(0xFF1B1D2E),
             ),
             textAlign: TextAlign.center,
           ),
@@ -1580,7 +1572,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
             'Crea un nuevo riesgo o cambia el filtro para revisar otros hallazgos registrados.',
             style: TextStyle(
               fontSize: 14,
-              color: Color(0xFF6B6B6B),
+              color: Color(0xFF6B7084),
               height: 1.4,
             ),
             textAlign: TextAlign.center,
@@ -1610,7 +1602,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
         .length;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F4F7),
+      backgroundColor: const Color(0xFFF3F4F9),
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
@@ -1633,7 +1625,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
               style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF1F1F1F),
+                color: Color(0xFF1B1D2E),
               ),
             ),
             const SizedBox(height: 8),
@@ -1641,7 +1633,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
               'Registra hallazgos de inspección, adjunta evidencia, asigna responsables y exporta el reporte formal desde la misma base de riesgos.',
               style: TextStyle(
                 fontSize: 15,
-                color: Color(0xFF6B6B6B),
+                color: Color(0xFF6B7084),
                 height: 1.4,
               ),
             ),
@@ -1652,14 +1644,14 @@ class _RiesgosPageState extends State<RiesgosPage> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE4E4E4)),
+                  border: Border.all(color: const Color(0xFFE1E4EE)),
                 ),
                 child: Text(
                   'Obra activa: ${obra.nombre}',
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF1F1F1F),
+                    color: Color(0xFF1B1D2E),
                   ),
                 ),
               ),
@@ -1668,8 +1660,8 @@ class _RiesgosPageState extends State<RiesgosPage> {
             OutlinedButton.icon(
               onPressed: _exportandoPdf ? null : _exportarReporteFiltrado,
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF0A6784),
-                side: const BorderSide(color: Color(0xFF0A6784)),
+                foregroundColor: const Color(0xFF3A4D78),
+                side: const BorderSide(color: Color(0xFF3A4D78)),
                 minimumSize: const Size(double.infinity, 48),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -1786,7 +1778,7 @@ class _RiesgosPageState extends State<RiesgosPage> {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF1F1F1F),
+                color: Color(0xFF1B1D2E),
               ),
             ),
             const SizedBox(height: 12),

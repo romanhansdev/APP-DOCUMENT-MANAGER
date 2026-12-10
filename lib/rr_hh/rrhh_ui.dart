@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 
 class RrhhUi {
-  static const Color background = Color(0xFFF6F2F8);
+  static const Color background = Color(0xFFF3F4F9);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color surfaceSoft = Color(0xFFF1E9F6);
-  static const Color primary = Color(0xFF6F5C87);
-  static const Color primaryDark = Color(0xFF58466E);
-  static const Color accent = Color(0xFFD9C8E8);
-  static const Color border = Color(0xFFE2D6EC);
-  static const Color textPrimary = Color(0xFF2D2435);
-  static const Color textMuted = Color(0xFF7C7187);
+  static const Color surfaceSoft = Color(0xFFEEF0F7);
+  static const Color primary = Color(0xFF1F2E4D);
+  static const Color primaryDark = Color(0xFF1F2E4D);
+  static const Color accent = Color(0xFFC5CEDD);
+  static const Color border = Color(0xFFE1E4EE);
+  static const Color textPrimary = Color(0xFF1B1D2E);
+  static const Color textMuted = Color(0xFF6B7084);
 
   static PreferredSizeWidget appBar(String title) {
     return AppBar(

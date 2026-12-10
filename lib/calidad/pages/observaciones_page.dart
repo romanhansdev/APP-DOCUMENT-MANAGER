@@ -20,6 +20,7 @@ import '../repositories/partidas_repository.dart';
 import '../repositories/proyectos_calidad_repository.dart';
 import '../repositories/usuarios_calidad_repository.dart';
 import '../services/calidad_observaciones_pdf_service.dart';
+import 'package:document_manager/core/platform/escritorio.dart';
 
 /// =======================================
 /// PANTALLA: OBSERVACIONES POR CASA
@@ -310,7 +311,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                 }
 
                 final image = await _imagePicker.pickImage(
-                  source: ImageSource.camera,
+                  source: fuenteImagenSegura(ImageSource.camera),
                   imageQuality: 84,
                   maxWidth: 1600,
                   maxHeight: 1600,
@@ -448,7 +449,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                         width: double.infinity,
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEAF3FA),
+                          color: const Color(0xFFEEF0F7),
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Text(
@@ -456,7 +457,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF2B5876),
+                            color: Color(0xFF1F2E4D),
                           ),
                         ),
                       ),
@@ -524,7 +525,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                               'Sin espacios creados en este nivel. La observación quedará asociada al nivel seleccionado.',
                               style: TextStyle(
                                 fontSize: 13,
-                                color: Color(0xFF66788A),
+                                color: Color(0xFF6B7084),
                               ),
                             );
                           }
@@ -622,7 +623,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                           width: double.infinity,
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEAF3FA),
+                            color: const Color(0xFFEEF0F7),
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
                               color: const Color(0xFFD7E6F1),
@@ -639,7 +640,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                                 child: Text(
                                   'Foto cargada. La evidencia quedará guardada con la observación.',
                                   style: TextStyle(
-                                    color: Color(0xFF0B2942),
+                                    color: Color(0xFF15203A),
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -829,7 +830,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
   ) async {
     try {
       final imagen = await _imagePicker.pickImage(
-        source: ImageSource.gallery,
+        source: fuenteImagenSegura(ImageSource.gallery),
         imageQuality: 92,
       );
 
@@ -1040,7 +1041,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF2B5876),
+              color: Color(0xFF1F2E4D),
             ),
           ),
           const SizedBox(height: 8),
@@ -1098,7 +1099,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: const Color(0xFFEAF3FA),
+              color: const Color(0xFFEEF0F7),
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Icon(
@@ -1116,7 +1117,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF0B2942),
+                    color: Color(0xFF15203A),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -1128,7 +1129,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 12,
-                    color: Color(0xFF66788A),
+                    color: Color(0xFF6B7084),
                   ),
                 ),
               ],
@@ -1207,7 +1208,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                             child: Text(
                               'Archivo de plano cargado como referencia',
                               style: TextStyle(
-                                color: Color(0xFF0B2942),
+                                color: Color(0xFF15203A),
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -1299,7 +1300,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF0B2942),
+                          color: Color(0xFF15203A),
                         ),
                       ),
                     ),
@@ -1317,7 +1318,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF0B2942),
+                    color: Color(0xFF15203A),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -1325,7 +1326,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                   _fotoTexto(observacion),
                   style: const TextStyle(
                     fontSize: 12,
-                    color: Color(0xFF66788A),
+                    color: Color(0xFF6B7084),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -1333,7 +1334,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                   observacion.creadaPor ?? 'Supervisor obra',
                   style: const TextStyle(
                     fontSize: 12,
-                    color: Color(0xFF66788A),
+                    color: Color(0xFF6B7084),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -1342,7 +1343,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF0B2942),
+                    color: Color(0xFF15203A),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -1454,7 +1455,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
       appBar: AppBar(
         title: const Text('Calidad'),
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF0B2942),
+        foregroundColor: const Color(0xFF15203A),
         elevation: 0,
         actions: [
           Padding(
@@ -1482,13 +1483,13 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
               style: TextStyle(
                 fontSize: 26,
                 fontWeight: FontWeight.w800,
-                color: Color(0xFF0B2942),
+                color: Color(0xFF15203A),
               ),
             ),
             const SizedBox(height: 4),
             Text(
               'Proyecto: ${proyecto?.nombre ?? casa.proyectoId}',
-              style: const TextStyle(fontSize: 14, color: Color(0xFF66788A)),
+              style: const TextStyle(fontSize: 14, color: Color(0xFF6B7084)),
             ),
             const SizedBox(height: 18),
             Flex(
@@ -1539,7 +1540,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF0B2942),
+                            color: Color(0xFF15203A),
                           ),
                         ),
                       ),
@@ -1562,7 +1563,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                               : '${observacionesNivel.length} observación(es) en ${nivelPlanoActivo.etiqueta}. $pendientes pendiente(s) en total.',
                           style: const TextStyle(
                             height: 1.35,
-                            color: Color(0xFF0B2942),
+                            color: Color(0xFF15203A),
                           ),
                         ),
                       ),
@@ -1589,7 +1590,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                               'Avance',
                               style: TextStyle(
                                 fontWeight: FontWeight.w800,
-                                color: Color(0xFF0B2942),
+                                color: Color(0xFF15203A),
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -1600,7 +1601,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                                   style: const TextStyle(
                                     fontSize: 22,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFF0B2942),
+                                    color: Color(0xFF15203A),
                                   ),
                                 ),
                                 const SizedBox(width: 16),
@@ -1649,7 +1650,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                           child: const Text(
                             'Aún no hay observaciones registradas para este nivel.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: Color(0xFF66788A)),
+                            style: TextStyle(color: Color(0xFF6B7084)),
                           ),
                         )
                       else
@@ -1694,7 +1695,7 @@ class _PlanoNoDisponible extends StatelessWidget {
       child: Text(
         'No se pudo mostrar el plano.',
         style: TextStyle(
-          color: Color(0xFF66788A),
+          color: Color(0xFF6B7084),
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -1713,7 +1714,7 @@ class _MiniFotoNoDisponible extends StatelessWidget {
       color: const Color(0xFFEDEFF3),
       child: const Icon(
         Icons.broken_image_outlined,
-        color: Color(0xFF66788A),
+        color: Color(0xFF6B7084),
       ),
     );
   }
@@ -1741,7 +1742,7 @@ class _EstadoBadge extends StatelessWidget {
         style: const TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w800,
-          color: Color(0xFF0B2942),
+          color: Color(0xFF15203A),
         ),
       ),
     );
@@ -2012,7 +2013,7 @@ class _DictadoPanelState extends State<_DictadoPanel>
   Widget build(BuildContext context) {
     final tieneError = widget.error != null || !widget.disponible;
     final accent =
-        widget.dictando ? const Color(0xFFAE3E44) : const Color(0xFF2B5876);
+        widget.dictando ? const Color(0xFFAE3E44) : const Color(0xFF1F2E4D);
     final background =
         widget.dictando ? const Color(0xFFFFF3F3) : const Color(0xFFF6FAFD);
 
@@ -2028,7 +2029,7 @@ class _DictadoPanelState extends State<_DictadoPanel>
               ? const Color(0xFFEF9A9A)
               : widget.dictando
                   ? const Color(0xFFFFCDD2)
-                  : const Color(0xFFD6E3EF),
+                  : const Color(0xFFDDE2EF),
         ),
       ),
       child: Column(
@@ -2047,7 +2048,7 @@ class _DictadoPanelState extends State<_DictadoPanel>
                     shape: BoxShape.circle,
                     color: widget.dictando
                         ? const Color(0xFFAE3E44)
-                        : const Color(0xFFEAF3FA),
+                        : const Color(0xFFEEF0F7),
                     boxShadow: widget.dictando
                         ? [
                             BoxShadow(
@@ -2088,7 +2089,7 @@ class _DictadoPanelState extends State<_DictadoPanel>
                         fontSize: 12,
                         color: tieneError
                             ? const Color(0xFFAE3E44)
-                            : const Color(0xFF66788A),
+                            : const Color(0xFF6B7084),
                       ),
                     ),
                   ],
@@ -2109,7 +2110,7 @@ class _DictadoPanelState extends State<_DictadoPanel>
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE1EAF2)),
+                border: Border.all(color: const Color(0xFFE1E4EE)),
               ),
               child: Text(
                 widget.textoParcial.trim().isEmpty
@@ -2122,8 +2123,8 @@ class _DictadoPanelState extends State<_DictadoPanel>
                       ? FontStyle.italic
                       : FontStyle.normal,
                   color: widget.textoParcial.trim().isEmpty
-                      ? const Color(0xFF90A5B7)
-                      : const Color(0xFF22313F),
+                      ? const Color(0xFF8A8FA3)
+                      : const Color(0xFF1B1D2E),
                 ),
               ),
             ),
@@ -2173,7 +2174,7 @@ class _VoiceBars extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: active
                         ? color
-                        : const Color(0xFF90A5B7).withValues(alpha: 0.45),
+                        : const Color(0xFF8A8FA3).withValues(alpha: 0.45),
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),

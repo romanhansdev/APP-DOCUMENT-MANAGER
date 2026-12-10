@@ -49,7 +49,7 @@ class _SupervisoresCalidadPageState extends State<SupervisoresCalidadPage> {
     final telefonoController = TextEditingController();
     final cargoController = TextEditingController(text: 'Supervisor de obra');
     final pinController = TextEditingController(text: '2468');
-    final passwordController = TextEditingController(text: 'demo1234');
+    final passwordController = TextEditingController();
     final proyectosSeleccionados = <String>{};
 
     final supervisor = await showDialog<UsuarioCalidad>(
@@ -300,11 +300,11 @@ class _SupervisoresCalidadPageState extends State<SupervisoresCalidadPage> {
         : _usuarios.supervisoresPorEmpresa(empresa.id);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FB),
+      backgroundColor: const Color(0xFFF3F4F9),
       appBar: AppBar(
         title: const Text('Supervisores'),
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF274055),
+        foregroundColor: const Color(0xFF1F2E4D),
         elevation: 0,
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -321,8 +321,8 @@ class _SupervisoresCalidadPageState extends State<SupervisoresCalidadPage> {
               borderRadius: BorderRadius.circular(28),
               gradient: const LinearGradient(
                 colors: [
-                  Color(0xFFEEF5FB),
-                  Color(0xFFD9E9F6),
+                  Color(0xFFEEF0F7),
+                  Color(0xFFDDE2EF),
                 ],
               ),
             ),
@@ -334,7 +334,7 @@ class _SupervisoresCalidadPageState extends State<SupervisoresCalidadPage> {
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF22313F),
+                    color: Color(0xFF1B1D2E),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -345,7 +345,7 @@ class _SupervisoresCalidadPageState extends State<SupervisoresCalidadPage> {
                   style: const TextStyle(
                     fontSize: 14,
                     height: 1.45,
-                    color: Color(0xFF66788A),
+                    color: Color(0xFF6B7084),
                   ),
                 ),
               ],
@@ -368,13 +368,13 @@ class _SupervisoresCalidadPageState extends State<SupervisoresCalidadPage> {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: const Color(0xFFE1EAF2)),
+                    border: Border.all(color: const Color(0xFFE1E4EE)),
                   ),
                   child: Row(
                     children: [
                       CircleAvatar(
-                        backgroundColor: const Color(0xFFEAF3FA),
-                        foregroundColor: const Color(0xFF2B5876),
+                        backgroundColor: const Color(0xFFEEF0F7),
+                        foregroundColor: const Color(0xFF1F2E4D),
                         child: Text(
                           supervisor.nombre.isEmpty
                               ? '?'
@@ -391,14 +391,14 @@ class _SupervisoresCalidadPageState extends State<SupervisoresCalidadPage> {
                               style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF22313F),
+                                color: Color(0xFF1B1D2E),
                               ),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               supervisor.email,
                               style: const TextStyle(
-                                color: Color(0xFF66788A),
+                                color: Color(0xFF6B7084),
                               ),
                             ),
                             const SizedBox(height: 4),

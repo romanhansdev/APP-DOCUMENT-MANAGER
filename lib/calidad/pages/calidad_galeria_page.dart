@@ -46,11 +46,11 @@ class CalidadGaleriaPage extends StatelessWidget {
     final avanceGeneral = avanceService.porcentajeGeneral();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FB),
+      backgroundColor: const Color(0xFFF3F4F9),
       appBar: AppBar(
         title: const Text('Galería de avances'),
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF274055),
+        foregroundColor: const Color(0xFF1F2E4D),
         elevation: 0,
       ),
       body: ListView(
@@ -62,8 +62,8 @@ class CalidadGaleriaPage extends StatelessWidget {
               borderRadius: BorderRadius.circular(28),
               gradient: const LinearGradient(
                 colors: [
-                  Color(0xFFEEF5FB),
-                  Color(0xFFD9E9F6),
+                  Color(0xFFEEF0F7),
+                  Color(0xFFDDE2EF),
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
@@ -77,7 +77,7 @@ class CalidadGaleriaPage extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF22313F),
+                    color: Color(0xFF1B1D2E),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -86,7 +86,7 @@ class CalidadGaleriaPage extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14,
                     height: 1.45,
-                    color: Color(0xFF66788A),
+                    color: Color(0xFF6B7084),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -129,19 +129,19 @@ class CalidadGaleriaPage extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: const Color(0xFFE1EAF2)),
+          border: Border.all(color: const Color(0xFFE1E4EE)),
         ),
         child: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFEAF3FA),
+                color: const Color(0xFFEEF0F7),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: const Icon(
                 Icons.analytics_outlined,
-                color: Color(0xFF2B5876),
+                color: Color(0xFF1F2E4D),
               ),
             ),
             const SizedBox(width: 14),
@@ -154,7 +154,7 @@ class CalidadGaleriaPage extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF22313F),
+                      color: Color(0xFF1B1D2E),
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -163,7 +163,7 @@ class CalidadGaleriaPage extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 13,
                       height: 1.4,
-                      color: Color(0xFF66788A),
+                      color: Color(0xFF6B7084),
                     ),
                   ),
                 ],
@@ -172,7 +172,7 @@ class CalidadGaleriaPage extends StatelessWidget {
             const Icon(
               Icons.arrow_forward_ios,
               size: 16,
-              color: Color(0xFF90A5B7),
+              color: Color(0xFF8A8FA3),
             ),
           ],
         ),
@@ -192,7 +192,7 @@ class CalidadGaleriaPage extends StatelessWidget {
         style: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: Color(0xFF2B5876),
+          color: Color(0xFF1F2E4D),
         ),
       ),
     );

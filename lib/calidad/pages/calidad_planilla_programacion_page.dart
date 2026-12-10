@@ -358,9 +358,9 @@ class _CalidadPlanillaProgramacionPageState
   Color _colorEstadoFila(EstadoFilaProgramacion estado) {
     switch (estado) {
       case EstadoFilaProgramacion.pendiente:
-        return const Color(0xFF90A5B7);
+        return const Color(0xFF8A8FA3);
       case EstadoFilaProgramacion.enCurso:
-        return const Color(0xFF2B5876);
+        return const Color(0xFF1F2E4D);
       case EstadoFilaProgramacion.porVencer:
         return const Color(0xFFA96A12);
       case EstadoFilaProgramacion.atrasada:
@@ -792,7 +792,7 @@ class _CalidadPlanillaProgramacionPageState
                         style: const TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF22313F),
+                          color: Color(0xFF1B1D2E),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -804,7 +804,7 @@ class _CalidadPlanillaProgramacionPageState
                         style: const TextStyle(
                           fontSize: 14,
                           height: 1.45,
-                          color: Color(0xFF66788A),
+                          color: Color(0xFF6B7084),
                         ),
                       ),
                       const SizedBox(height: 20),
@@ -1165,7 +1165,7 @@ class _CalidadPlanillaProgramacionPageState
                               Navigator.pop(context, true);
                             },
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF2B5876),
+                              backgroundColor: const Color(0xFF1F2E4D),
                               foregroundColor: Colors.white,
                             ),
                             child: Text(
@@ -1204,7 +1204,7 @@ class _CalidadPlanillaProgramacionPageState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFEAF3FA),
+        color: const Color(0xFFEEF0F7),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
@@ -1212,7 +1212,7 @@ class _CalidadPlanillaProgramacionPageState
         style: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: Color(0xFF2B5876),
+          color: Color(0xFF1F2E4D),
         ),
       ),
     );
@@ -1242,7 +1242,7 @@ class _CalidadPlanillaProgramacionPageState
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF22313F),
+                color: Color(0xFF1B1D2E),
               ),
             ),
           ),
@@ -1254,13 +1254,13 @@ class _CalidadPlanillaProgramacionPageState
                 width: 24,
                 height: 24,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF2B5876).withValues(alpha: 0.1),
+                  color: const Color(0xFF1F2E4D).withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.add,
                   size: 16,
-                  color: Color(0xFF2B5876),
+                  color: Color(0xFF1F2E4D),
                 ),
               ),
             ),
@@ -1321,8 +1321,8 @@ class _CalidadPlanillaProgramacionPageState
       decoration: BoxDecoration(
         color: backgroundColor ?? Colors.white,
         border: const Border(
-          right: BorderSide(color: Color(0xFFE1EAF2)),
-          bottom: BorderSide(color: Color(0xFFE1EAF2)),
+          right: BorderSide(color: Color(0xFFE1E4EE)),
+          bottom: BorderSide(color: Color(0xFFE1E4EE)),
         ),
       ),
       child: Text(
@@ -1330,7 +1330,7 @@ class _CalidadPlanillaProgramacionPageState
         textAlign: textAlign,
         style: const TextStyle(
           fontSize: 12,
-          color: Color(0xFF22313F),
+          color: Color(0xFF1B1D2E),
         ),
       ),
     );
@@ -1355,8 +1355,8 @@ class _CalidadPlanillaProgramacionPageState
           decoration: BoxDecoration(
             color: backgroundColor ?? Colors.white,
             border: const Border(
-              right: BorderSide(color: Color(0xFFE1EAF2)),
-              bottom: BorderSide(color: Color(0xFFE1EAF2)),
+              right: BorderSide(color: Color(0xFFE1E4EE)),
+              bottom: BorderSide(color: Color(0xFFE1E4EE)),
             ),
           ),
           child: Row(
@@ -1368,7 +1368,7 @@ class _CalidadPlanillaProgramacionPageState
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 12,
-                    color: Color(0xFF22313F),
+                    color: Color(0xFF1B1D2E),
                   ),
                 ),
               ),
@@ -1419,8 +1419,8 @@ class _CalidadPlanillaProgramacionPageState
         decoration: BoxDecoration(
           color: _colorCelda(celda.estado),
           border: const Border(
-            right: BorderSide(color: Color(0xFFE1EAF2)),
-            bottom: BorderSide(color: Color(0xFFE1EAF2)),
+            right: BorderSide(color: Color(0xFFE1E4EE)),
+            bottom: BorderSide(color: Color(0xFFE1E4EE)),
           ),
         ),
         child: Text(
@@ -1459,7 +1459,7 @@ class _CalidadPlanillaProgramacionPageState
           'Todavía no hay filas de programación para esta casa. Usa "Agregar programación" para empezar la planilla.',
           style: TextStyle(
             fontSize: 13,
-            color: Color(0xFF66788A),
+            color: Color(0xFF6B7084),
           ),
         ),
       );
@@ -1578,8 +1578,8 @@ class _CalidadPlanillaProgramacionPageState
                               decoration: const BoxDecoration(
                                 color: Color(0xFFF8FBFE),
                                 border: Border(
-                                  right: BorderSide(color: Color(0xFFE1EAF2)),
-                                  bottom: BorderSide(color: Color(0xFFE1EAF2)),
+                                  right: BorderSide(color: Color(0xFFE1E4EE)),
+                                  bottom: BorderSide(color: Color(0xFFE1E4EE)),
                                 ),
                               ),
                               child: Column(
@@ -1592,7 +1592,7 @@ class _CalidadPlanillaProgramacionPageState
                                     style: const TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
-                                      color: Color(0xFF22313F),
+                                      color: Color(0xFF1B1D2E),
                                     ),
                                   ),
                                   const SizedBox(height: 4),
@@ -1600,7 +1600,7 @@ class _CalidadPlanillaProgramacionPageState
                                     '${_formatearFecha(fila.fechaInicio)} · ${_formatearFecha(fila.fechaTermino)}',
                                     style: const TextStyle(
                                       fontSize: 11,
-                                      color: Color(0xFF66788A),
+                                      color: Color(0xFF6B7084),
                                     ),
                                   ),
                                   const SizedBox(height: 6),
@@ -1735,11 +1735,11 @@ class _CalidadPlanillaProgramacionPageState
             filas.length;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FB),
+      backgroundColor: const Color(0xFFF3F4F9),
       appBar: AppBar(
         title: const Text('Planilla de programación'),
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF274055),
+        foregroundColor: const Color(0xFF1F2E4D),
         elevation: 0,
       ),
       body: ListView(
@@ -1751,8 +1751,8 @@ class _CalidadPlanillaProgramacionPageState
               borderRadius: BorderRadius.circular(28),
               gradient: const LinearGradient(
                 colors: [
-                  Color(0xFFEEF5FB),
-                  Color(0xFFD9E9F6),
+                  Color(0xFFEEF0F7),
+                  Color(0xFFDDE2EF),
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
@@ -1766,7 +1766,7 @@ class _CalidadPlanillaProgramacionPageState
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF22313F),
+                    color: Color(0xFF1B1D2E),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -1775,7 +1775,7 @@ class _CalidadPlanillaProgramacionPageState
                   style: TextStyle(
                     fontSize: 14,
                     height: 1.45,
-                    color: Color(0xFF66788A),
+                    color: Color(0xFF6B7084),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -1805,7 +1805,7 @@ class _CalidadPlanillaProgramacionPageState
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: const Color(0xFFE1EAF2)),
+                border: Border.all(color: const Color(0xFFE1E4EE)),
               ),
               child: const Text(
                 'No hay casas disponibles para programar.',
@@ -1817,7 +1817,7 @@ class _CalidadPlanillaProgramacionPageState
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: const Color(0xFFE1EAF2)),
+                border: Border.all(color: const Color(0xFFE1E4EE)),
               ),
               child: Wrap(
                 spacing: 12,
@@ -1907,13 +1907,13 @@ class _CalidadPlanillaProgramacionPageState
                     decoration: BoxDecoration(
                       color: const Color(0xFFF7FBFE),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFD6E3EF)),
+                      border: Border.all(color: const Color(0xFFDDE2EF)),
                     ),
                     child: Text(
                       _nombreMes(_mesVisible),
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF22313F),
+                        color: Color(0xFF1B1D2E),
                       ),
                     ),
                   ),
@@ -1934,7 +1934,7 @@ class _CalidadPlanillaProgramacionPageState
                     icon: const Icon(Icons.playlist_add_outlined),
                     label: const Text('Agregar programación'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2B5876),
+                      backgroundColor: const Color(0xFF1F2E4D),
                       foregroundColor: Colors.white,
                     ),
                   ),
@@ -1973,7 +1973,7 @@ class _CalidadPlanillaProgramacionPageState
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: const Color(0xFFE1EAF2)),
+                  border: Border.all(color: const Color(0xFFE1E4EE)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1983,7 +1983,7 @@ class _CalidadPlanillaProgramacionPageState
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF22313F),
+                        color: Color(0xFF1B1D2E),
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -1991,7 +1991,7 @@ class _CalidadPlanillaProgramacionPageState
                       'Revisa el avance de varias casas al mismo tiempo y compáralas dentro del mismo mes de programación.',
                       style: TextStyle(
                         fontSize: 13,
-                        color: Color(0xFF66788A),
+                        color: Color(0xFF6B7084),
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -2024,7 +2024,7 @@ class _CalidadPlanillaProgramacionPageState
                                 style: const TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF22313F),
+                                  color: Color(0xFF1B1D2E),
                                 ),
                               ),
                               const SizedBox(height: 8),
@@ -2033,7 +2033,7 @@ class _CalidadPlanillaProgramacionPageState
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF2B5876),
+                                  color: Color(0xFF1F2E4D),
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -2041,7 +2041,7 @@ class _CalidadPlanillaProgramacionPageState
                                 '${filasCasa.length} filas · $alertasCasa alertas',
                                 style: const TextStyle(
                                   fontSize: 12,
-                                  color: Color(0xFF66788A),
+                                  color: Color(0xFF6B7084),
                                 ),
                               ),
                             ],
@@ -2057,7 +2057,7 @@ class _CalidadPlanillaProgramacionPageState
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: const Color(0xFFE1EAF2)),
+                border: Border.all(color: const Color(0xFFE1E4EE)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -2067,7 +2067,7 @@ class _CalidadPlanillaProgramacionPageState
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF22313F),
+                      color: Color(0xFF1B1D2E),
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -2075,7 +2075,7 @@ class _CalidadPlanillaProgramacionPageState
                     'Filas que están atrasadas o próximas a cumplir su fecha de término dentro de ${_nombreMes(_mesVisible)}${casasVisibles.length > 1 ? ' para las casas visibles' : ''}.',
                     style: const TextStyle(
                       fontSize: 13,
-                      color: Color(0xFF66788A),
+                      color: Color(0xFF6B7084),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -2084,7 +2084,7 @@ class _CalidadPlanillaProgramacionPageState
                       'No hay alertas activas para esta selección en ${_nombreMes(_mesVisible)}.',
                       style: const TextStyle(
                         fontSize: 13,
-                        color: Color(0xFF66788A),
+                        color: Color(0xFF6B7084),
                       ),
                     )
                   else
@@ -2124,7 +2124,7 @@ class _CalidadPlanillaProgramacionPageState
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF22313F),
+                                  color: Color(0xFF1B1D2E),
                                 ),
                               ),
                             ),
@@ -2141,7 +2141,7 @@ class _CalidadPlanillaProgramacionPageState
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: const Color(0xFFE1EAF2)),
+                border: Border.all(color: const Color(0xFFE1E4EE)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -2151,7 +2151,7 @@ class _CalidadPlanillaProgramacionPageState
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF22313F),
+                      color: Color(0xFF1B1D2E),
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -2159,7 +2159,7 @@ class _CalidadPlanillaProgramacionPageState
                     'Vista tipo planilla por actividad, responsable, casa y días del calendario. Toca una celda para registrar avance diario.',
                     style: TextStyle(
                       fontSize: 13,
-                      color: Color(0xFF66788A),
+                      color: Color(0xFF6B7084),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -2184,7 +2184,7 @@ class _CalidadPlanillaProgramacionPageState
                                   style: const TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w700,
-                                    color: Color(0xFF22313F),
+                                    color: Color(0xFF1B1D2E),
                                   ),
                                 ),
                                 const SizedBox(width: 10),

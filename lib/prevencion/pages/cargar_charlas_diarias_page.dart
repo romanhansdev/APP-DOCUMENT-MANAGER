@@ -327,7 +327,7 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
     final cumple = faltantes == 0;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F4F7),
+      backgroundColor: const Color(0xFFF3F4F9),
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
@@ -343,7 +343,7 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
               style: const TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF1F1F1F),
+                color: Color(0xFF1B1D2E),
               ),
             ),
             const SizedBox(height: 8),
@@ -351,7 +351,7 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
               'Selecciona un día del calendario para cargar o revisar la charla diaria en formato GDR_AST_01.',
               style: TextStyle(
                 fontSize: 15,
-                color: Color(0xFF6B6B6B),
+                color: Color(0xFF6B7084),
                 height: 1.4,
               ),
             ),
@@ -380,7 +380,7 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE6E6E6)),
+        border: Border.all(color: const Color(0xFFE1E4EE)),
       ),
       child: DropdownButtonFormField<String>(
         initialValue: obraActivaId,
@@ -390,7 +390,7 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
               'Selecciona la obra antes de cargar o revisar el calendario mensual.',
           prefixIcon: Icon(Icons.apartment_outlined),
           filled: true,
-          fillColor: Color(0xFFF8F8F8),
+          fillColor: Color(0xFFF7F8FB),
         ),
         items: obras
             .map(
@@ -426,7 +426,7 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE6E6E6)),
+        border: Border.all(color: const Color(0xFFE1E4EE)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -472,7 +472,7 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
                       : Icons.warning_amber_rounded,
                   color: cumple
                       ? const Color(0xFF2E9E62)
-                      : const Color(0xFFE67E22),
+                      : const Color(0xFFF07A1A),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -529,17 +529,17 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
                           height: 54,
                           decoration: BoxDecoration(
                             color: seleccionado
-                                ? const Color(0xFF8E44AD)
+                                ? const Color(0xFF1F2E4D)
                                 : tieneCharla
                                     ? const Color(0xFFEAF7EF)
                                     : const Color(0xFFF7F7F7),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: seleccionado
-                                  ? const Color(0xFF8E44AD)
+                                  ? const Color(0xFF1F2E4D)
                                   : tieneCharla
                                       ? const Color(0xFFB9E3C7)
-                                      : const Color(0xFFE6E6E6),
+                                      : const Color(0xFFE1E4EE),
                             ),
                           ),
                           child: Column(
@@ -550,7 +550,7 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
                                 style: TextStyle(
                                   color: seleccionado
                                       ? Colors.white
-                                      : const Color(0xFF1F1F1F),
+                                      : const Color(0xFF1B1D2E),
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -588,7 +588,7 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE6E6E6)),
+        border: Border.all(color: const Color(0xFFE1E4EE)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -623,14 +623,14 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
             decoration: const InputDecoration(
               labelText: '5. Observaciones',
               filled: true,
-              fillColor: Color(0xFFF8F8F8),
+              fillColor: Color(0xFFF7F8FB),
             ),
           ),
           const SizedBox(height: 18),
           ElevatedButton.icon(
             onPressed: _guardando ? null : _guardarCharla,
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF8E44AD),
+              backgroundColor: const Color(0xFF1F2E4D),
               foregroundColor: Colors.white,
               minimumSize: const Size(double.infinity, 52),
               shape: RoundedRectangleBorder(
@@ -672,7 +672,7 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
           decoration: const InputDecoration(
             labelText: 'Plantilla de charla',
             filled: true,
-            fillColor: Color(0xFFF8F8F8),
+            fillColor: Color(0xFFF7F8FB),
           ),
           items: _catalogo.todas
               .map(
@@ -694,7 +694,7 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
           decoration: const InputDecoration(
             labelText: 'Responsable / supervisor asignado',
             filled: true,
-            fillColor: Color(0xFFF8F8F8),
+            fillColor: Color(0xFFF7F8FB),
           ),
           items: supervisores
               .map(
@@ -717,7 +717,7 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
           decoration: const InputDecoration(
             labelText: 'Responsable',
             filled: true,
-            fillColor: Color(0xFFF8F8F8),
+            fillColor: Color(0xFFF7F8FB),
           ),
         ),
         const SizedBox(height: 12),
@@ -726,7 +726,7 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
           decoration: const InputDecoration(
             labelText: 'Tema tratado',
             filled: true,
-            fillColor: Color(0xFFF8F8F8),
+            fillColor: Color(0xFFF7F8FB),
           ),
         ),
         const SizedBox(height: 12),
@@ -763,7 +763,7 @@ class _CargarCharlasDiariasPageState extends State<CargarCharlasDiariasPage> {
             style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF1F1F1F),
+              color: Color(0xFF1B1D2E),
             ),
           ),
           const SizedBox(height: 10),
@@ -798,7 +798,7 @@ class _DiaSemana extends StatelessWidget {
         textAlign: TextAlign.center,
         style: const TextStyle(
           fontWeight: FontWeight.w700,
-          color: Color(0xFF6B6B6B),
+          color: Color(0xFF6B7084),
         ),
       ),
     );
@@ -817,7 +817,7 @@ class _FormatoDato extends StatelessWidget {
       constraints: const BoxConstraints(minWidth: 170),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8F8F8),
+        color: const Color(0xFFF7F8FB),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFFE1E1E1)),
       ),
@@ -828,7 +828,7 @@ class _FormatoDato extends StatelessWidget {
             label,
             style: const TextStyle(
               fontSize: 12,
-              color: Color(0xFF6B6B6B),
+              color: Color(0xFF6B7084),
             ),
           ),
           const SizedBox(height: 4),
@@ -836,7 +836,7 @@ class _FormatoDato extends StatelessWidget {
             value,
             style: const TextStyle(
               fontWeight: FontWeight.w700,
-              color: Color(0xFF1F1F1F),
+              color: Color(0xFF1B1D2E),
             ),
           ),
         ],

@@ -33,11 +33,11 @@ class _CalidadAvancesPageState extends State<CalidadAvancesPage> {
     _partidaSeleccionada ??= partidas.isNotEmpty ? partidas.first : null;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FB),
+      backgroundColor: const Color(0xFFF3F4F9),
       appBar: AppBar(
         title: Text(tipo.titulo),
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF274055),
+        foregroundColor: const Color(0xFF1F2E4D),
         elevation: 0,
       ),
       body: ListView(
@@ -284,8 +284,8 @@ class _CalidadAvancesPageState extends State<CalidadAvancesPage> {
         borderRadius: BorderRadius.circular(28),
         gradient: const LinearGradient(
           colors: [
-            Color(0xFFEEF5FB),
-            Color(0xFFD9E9F6),
+            Color(0xFFEEF0F7),
+            Color(0xFFDDE2EF),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -299,7 +299,7 @@ class _CalidadAvancesPageState extends State<CalidadAvancesPage> {
             style: const TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF22313F),
+              color: Color(0xFF1B1D2E),
             ),
           ),
           const SizedBox(height: 8),
@@ -308,7 +308,7 @@ class _CalidadAvancesPageState extends State<CalidadAvancesPage> {
             style: const TextStyle(
               fontSize: 14,
               height: 1.45,
-              color: Color(0xFF66788A),
+              color: Color(0xFF6B7084),
             ),
           ),
           const SizedBox(height: 16),
@@ -317,7 +317,7 @@ class _CalidadAvancesPageState extends State<CalidadAvancesPage> {
             style: const TextStyle(
               fontSize: 30,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF2B5876),
+              color: Color(0xFF1F2E4D),
             ),
           ),
         ],
@@ -334,7 +334,7 @@ class _CalidadAvancesPageState extends State<CalidadAvancesPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFE1EAF2)),
+        border: Border.all(color: const Color(0xFFE1E4EE)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -344,7 +344,7 @@ class _CalidadAvancesPageState extends State<CalidadAvancesPage> {
             style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF22313F),
+              color: Color(0xFF1B1D2E),
             ),
           ),
           const SizedBox(height: 12),
@@ -361,13 +361,13 @@ class _CalidadAvancesPageState extends State<CalidadAvancesPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFE1EAF2)),
+        border: Border.all(color: const Color(0xFFE1E4EE)),
       ),
       child: Text(
         texto,
         style: const TextStyle(
           fontSize: 13,
-          color: Color(0xFF66788A),
+          color: Color(0xFF6B7084),
         ),
       ),
     );
@@ -383,7 +383,7 @@ class _CalidadAvancesPageState extends State<CalidadAvancesPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFE1EAF2)),
+        border: Border.all(color: const Color(0xFFE1E4EE)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -393,7 +393,7 @@ class _CalidadAvancesPageState extends State<CalidadAvancesPage> {
             style: const TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF22313F),
+              color: Color(0xFF1B1D2E),
             ),
           ),
           const SizedBox(height: 4),
@@ -401,7 +401,7 @@ class _CalidadAvancesPageState extends State<CalidadAvancesPage> {
             subtitulo,
             style: const TextStyle(
               fontSize: 13,
-              color: Color(0xFF66788A),
+              color: Color(0xFF6B7084),
             ),
           ),
           const SizedBox(height: 14),
@@ -410,8 +410,8 @@ class _CalidadAvancesPageState extends State<CalidadAvancesPage> {
             child: LinearProgressIndicator(
               value: porcentaje / 100,
               minHeight: 12,
-              backgroundColor: const Color(0xFFEAF3FA),
-              valueColor: const AlwaysStoppedAnimation(Color(0xFF2B5876)),
+              backgroundColor: const Color(0xFFEEF0F7),
+              valueColor: const AlwaysStoppedAnimation(Color(0xFF1F2E4D)),
             ),
           ),
           const SizedBox(height: 10),
@@ -420,7 +420,7 @@ class _CalidadAvancesPageState extends State<CalidadAvancesPage> {
             style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF2B5876),
+              color: Color(0xFF1F2E4D),
             ),
           ),
         ],
