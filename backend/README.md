@@ -89,9 +89,15 @@ El esquema inicial queda en:
 
 - [001_initial_schema.sql](/Users/hansroman/Desktop/App-Flutter/Documet manager web/backend/database/init/001_initial_schema.sql)
 
-Migraciones RRHH:
+Migraciones adicionales:
 
-- [003_rrhh_documentation.sql](/Users/hansroman/Desktop/App-Flutter/Documet manager web/backend/database/migrations/003_rrhh_documentation.sql)
+- [002_avance_plano_postgresql.sql](./database/migrations/002_avance_plano_postgresql.sql)
+- [003_rrhh_documentation.sql](./database/migrations/003_rrhh_documentation.sql)
+- [004_rrhh_terminated_worker_documentation.sql](./database/migrations/004_rrhh_terminated_worker_documentation.sql)
+
+El alcance acordado para el primer release productivo está documentado en:
+
+- [production_phase_0.md](../docs/production_phase_0.md)
 
 ## Validación del backend
 
@@ -111,9 +117,16 @@ Para validar migraciones con Docker/PostgreSQL:
 docker compose up -d postgres
 docker exec document_manager_postgres createdb -U admin document_manager_validation
 docker exec document_manager_postgres psql -v ON_ERROR_STOP=1 -U admin -d document_manager_validation -f /docker-entrypoint-initdb.d/001_initial_schema.sql
+docker cp backend/database/migrations/002_avance_plano_postgresql.sql document_manager_postgres:/tmp/002_avance_plano_postgresql.sql
 docker cp backend/database/migrations/003_rrhh_documentation.sql document_manager_postgres:/tmp/003_rrhh_documentation.sql
+docker cp backend/database/migrations/004_rrhh_terminated_worker_documentation.sql document_manager_postgres:/tmp/004_rrhh_terminated_worker_documentation.sql
+docker exec document_manager_postgres psql -v ON_ERROR_STOP=1 -U admin -d document_manager_validation -f /tmp/002_avance_plano_postgresql.sql
 docker exec document_manager_postgres psql -v ON_ERROR_STOP=1 -U admin -d document_manager_validation -f /tmp/003_rrhh_documentation.sql
+docker exec document_manager_postgres psql -v ON_ERROR_STOP=1 -U admin -d document_manager_validation -f /tmp/004_rrhh_terminated_worker_documentation.sql
+docker exec document_manager_postgres psql -v ON_ERROR_STOP=1 -U admin -d document_manager_validation -f /tmp/002_avance_plano_postgresql.sql
 docker exec document_manager_postgres psql -v ON_ERROR_STOP=1 -U admin -d document_manager_validation -f /tmp/003_rrhh_documentation.sql
+docker exec document_manager_postgres psql -v ON_ERROR_STOP=1 -U admin -d document_manager_validation -f /tmp/004_rrhh_terminated_worker_documentation.sql
 ```
 
-La segunda ejecución de `003_rrhh_documentation.sql` confirma que la migración es idempotente y puede reintentarse sin romper el despliegue.
+La segunda ejecución confirma que las migraciones son idempotentes y pueden
+reintentarse sin romper el despliegue.
