@@ -1,9 +1,51 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/espacios_calidad_model.dart';
+import '../../core/remoto/repositorio_sincronizado.dart';
+import '../sync/calidad_json.dart';
 
-class EspaciosCalidadRepository extends ChangeNotifier {
-  EspaciosCalidadRepository._internal();
+class EspaciosCalidadRepository extends ChangeNotifier with RepositorioSincronizado {
+  EspaciosCalidadRepository._internal() {
+    sincronizarColeccion(ColeccionSync<EspacioCalidadModel>(
+      modulo: 'calidad',
+      entidad: 'espacios',
+      elementos: () => _espacios,
+      id: (e) => e.id,
+      aJson: espacioAJson,
+      desdeJson: espacioDesdeJson,
+      poner: (id, e) => ponerEnLista(_espacios, id, e, (e) => e.id),
+      quitar: (id) => _espacios.removeWhere((e) => ((e) => e.id)(e) == id),
+      vaciar: _espacios.clear,
+    ));
+    sincronizarColeccion(ColeccionSync<RevisionPartidaEspacioCalidad>(
+      modulo: 'calidad',
+      entidad: 'revisiones_espacio',
+      elementos: () => _revisiones.values,
+      id: (r) => idRevision(r.casaId, r.espacioId, r.partidaId),
+      aJson: revisionAJson,
+      desdeJson: revisionDesdeJson,
+      poner: (id, e) => _revisiones[_key(casaId: e.casaId, espacioId: e.espacioId, partidaId: e.partidaId)] = e,
+      quitar: (id) => _revisiones.removeWhere((_, e) => ((r) => idRevision(r.casaId, r.espacioId, r.partidaId))(e) == id),
+      vaciar: _revisiones.clear,
+    ));
+    sincronizarColeccion(ColeccionSync<MapEntry<String, List<NivelCalidadEspacio>>>(
+      modulo: 'calidad',
+      entidad: 'niveles_casa',
+      elementos: () => _nivelesPorCasa.entries,
+      id: (e) => e.key,
+      aJson: (e) => {'id': e.key, 'casaId': e.key, 'niveles': e.value.map((n) => n.name).toList()},
+      desdeJson: (j) => MapEntry(
+        j['casaId'].toString(),
+        [
+          for (final n in (j['niveles'] as List? ?? const []))
+            ...NivelCalidadEspacio.values.where((v) => v.name == n),
+        ],
+      ),
+      poner: (id, e) => _nivelesPorCasa[id] = e.value,
+      quitar: (id) => _nivelesPorCasa.remove(id),
+      vaciar: _nivelesPorCasa.clear,
+    ));
+  }
 
   static final EspaciosCalidadRepository instance =
       EspaciosCalidadRepository._internal();

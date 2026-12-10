@@ -1,9 +1,23 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/proyecto_calidad_model.dart';
+import '../../core/remoto/repositorio_sincronizado.dart';
+import '../sync/calidad_json.dart';
 
-class ProyectosCalidadRepository extends ChangeNotifier {
-  ProyectosCalidadRepository._internal();
+class ProyectosCalidadRepository extends ChangeNotifier with RepositorioSincronizado {
+  ProyectosCalidadRepository._internal() {
+    sincronizarColeccion(ColeccionSync<ProyectoCalidadModel>(
+      modulo: 'calidad',
+      entidad: 'proyectos',
+      elementos: () => _proyectos,
+      id: (e) => e.id,
+      aJson: proyectoAJson,
+      desdeJson: proyectoDesdeJson,
+      poner: (id, e) => ponerEnLista(_proyectos, id, e, (e) => e.id),
+      quitar: (id) => _proyectos.removeWhere((e) => ((e) => e.id)(e) == id),
+      vaciar: _proyectos.clear,
+    ));
+  }
 
   static final ProyectosCalidadRepository instance =
       ProyectosCalidadRepository._internal();

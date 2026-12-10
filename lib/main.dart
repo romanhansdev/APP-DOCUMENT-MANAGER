@@ -1,3 +1,4 @@
+import 'package:document_manager/core/remoto/arranque_sincronizacion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,7 @@ import 'package:intl/intl.dart';
 // =====================
 // PÁGINAS BASE
 // =====================
+import 'package:document_manager/core/marca/marca.dart';
 import 'package:document_manager/pages/login_page.dart';
 import 'package:document_manager/pages/home_page.dart';
 import 'package:document_manager/rr_hh/rrhh_menu_page.dart';
@@ -22,10 +24,10 @@ import 'package:document_manager/rr_hh/trabajador_detalle_page.dart';
 import 'package:document_manager/rr_hh/documentos_trabajador_page.dart';
 import 'package:document_manager/rr_hh/contratos_trabajador_page.dart';
 import 'package:document_manager/rr_hh/filtrar_documentos_page.dart';
-import 'package:document_manager/rr_hh/cargar_asistencia_page.dart';
-import 'package:document_manager/rr_hh/sueldos_planilla_page.dart';
 import 'package:document_manager/pages/historial_page.dart';
-import 'package:document_manager/pages/firma_page.dart';
+import 'package:document_manager/cumplimiento/pages/epp_page.dart';
+import 'package:document_manager/cumplimiento/pages/modulo_deshabilitado_page.dart';
+import 'package:document_manager/cumplimiento/pages/portal_trabajador_page.dart';
 import 'package:document_manager/rr_hh/carpeta_personalizada_page.dart';
 
 // =====================
@@ -65,30 +67,111 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('es_CL');
   Intl.defaultLocale = 'es_CL';
+  await iniciarSincronizacion();
   runApp(const ProviderScope(child: DocumentManagerApp()));
 }
 
 class DocumentManagerApp extends StatelessWidget {
   const DocumentManagerApp({super.key});
 
-  static const _colorSeed = Color(0xFF2B5876);
+  static const _colorSeed = Marca.navy;
 
   ThemeData _buildTheme() {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: _colorSeed,
       brightness: Brightness.light,
+    ).copyWith(
+      primary: Marca.navy,
+      onPrimary: Colors.white,
+      secondary: Marca.naranja,
+      onSecondary: Colors.white,
+      tertiary: Marca.naranja,
+      surface: Colors.white,
+      onSurface: Marca.tinta,
+      error: Marca.error,
     );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: const Color(0xFFF4F7FB),
+      scaffoldBackgroundColor: const Color(0xFFF3F4F9),
       canvasColor: Colors.white,
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.white,
-        foregroundColor: Color(0xFF274055),
+        foregroundColor: Marca.navy,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+        centerTitle: false,
+        titleTextStyle: TextStyle(
+          color: Marca.tinta,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.2,
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: Marca.linea),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Marca.navy,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          minimumSize: const Size(64, 48),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: Marca.navy,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(64, 48),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: Marca.navy,
+          minimumSize: const Size(64, 48),
+          side: const BorderSide(color: Marca.linea),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: Marca.navy),
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: Marca.naranja,
+        foregroundColor: Colors.white,
+      ),
+      progressIndicatorTheme:
+          const ProgressIndicatorThemeData(color: Marca.naranja),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: Marca.navy,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(999),
+        ),
+        side: const BorderSide(color: Marca.linea),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: Colors.white,
@@ -104,16 +187,16 @@ class DocumentManagerApp extends StatelessWidget {
             const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: Color(0xFFD7E1EA)),
+          borderSide: const BorderSide(color: Color(0xFFE1E4EE)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: Color(0xFFD7E1EA)),
+          borderSide: const BorderSide(color: Color(0xFFE1E4EE)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
           borderSide: const BorderSide(
-            color: Color(0xFF2B5876),
+            color: Marca.naranja,
             width: 1.5,
           ),
         ),
@@ -124,13 +207,13 @@ class DocumentManagerApp extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(28),
         ),
-        headerBackgroundColor: const Color(0xFF2B5876),
+        headerBackgroundColor: const Color(0xFF1F2E4D),
         headerForegroundColor: Colors.white,
-        dividerColor: const Color(0xFFDCE6EF),
+        dividerColor: const Color(0xFFE1E4EE),
         weekdayStyle: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w700,
-          color: Color(0xFF5C6E80),
+          color: Color(0xFF6B7084),
         ),
         dayStyle: const TextStyle(
           fontSize: 14,
@@ -142,16 +225,16 @@ class DocumentManagerApp extends StatelessWidget {
         ),
         dayForegroundColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.disabled)) {
-            return const Color(0xFFB7C4D1);
+            return const Color(0xFFB9BDCB);
           }
           if (states.contains(WidgetState.selected)) {
             return Colors.white;
           }
-          return const Color(0xFF22313F);
+          return const Color(0xFF1B1D2E);
         }),
         dayBackgroundColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return const Color(0xFF2B5876);
+            return const Color(0xFF1F2E4D);
           }
           return null;
         }),
@@ -159,32 +242,32 @@ class DocumentManagerApp extends StatelessWidget {
           if (states.contains(WidgetState.selected)) {
             return Colors.white;
           }
-          return const Color(0xFF2B5876);
+          return const Color(0xFF1F2E4D);
         }),
         todayBackgroundColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return const Color(0xFF2B5876);
+            return const Color(0xFF1F2E4D);
           }
-          return const Color(0xFFDCE9F4);
+          return const Color(0xFFFDEBDC);
         }),
         yearForegroundColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return Colors.white;
           }
-          return const Color(0xFF22313F);
+          return const Color(0xFF1B1D2E);
         }),
         yearBackgroundColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return const Color(0xFF2B5876);
+            return const Color(0xFF1F2E4D);
           }
           return null;
         }),
         cancelButtonStyle: TextButton.styleFrom(
-          foregroundColor: const Color(0xFF5B6E80),
+          foregroundColor: const Color(0xFF6B7084),
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
         ),
         confirmButtonStyle: TextButton.styleFrom(
-          foregroundColor: const Color(0xFF2B5876),
+          foregroundColor: const Color(0xFF1F2E4D),
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
@@ -236,12 +319,23 @@ class DocumentManagerApp extends StatelessWidget {
             const CalidadPlanillaProgramacionPage(),
         '/avance_plano': (_) => const AvancePlanoPage(),
         '/trabajadores': (_) => const TrabajadoresPage(),
-        '/cargar_asistencia': (_) => const CargarAsistenciaPage(),
-        '/sueldos_planilla': (_) => const SueldosPlanillaPage(),
+        // Asistencia y remuneraciones quedan apagadas hasta certificar el
+        // sistema de registro de asistencia ante la Dirección del Trabajo.
+        '/cargar_asistencia': (_) => const ModuloDeshabilitadoPage(
+              titulo: 'Asistencia',
+              motivo:
+                  'El registro de asistencia se habilitará cuando el sistema esté certificado ante la Dirección del Trabajo.',
+            ),
+        '/sueldos_planilla': (_) => const ModuloDeshabilitadoPage(
+              titulo: 'Sueldos',
+              motivo:
+                  'La planilla de sueldos usa la asistencia, que está apagada hasta su certificación.',
+            ),
         '/ingresar_trabajador': (_) => const IngresarTrabajadorPage(),
         '/filtrar_documentos': (_) => const FiltrarDocumentosPage(),
         '/historial': (_) => const HistorialPage(),
-        '/firma': (_) => const FirmaPage(),
+        '/epp': (_) => const EppPage(),
+        '/mis_documentos': (_) => const PortalTrabajadorPage(),
         '/carpeta_personalizada': (_) => const CarpetaPersonalizadaPage(),
       },
       onGenerateRoute: (settings) {

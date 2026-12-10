@@ -69,6 +69,13 @@ class Riesgo {
   List<String> evidenciaLevantamientoPaths;
   EstadoRiesgo estado;
 
+  /// Un registro no se borra: se anula con motivo y queda en el historial.
+  DateTime? anuladoEn;
+  String? motivoAnulacion;
+  String? anuladoPor;
+
+  bool get anulado => anuladoEn != null;
+
   Riesgo({
     required this.id,
     required this.obraId,
@@ -98,6 +105,9 @@ class Riesgo {
     this.fechaLevantamiento,
     this.evidenciaLevantamientoPaths = const [],
     this.estado = EstadoRiesgo.pendiente,
+    this.anuladoEn,
+    this.motivoAnulacion,
+    this.anuladoPor,
   });
 
   bool get tienePlanAccion =>

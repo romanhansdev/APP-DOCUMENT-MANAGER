@@ -1,9 +1,39 @@
 import 'package:flutter/foundation.dart';
 
+import '../../core/remoto/id_unico.dart';
+import '../../core/remoto/sincronizador.dart';
 import '../models/riesgo_model.dart';
+import '../sync/prevencion_json.dart';
 
 class RiesgosRepository extends ChangeNotifier {
-  RiesgosRepository._internal();
+  RiesgosRepository._internal() {
+    Sincronizador.instance.registrar(AdaptadorEntidad(
+      modulo: 'prevencion',
+      entidad: 'riesgos',
+      limpiarLocal: () {
+        _riesgos.clear();
+        notifyListeners();
+      },
+      aplicar: (id, datos, anulacion) {
+        final r = riesgoDesdeJson(datos);
+        if (anulacion != null) {
+          r
+            ..anuladoEn = anulacion.en
+            ..motivoAnulacion = anulacion.motivo;
+        }
+        final i = _riesgos.indexWhere((x) => x.id == id);
+        if (i == -1) {
+          _riesgos.add(r);
+        } else {
+          _riesgos[i] = r;
+        }
+        notifyListeners();
+      },
+    ));
+  }
+
+  void _publicar(Riesgo r) =>
+      Sincronizador.instance.guardar('prevencion', 'riesgos', r.id, riesgoAJson(r));
 
   static final RiesgosRepository instance = RiesgosRepository._internal();
 
@@ -136,24 +166,21 @@ class RiesgosRepository extends ChangeNotifier {
     var correlativoMayor = 0;
 
     for (final riesgo in _riesgos) {
-      final match = RegExp(r'(\d+)$').firstMatch(riesgo.id);
-      if (match == null) {
-        continue;
-      }
-
-      final numero = int.tryParse(match.group(1)!);
+      final numero = correlativoDe(riesgo.id);
       if (numero != null && numero > correlativoMayor) {
         correlativoMayor = numero;
       }
     }
 
     final siguiente = correlativoMayor + 1;
-    return 'R-${siguiente.toString().padLeft(3, '0')}';
+    // El sufijo evita choques entre teléfonos que registran sin señal.
+    return 'R-${siguiente.toString().padLeft(3, '0')}-${sufijoUnico()}';
   }
 
   void agregarRiesgo(Riesgo riesgo) {
     _riesgos.add(riesgo);
     notifyListeners();
+    _publicar(riesgo);
   }
 
   bool avanzarEstado(
@@ -207,6 +234,7 @@ class RiesgosRepository extends ChangeNotifier {
         }
 
         notifyListeners();
+        _publicar(riesgo);
         return true;
       }
     }
@@ -214,8 +242,22 @@ class RiesgosRepository extends ChangeNotifier {
     return false;
   }
 
-  void eliminarRiesgo(String riesgoId) {
-    _riesgos.removeWhere((riesgo) => riesgo.id == riesgoId);
-    notifyListeners();
+  /// Los riesgos no se eliminan: se anulan con motivo y quedan en el historial.
+  void anularRiesgo(
+    String riesgoId, {
+    required String motivo,
+    required String usuario,
+  }) {
+    for (final riesgo in _riesgos) {
+      if (riesgo.id == riesgoId && !riesgo.anulado) {
+        riesgo
+          ..anuladoEn = DateTime.now()
+          ..motivoAnulacion = motivo
+          ..anuladoPor = usuario;
+        notifyListeners();
+        Sincronizador.instance.anular('prevencion', 'riesgos', riesgo.id, motivo);
+        return;
+      }
+    }
   }
 }

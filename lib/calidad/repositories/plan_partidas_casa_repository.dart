@@ -1,9 +1,23 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/plan_partida_casa_model.dart';
+import '../../core/remoto/repositorio_sincronizado.dart';
+import '../sync/calidad_json.dart';
 
-class PlanPartidasCasaRepository extends ChangeNotifier {
-  PlanPartidasCasaRepository._internal();
+class PlanPartidasCasaRepository extends ChangeNotifier with RepositorioSincronizado {
+  PlanPartidasCasaRepository._internal() {
+    sincronizarColeccion(ColeccionSync<PlanPartidaCasaModel>(
+      modulo: 'calidad',
+      entidad: 'planes_partida',
+      elementos: () => _planes.values,
+      id: (p) => idPlan(p.casaId, p.partidaId),
+      aJson: planAJson,
+      desdeJson: planDesdeJson,
+      poner: (id, e) => _planes[_key(e.casaId, e.partidaId)] = e,
+      quitar: (id) => _planes.removeWhere((_, e) => ((p) => idPlan(p.casaId, p.partidaId))(e) == id),
+      vaciar: _planes.clear,
+    ));
+  }
 
   static final PlanPartidasCasaRepository instance =
       PlanPartidasCasaRepository._internal();

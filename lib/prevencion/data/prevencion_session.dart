@@ -1,10 +1,55 @@
+import 'package:document_manager/core/config/demo_credenciales.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../core/remoto/sincronizador.dart';
+import '../../cumplimiento/cumplimiento_sesion.dart';
 import '../models/obra_prevencion_model.dart';
+import '../sync/prevencion_json.dart';
 import '../models/usuario_prevencion_model.dart';
 
 class PrevencionSession extends ChangeNotifier {
-  PrevencionSession._internal();
+  PrevencionSession._internal() {
+    Sincronizador.instance.registrar(AdaptadorEntidad(
+      modulo: 'prevencion',
+      entidad: 'obras',
+      limpiarLocal: () {
+        _obras.clear();
+        notifyListeners();
+      },
+      aplicar: (id, datos, anulacion) {
+        _obras.removeWhere((o) => o.id == id);
+        if (anulacion == null) _obras.add(obraDesdeJson(datos));
+        notifyListeners();
+      },
+    ));
+  }
+
+  /// Ingreso con la cuenta de la empresa (servidor). El rol y las obras visibles
+  /// los define el administrador en el servidor; aquí no hay PIN.
+  String? iniciarSesionConServidor() {
+    final sesion = CumplimientoSesion.instance;
+    final acceso = sesion.accesoModulo('prevencion');
+    if (!sesion.activa || acceso == null) {
+      return 'Tu cuenta no tiene acceso a Prevención. Pídelo al administrador.';
+    }
+    final rol = switch (acceso.rol) {
+      'prevencionista' => RolPrevencion.prevencionista,
+      'supervisor' => RolPrevencion.supervisor,
+      _ => RolPrevencion.jefePrevencion, // jefePrevencion o administrador de la empresa
+    };
+    final obraIds = acceso.alcance.isNotEmpty ? acceso.alcance : _obras.map((o) => o.id).toList();
+    _usuarioActivo = UsuarioPrevencion(
+      id: 'servidor',
+      nombre: sesion.nombre.isNotEmpty ? sesion.nombre : sesion.email,
+      username: sesion.email,
+      pin: '',
+      rol: rol,
+      obraIds: obraIds,
+    );
+    _obraActivaId = obraIds.isNotEmpty ? obraIds.first : null;
+    notifyListeners();
+    return null;
+  }
 
   static final PrevencionSession instance = PrevencionSession._internal();
 
@@ -13,7 +58,7 @@ class PrevencionSession extends ChangeNotifier {
       id: 'usr-jefe-001',
       nombre: 'Claudia Navarro',
       username: 'cnavarro',
-      pin: '1234',
+      pin: kDemoPin,
       rol: RolPrevencion.jefePrevencion,
       obraIds: ['obra-001', 'obra-002', 'obra-003'],
     ),
@@ -21,7 +66,7 @@ class PrevencionSession extends ChangeNotifier {
       id: 'usr-prev-001',
       nombre: 'Patricio Salinas',
       username: 'psalinas',
-      pin: '1111',
+      pin: kDemoPin,
       rol: RolPrevencion.prevencionista,
       obraIds: ['obra-001'],
       creadoPorId: 'usr-jefe-001',
@@ -30,7 +75,7 @@ class PrevencionSession extends ChangeNotifier {
       id: 'usr-prev-002',
       nombre: 'Andrea Pizarro',
       username: 'apizarro',
-      pin: '2222',
+      pin: kDemoPin,
       rol: RolPrevencion.prevencionista,
       obraIds: ['obra-002', 'obra-003'],
       creadoPorId: 'usr-jefe-001',
@@ -39,7 +84,7 @@ class PrevencionSession extends ChangeNotifier {
       id: 'usr-sup-001',
       nombre: 'Daniela Flores',
       username: 'dflores',
-      pin: '3333',
+      pin: kDemoPin,
       rol: RolPrevencion.supervisor,
       obraIds: ['obra-001'],
       creadoPorId: 'usr-prev-001',
@@ -48,7 +93,7 @@ class PrevencionSession extends ChangeNotifier {
       id: 'usr-sup-002',
       nombre: 'Mauricio Rojas',
       username: 'mrojas',
-      pin: '4444',
+      pin: kDemoPin,
       rol: RolPrevencion.supervisor,
       obraIds: ['obra-002'],
       creadoPorId: 'usr-prev-002',
@@ -188,7 +233,7 @@ class PrevencionSession extends ChangeNotifier {
               item != null &&
               item.activo &&
               item.username.toLowerCase() == usernameNormalizado &&
-              item.pin == pinNormalizado,
+              claveCoincide(item.pin, pinNormalizado),
           orElse: () => null,
         );
 
@@ -460,6 +505,7 @@ class PrevencionSession extends ChangeNotifier {
     }
 
     _obras[index] = obraActualizada;
+    Sincronizador.instance.guardar('prevencion', 'obras', obraActualizada.id, obraAJson(obraActualizada));
   }
 
   String _generarNuevoUsuarioId(RolPrevencion rol) {

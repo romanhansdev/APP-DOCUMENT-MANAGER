@@ -1,11 +1,25 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/planilla_programacion_model.dart';
+import '../../core/remoto/repositorio_sincronizado.dart';
+import '../sync/calidad_json.dart';
 
 const Object _valorNoDefinidoEtapaPlanilla = Object();
 
-class PlanillaProgramacionRepository extends ChangeNotifier {
-  PlanillaProgramacionRepository._internal();
+class PlanillaProgramacionRepository extends ChangeNotifier with RepositorioSincronizado {
+  PlanillaProgramacionRepository._internal() {
+    sincronizarColeccion(ColeccionSync<FilaPlanillaProgramacionModel>(
+      modulo: 'calidad',
+      entidad: 'planilla_programacion',
+      elementos: () => _filas,
+      id: (e) => e.id,
+      aJson: filaAJson,
+      desdeJson: filaDesdeJson,
+      poner: (id, e) => ponerEnLista(_filas, id, e, (e) => e.id),
+      quitar: (id) => _filas.removeWhere((e) => ((e) => e.id)(e) == id),
+      vaciar: _filas.clear,
+    ));
+  }
 
   static final PlanillaProgramacionRepository instance =
       PlanillaProgramacionRepository._internal();

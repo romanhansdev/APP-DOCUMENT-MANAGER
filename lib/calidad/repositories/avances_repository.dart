@@ -2,9 +2,23 @@ import 'package:flutter/foundation.dart';
 
 import '../models/avance_model.dart';
 import '../models/elemento_plano_model.dart';
+import '../../core/remoto/repositorio_sincronizado.dart';
+import '../sync/calidad_json.dart';
 
-class AvancesRepository extends ChangeNotifier {
-  AvancesRepository._internal();
+class AvancesRepository extends ChangeNotifier with RepositorioSincronizado {
+  AvancesRepository._internal() {
+    sincronizarColeccion(ColeccionSync<AvanceElementoCalidad>(
+      modulo: 'calidad',
+      entidad: 'avances_elemento',
+      elementos: () => _avances.values,
+      id: (a) => idAvance(a.casaId, a.partidaId, a.elementoPlanoId),
+      aJson: avanceAJson,
+      desdeJson: avanceDesdeJson,
+      poner: (id, e) => _avances[_key(casaId: e.casaId, partidaId: e.partidaId, elementoPlanoId: e.elementoPlanoId)] = e,
+      quitar: (id) => _avances.removeWhere((_, e) => ((a) => idAvance(a.casaId, a.partidaId, a.elementoPlanoId))(e) == id),
+      vaciar: _avances.clear,
+    ));
+  }
 
   static final AvancesRepository instance = AvancesRepository._internal();
 

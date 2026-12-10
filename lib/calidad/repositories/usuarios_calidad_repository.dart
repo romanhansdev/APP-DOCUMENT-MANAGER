@@ -1,3 +1,4 @@
+import 'package:document_manager/core/config/demo_credenciales.dart';
 import '../models/calidad_usuario_model.dart';
 
 import 'package:flutter/foundation.dart';
@@ -14,9 +15,9 @@ class UsuariosCalidadRepository extends ChangeNotifier {
       nombre: 'Camila Torres',
       username: 'ctorres',
       email: 'camila@lossauces.cl',
-      password: 'demo1234',
+      password: kDemoPin,
       empresaId: 'empresa-demo-001',
-      pin: '1234',
+      pin: kDemoPin,
       rol: RolCalidad.administrador,
       cargo: 'Administrador de calidad',
       proyectoIds: ['proyecto-pullmahue'],
@@ -26,9 +27,9 @@ class UsuariosCalidadRepository extends ChangeNotifier {
       nombre: 'Mauricio Díaz',
       username: 'mdiaz',
       email: 'mauricio@lossauces.cl',
-      password: 'demo1234',
+      password: kDemoPin,
       empresaId: 'empresa-demo-001',
-      pin: '4321',
+      pin: kDemoPin,
       rol: RolCalidad.supervisor,
       cargo: 'Supervisor de terminaciones',
       proyectoIds: ['proyecto-pullmahue'],
@@ -58,7 +59,7 @@ class UsuariosCalidadRepository extends ChangeNotifier {
 
     for (final usuario in _usuarios) {
       if (!usuario.activo) continue;
-      if (usuario.email.toLowerCase() == correo && usuario.password == clave) {
+      if (usuario.email.toLowerCase() == correo && claveCoincide(usuario.password, clave)) {
         return usuario;
       }
     }
@@ -76,7 +77,7 @@ class UsuariosCalidadRepository extends ChangeNotifier {
       if (!usuario.activo) continue;
       final coincideUsuario = usuario.username.toLowerCase() == identificador;
       final coincideCorreo = usuario.email.toLowerCase() == identificador;
-      if ((coincideUsuario || coincideCorreo) && usuario.pin == clave) {
+      if ((coincideUsuario || coincideCorreo) && claveCoincide(usuario.pin, clave)) {
         return usuario;
       }
     }

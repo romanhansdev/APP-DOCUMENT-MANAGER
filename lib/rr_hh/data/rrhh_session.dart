@@ -1,3 +1,4 @@
+import 'package:document_manager/core/config/demo_credenciales.dart';
 import 'package:flutter/foundation.dart';
 
 enum RolRrhh {
@@ -44,14 +45,14 @@ class RrhhSession extends ChangeNotifier {
       id: 'rrhh-admin-001',
       nombre: 'Paula Rojas',
       username: 'projas',
-      pin: '1234',
+      pin: kDemoPin,
       rol: RolRrhh.administrador,
     ),
     UsuarioRrhh(
       id: 'rrhh-sup-001',
       nombre: 'Nicolas Vera',
       username: 'nvera',
-      pin: '4321',
+      pin: kDemoPin,
       rol: RolRrhh.supervisorObra,
     ),
   ];
@@ -87,7 +88,7 @@ class RrhhSession extends ChangeNotifier {
               item != null &&
               item.activo &&
               item.username.toLowerCase() == usuarioNormalizado &&
-              item.pin == clave,
+              claveCoincide(item.pin, clave),
           orElse: () => null,
         );
 

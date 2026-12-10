@@ -1,9 +1,23 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/casa_model.dart';
+import '../../core/remoto/repositorio_sincronizado.dart';
+import '../sync/calidad_json.dart';
 
-class CasasRepository extends ChangeNotifier {
-  CasasRepository._internal();
+class CasasRepository extends ChangeNotifier with RepositorioSincronizado {
+  CasasRepository._internal() {
+    sincronizarColeccion(ColeccionSync<CasaModel>(
+      modulo: 'calidad',
+      entidad: 'casas',
+      elementos: () => _casas,
+      id: (e) => e.id,
+      aJson: casaAJson,
+      desdeJson: casaDesdeJson,
+      poner: (id, e) => ponerEnLista(_casas, id, e, (e) => e.id),
+      quitar: (id) => _casas.removeWhere((e) => ((e) => e.id)(e) == id),
+      vaciar: _casas.clear,
+    ));
+  }
 
   static final CasasRepository instance = CasasRepository._internal();
 

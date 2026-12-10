@@ -19,6 +19,12 @@ class CharlaSeguridadPdfService {
     final fotoPersonal = await _cargarImagen(charla.fotoPersonalPath);
     final fotoRegistro = await _cargarImagen(charla.fotoRegistroFirmadoSegura);
     final firmas = await _cargarFirmas(charla.asistentesDetalle);
+    // Firma con clave: el documento sellado vive en el servidor; aquí va su huella SHA-256.
+    final firmasClave = [
+      for (final a in charla.asistentesDetalle)
+        if (a.firmaPath?.startsWith('clave:') ?? false)
+          '${a.nombre}${a.rut == null ? '' : ' (${a.rut})'} · SHA-256 ${a.firmaPath!.split(':').last}',
+    ];
 
     pdf.addPage(
       pw.MultiPage(
@@ -46,9 +52,15 @@ class CharlaSeguridadPdfService {
           _buildBloqueTitulo('Asistentes'),
           pw.SizedBox(height: 8),
           _buildTablaAsistentes(charla),
+          if (firmasClave.isNotEmpty) ...[
+            pw.SizedBox(height: 14),
+            _buildBloqueTitulo('Asistencia firmada por cada trabajador con su clave'),
+            pw.SizedBox(height: 8),
+            _buildLista(firmasClave),
+          ],
           if (firmas.isNotEmpty) ...[
             pw.SizedBox(height: 14),
-            _buildBloqueTitulo('Firmas digitales registradas'),
+            _buildBloqueTitulo('Firmas registradas (sistema anterior)'),
             pw.SizedBox(height: 8),
             _buildFirmas(firmas),
           ],
@@ -310,7 +322,7 @@ class CharlaSeguridadPdfService {
   }
 
   static Future<pw.MemoryImage?> _cargarImagen(String? source) async {
-    if (source == null || source.trim().isEmpty) {
+    if (source == null || source.trim().isEmpty || source.startsWith('clave:')) {
       return null;
     }
 

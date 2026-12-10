@@ -50,6 +50,16 @@ class CharlaSeguridad {
   final String? programaMensualNombre;
   EstadoCharla estado;
 
+  /// Un registro firmado no se borra: se anula con motivo y queda visible.
+  DateTime? anuladaEn;
+  String? motivoAnulacion;
+  String? anuladaPor;
+
+  /// Id de la charla en el servidor de cumplimiento, si ya se sincronizó.
+  String? servidorId;
+
+  bool get anulada => anuladaEn != null;
+
   CharlaSeguridad({
     required this.id,
     required this.obraId,
@@ -80,6 +90,10 @@ class CharlaSeguridad {
     this.programaMensualId,
     this.programaMensualNombre,
     this.estado = EstadoCharla.pendiente,
+    this.anuladaEn,
+    this.motivoAnulacion,
+    this.anuladaPor,
+    this.servidorId,
   });
 
   /// Compatibilidad con registros viejos que no tenían esta bandera.
@@ -152,6 +166,10 @@ class CharlaSeguridad {
       programaMensualNombre:
           programaMensualNombre ?? this.programaMensualNombre,
       estado: estado ?? this.estado,
+      anuladaEn: anuladaEn,
+      motivoAnulacion: motivoAnulacion,
+      anuladaPor: anuladaPor,
+      servidorId: servidorId,
     );
   }
 

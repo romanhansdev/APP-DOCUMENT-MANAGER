@@ -1,9 +1,43 @@
 import 'package:flutter/foundation.dart';
 
+import '../../core/remoto/id_unico.dart';
+import '../../core/remoto/sincronizador.dart';
 import '../models/charla_seguridad_model.dart';
+import '../sync/prevencion_json.dart';
 
 class CharlasSeguridadRepository extends ChangeNotifier {
-  CharlasSeguridadRepository._internal();
+  void _registrarSincronizacion() {
+    Sincronizador.instance.registrar(AdaptadorEntidad(
+      modulo: 'prevencion',
+      entidad: 'charlas',
+      limpiarLocal: () {
+        _charlas.clear();
+        notifyListeners();
+      },
+      aplicar: (id, datos, anulacion) {
+        final c = charlaDesdeJson(datos);
+        if (anulacion != null) {
+          c
+            ..anuladaEn = anulacion.en
+            ..motivoAnulacion = anulacion.motivo;
+        }
+        final i = _charlas.indexWhere((x) => x.id == id);
+        if (i == -1) {
+          _charlas.add(c);
+        } else {
+          _charlas[i] = c;
+        }
+        notifyListeners();
+      },
+    ));
+  }
+
+  void _publicar(CharlaSeguridad c) =>
+      Sincronizador.instance.guardar('prevencion', 'charlas', c.id, charlaAJson(c));
+
+  CharlasSeguridadRepository._internal() {
+    _registrarSincronizacion();
+  }
 
   static final CharlasSeguridadRepository instance =
       CharlasSeguridadRepository._internal();
@@ -198,7 +232,7 @@ class CharlasSeguridadRepository extends ChangeNotifier {
 
   String generarNuevoId() {
     final siguiente = _obtenerCorrelativoMayor() + 1;
-    return 'CS-${siguiente.toString().padLeft(3, '0')}';
+    return 'CS-${siguiente.toString().padLeft(3, '0')}-${sufijoUnico()}';
   }
 
   List<String> generarNuevosIds(int cantidad) {
@@ -210,7 +244,7 @@ class CharlasSeguridadRepository extends ChangeNotifier {
     final ids = <String>[];
     for (var index = 0; index < cantidad; index++) {
       correlativo += 1;
-      ids.add('CS-${correlativo.toString().padLeft(3, '0')}');
+      ids.add('CS-${correlativo.toString().padLeft(3, '0')}-${sufijoUnico()}');
     }
     return ids;
   }
@@ -218,6 +252,7 @@ class CharlasSeguridadRepository extends ChangeNotifier {
   void agregarCharla(CharlaSeguridad charla) {
     _charlas.add(charla);
     notifyListeners();
+    _publicar(charla);
   }
 
   void actualizarCharla(CharlaSeguridad charlaActualizada) {
@@ -229,6 +264,7 @@ class CharlasSeguridadRepository extends ChangeNotifier {
 
     _charlas[index] = charlaActualizada;
     notifyListeners();
+    _publicar(charlaActualizada);
   }
 
   void agregarCharlas(List<CharlaSeguridad> charlas) {
@@ -238,6 +274,7 @@ class CharlasSeguridadRepository extends ChangeNotifier {
 
     _charlas.addAll(charlas);
     notifyListeners();
+    charlas.forEach(_publicar);
   }
 
   void avanzarEstado(String charlaId) {
@@ -255,26 +292,36 @@ class CharlasSeguridadRepository extends ChangeNotifier {
         }
 
         notifyListeners();
+        _publicar(charla);
         return;
       }
     }
   }
 
-  void eliminarCharla(String charlaId) {
-    _charlas.removeWhere((charla) => charla.id == charlaId);
-    notifyListeners();
+  /// Las charlas no se eliminan: se anulan con motivo y quedan en el historial.
+  void anularCharla(
+    String charlaId, {
+    required String motivo,
+    required String usuario,
+  }) {
+    for (final charla in _charlas) {
+      if (charla.id == charlaId && !charla.anulada) {
+        charla
+          ..anuladaEn = DateTime.now()
+          ..motivoAnulacion = motivo
+          ..anuladaPor = usuario;
+        notifyListeners();
+        Sincronizador.instance.anular('prevencion', 'charlas', charla.id, motivo);
+        return;
+      }
+    }
   }
 
   int _obtenerCorrelativoMayor() {
     var correlativoMayor = 0;
 
     for (final charla in _charlas) {
-      final match = RegExp(r'(\d+)$').firstMatch(charla.id);
-      if (match == null) {
-        continue;
-      }
-
-      final numero = int.tryParse(match.group(1)!);
+      final numero = correlativoDe(charla.id);
       if (numero != null && numero > correlativoMayor) {
         correlativoMayor = numero;
       }

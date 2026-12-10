@@ -1,9 +1,26 @@
 import 'package:flutter/foundation.dart';
 
+import '../../core/remoto/sincronizador.dart';
 import '../models/metricas_seguridad_model.dart';
+import '../sync/prevencion_json.dart';
 
 class SeguridadMetricasRepository extends ChangeNotifier {
-  SeguridadMetricasRepository._internal();
+  SeguridadMetricasRepository._internal() {
+    // Los accidentes e incidentes se registran en el servidor (bitácora: no se editan, se anulan).
+    Sincronizador.instance.registrar(AdaptadorEntidad(
+      modulo: 'prevencion',
+      entidad: 'eventos_seguridad',
+      limpiarLocal: () {
+        _eventos.clear();
+        notifyListeners();
+      },
+      aplicar: (id, datos, anulacion) {
+        _eventos.removeWhere((e) => e.id == id);
+        if (anulacion == null) _eventos.add(eventoDesdeJson(datos));
+        notifyListeners();
+      },
+    ));
+  }
 
   static final SeguridadMetricasRepository instance =
       SeguridadMetricasRepository._internal();

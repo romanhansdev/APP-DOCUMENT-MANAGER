@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../models/observacion_model.dart';
+import '../../core/remoto/repositorio_sincronizado.dart';
+import '../sync/calidad_json.dart';
 
 /// =======================================
 /// REPOSITORIO TEMPORAL DE OBSERVACIONES
@@ -15,8 +17,20 @@ import '../models/observacion_model.dart';
 /// - Firebase
 /// - Supabase
 ///
-class ObservacionesRepository extends ChangeNotifier {
-  ObservacionesRepository._internal();
+class ObservacionesRepository extends ChangeNotifier with RepositorioSincronizado {
+  ObservacionesRepository._internal() {
+    sincronizarColeccion(ColeccionSync<ObservacionCalidad>(
+      modulo: 'calidad',
+      entidad: 'observaciones',
+      elementos: () => _observaciones,
+      id: (e) => e.id,
+      aJson: observacionAJson,
+      desdeJson: observacionDesdeJson,
+      poner: (id, e) => ponerEnLista(_observaciones, id, e, (e) => e.id),
+      quitar: (id) => _observaciones.removeWhere((e) => ((e) => e.id)(e) == id),
+      vaciar: _observaciones.clear,
+    ));
+  }
 
   /// Instancia única global del repositorio.
   static final ObservacionesRepository instance =

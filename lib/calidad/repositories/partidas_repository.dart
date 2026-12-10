@@ -1,7 +1,22 @@
+import 'package:flutter/foundation.dart';
 import '../models/partida_model.dart';
+import '../../core/remoto/repositorio_sincronizado.dart';
+import '../sync/calidad_json.dart';
 
-class PartidasRepository {
-  PartidasRepository._internal();
+class PartidasRepository extends ChangeNotifier with RepositorioSincronizado {
+  PartidasRepository._internal() {
+    sincronizarColeccion(ColeccionSync<PartidaCalidadModel>(
+      modulo: 'calidad',
+      entidad: 'partidas',
+      elementos: () => _partidas,
+      id: (e) => e.id,
+      aJson: partidaAJson,
+      desdeJson: partidaDesdeJson,
+      poner: (id, e) => ponerEnLista(_partidas, id, e, (e) => e.id),
+      quitar: (id) => _partidas.removeWhere((e) => ((e) => e.id)(e) == id),
+      vaciar: _partidas.clear,
+    ));
+  }
 
   static final PartidasRepository instance = PartidasRepository._internal();
 
@@ -91,6 +106,7 @@ class PartidasRepository {
       descripcion: descripcionLimpia,
     );
     _partidas.add(partida);
+    notifyListeners();
     return partida;
   }
 
@@ -110,6 +126,7 @@ class PartidasRepository {
       nombre: nombre.trim(),
       descripcion: descripcion.trim(),
     );
+    notifyListeners();
     return true;
   }
 
@@ -119,6 +136,7 @@ class PartidasRepository {
       return false;
     }
     _partidas.removeAt(index);
+    notifyListeners();
     return true;
   }
 
