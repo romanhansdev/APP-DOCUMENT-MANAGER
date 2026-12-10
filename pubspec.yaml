@@ -13,6 +13,9 @@ dependencies:
   flutter_localizations:
     sdk: flutter
 
+  # Firma manuscrita de documentos
+  signature: ^5.2.1
+
   # UI
   cupertino_icons: ^1.0.8
   flutter_riverpod: ^2.5.1
