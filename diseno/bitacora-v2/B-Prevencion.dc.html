@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Prevención · Bitácora</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans+Condensed:wght@500;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'IBM Plex Sans',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.c{font-family:'IBM Plex Sans Condensed',sans-serif}
+.m{font-family:'IBM Plex Mono',monospace}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #F1EEE7; color: #191813; overflow: hidden; position: relative">
+<a href="B-Inicio.dc.html" class="m" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 20px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #6B675C">← Inicio</a>
+<div style="padding: 0 20px 18px; border-bottom: 1px solid #191813">
+<div class="m" style="font-size: 12px; color: {{acc}}">01</div>
+<div class="c" style="font-size: 40px; font-weight: 700; line-height: 1">Prevención</div>
+</div>
+<div style="padding: 18px 20px; display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 1px solid #D6D1C4">
+<div><div class="m" style="font-size: 10px; letter-spacing: 0.08em; color: #6B675C; text-transform: uppercase">Días sin accidentes</div><div class="c" style="font-size: 88px; font-weight: 700; line-height: 0.9; letter-spacing: -0.02em">214</div></div>
+<div class="m" style="font-size: 11px; color: #6B675C; text-align: right; line-height: 1.6">Récord: 251<br>Último: 08.05.26</div>
+</div>
+<sc-for list="{{menu}}" as="i" hint-placeholder-count="6">
+<a href="{{i.href}}" style="display: grid; grid-template-columns: 40px 1fr auto; align-items: center; min-height: 58px; padding: 0 20px; border-bottom: 1px solid #D6D1C4">
+<span class="m" style="font-size: 11px; color: #6B675C">{{i.n}}</span>
+<span style="font-size: 16px; font-weight: 500">{{i.t}}</span>
+<span class="m" style="font-size: 11px; padding: 3px 7px; background: {{i.bg}}; color: {{i.fg}}">{{i.tag}}</span>
+</a>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"acento": {"editor": "enum", "options": ["Naranja seguridad", "Verde faena", "Azul plano"], "default": "Naranja seguridad"}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const A = { 'Naranja seguridad':'#E4572E', 'Verde faena':'#2F6B4F', 'Azul plano':'#2B4C7E' };
+    const acc = A[this.props.acento ?? 'Naranja seguridad'] || '#E4572E';
+    const on = { bg:acc, fg:'#FFFFFF' }, no = { bg:'transparent', fg:'#6B675C' };
+    return { acc, menu: [
+      Object.assign({ n:'1.1', t:'Cargar charlas diarias', tag:'3 hoy', href:'B-Charlas.dc.html' }, on),
+      Object.assign({ n:'1.2', t:'Charlas realizadas', tag:'→', href:'B-Charlas.dc.html' }, no),
+      Object.assign({ n:'1.3', t:'Entrega de EPP', tag:'2', href:'#' }, on),
+      Object.assign({ n:'1.4', t:'Registro de riesgos', tag:'→', href:'#' }, no),
+      Object.assign({ n:'1.5', t:'Base de riesgos', tag:'→', href:'#' }, no),
+      Object.assign({ n:'1.6', t:'Métricas de seguridad', tag:'→', href:'#' }, no)
+    ] };
+  }
+}
+</script>
+</body>
+</html>

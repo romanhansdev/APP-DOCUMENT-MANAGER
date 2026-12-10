@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>RR.HH. · Bitácora</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans+Condensed:wght@500;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'IBM Plex Sans',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.c{font-family:'IBM Plex Sans Condensed',sans-serif}
+.m{font-family:'IBM Plex Mono',monospace}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #F1EEE7; color: #191813; overflow: hidden; position: relative">
+<a href="B-Inicio.dc.html" class="m" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 20px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #6B675C">← Inicio</a>
+<div style="padding: 0 20px 18px; border-bottom: 1px solid #191813">
+<div class="m" style="font-size: 12px; color: {{acc}}">02</div>
+<div class="c" style="font-size: 40px; font-weight: 700; line-height: 1">Recursos Humanos</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid #D6D1C4">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="3"><div style="padding: 14px 12px 14px 20px; border-right: 1px solid #D6D1C4"><div class="c" style="font-size: 30px; font-weight: 700; line-height: 1; color: {{k.color}}">{{k.n}}</div><div style="font-size: 11px; color: #6B675C; margin-top: 4px">{{k.label}}</div></div></sc-for>
+</div>
+<sc-for list="{{items}}" as="i" hint-placeholder-count="6">
+<div style="display: grid; grid-template-columns: 40px 1fr auto; align-items: center; min-height: 62px; padding: 0 20px; border-bottom: 1px solid #D6D1C4; background: {{i.bg}}; color: {{i.ink}}">
+<span class="m" style="font-size: 11px; color: #6B675C">{{i.n}}</span>
+<span><span style="display: block; font-size: 16px; font-weight: 500">{{i.t}}</span><span style="display: block; font-size: 12px; color: #6B675C">{{i.d}}</span></span>
+<span class="m" style="font-size: 10px; padding: 3px 7px; letter-spacing: 0.04em; background: {{i.tb}}; color: {{i.tf}}">{{i.tag}}</span>
+</div>
+</sc-for>
+<p style="margin: 0; padding: 14px 20px; font-size: 12px; line-height: 1.5; color: #6B675C">Asistencia con horas y Sueldos quedan <b style="color: #191813">fuera de servicio</b> hasta certificar el sistema y contar con autorización de la DT.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"acento": {"editor": "enum", "options": ["Naranja seguridad", "Verde faena", "Azul plano"], "default": "Naranja seguridad"}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const A = { 'Naranja seguridad':'#E4572E', 'Verde faena':'#2F6B4F', 'Azul plano':'#2B4C7E' };
+    const acc = A[this.props.acento ?? 'Naranja seguridad'] || '#E4572E';
+    const v = { bg:'transparent', ink:'#191813', tb:'transparent', tf:'#191813', tag:'→' };
+    const hatch = 'repeating-linear-gradient(135deg, #E6E1D6 0 6px, #F1EEE7 6px 12px)';
+    const off = { bg:hatch, ink:'#8A857A', tb:'#191813', tf:'#F1EEE7', tag:'FUERA DE SERVICIO' };
+    return { acc,
+      kpis: [ { n:'142', label:'activos', color:'#191813' }, { n:'5', label:'anexos por firmar', color:acc }, { n:'3', label:'contratos vencen', color:'#191813' } ],
+      items: [
+        Object.assign({}, v, { n:'2.1', t:'Ingresar trabajador', d:'Ficha, contrato y consentimiento' }),
+        Object.assign({}, v, { n:'2.2', t:'Trabajadores', d:'142 activos en 4 obras' }),
+        Object.assign({}, v, { n:'2.3', t:'Documentación', d:'Contratos, anexos y finiquitos', tag:'5', tb:acc, tf:'#FFFFFF' }),
+        Object.assign({}, v, { n:'2.4', t:'Historial', d:'Registro inalterable de cambios' }),
+        Object.assign({}, off, { n:'2.5', t:'Asistencia y horas', d:'Requiere certificación' }),
+        Object.assign({}, off, { n:'2.6', t:'Sueldos y planilla', d:'Depende de asistencia' })
+      ] };
+  }
+}
+</script>
+</body>
+</html>

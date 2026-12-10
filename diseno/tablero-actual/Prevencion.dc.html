@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Prevención: obra</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: {{t.bg}}; color: {{t.ink}}; overflow: hidden">
+<div style="padding: 18px 20px 20px; background: {{t.night}}; color: #fff; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; gap: 10px">
+<a href="Main.dc.html" aria-label="Volver" style="width: 40px; height: 40px; border-radius: 12px; border: 1px solid {{t.nightLine}}; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+<div style="flex: 1"><div style="font-size: 11px; color: #FBBF24; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">Prevención</div><div style="font-size: 17px; font-weight: 700">Obra Pullmahue</div></div>
+<span style="padding: 6px 10px; border-radius: 999px; background: {{t.night2}}; border: 1px solid {{t.nightLine}}; font-size: 11px; color: #CBD5E1">Prevencionista</span>
+</div>
+<div style="padding: 16px; border-radius: 16px; background: {{t.night2}}; border: 1px solid {{t.nightLine}}; display: flex; align-items: center; justify-content: space-between">
+<div><div style="font-size: 12px; color: #94A3B8">Días sin accidentes</div><div style="font-family: 'JetBrains Mono', monospace; font-size: 40px; font-weight: 600; line-height: 1.1; color: {{t.glow}}">142</div></div>
+<div style="display: flex; flex-direction: column; gap: 6px; text-align: right; font-size: 12px; color: #CBD5E1">
+<span><b style="font-family: 'JetBrains Mono', monospace; color: #fff">6</b> riesgos activos</span>
+<span><b style="font-family: 'JetBrains Mono', monospace; color: #fff">3</b> charlas pendientes</span>
+<span><b style="font-family: 'JetBrains Mono', monospace; color: #fff">2</b> EPP por firmar</span>
+</div>
+</div>
+</div>
+
+<div style="flex: 1; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0 0 2px; font-size: 15px; font-weight: 700">Acciones de la obra</h2>
+<sc-for list="{{acciones}}" as="a" hint-placeholder-count="6">
+<a href="{{a.href}}" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px solid {{t.line}}">
+<span style="flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: {{a.bg}}; color: {{a.fg}}; font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600">{{a.n}}</span>
+<span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 600">{{a.titulo}}</span><span style="font-size: 12px; color: {{t.muted}}">{{a.sub}}</span></span>
+<sc-if value="{{a.nuevo}}" hint-placeholder-val="{{ false }}"><span style="padding: 3px 8px; border-radius: 999px; background: {{t.soft}}; color: {{t.softInk}}; font-size: 10px; font-weight: 700">NUEVO</span></sc-if>
+</a>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["Cobalto nocturno","Grafito + lima"],"default":"Cobalto nocturno"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      'Cobalto nocturno': { night:'#0A1020', night2:'#131C31', nightLine:'#24304A', bg:'#F4F6FB', ink:'#0B1324', muted:'#5A6478', line:'#E3E8F2', glow:'#8EA2FF', soft:'#E8ECFF', softInk:'#2738B8' },
+      'Grafito + lima': { night:'#0E0F12', night2:'#1A1C21', nightLine:'#2A2D34', bg:'#F4F5F2', ink:'#121316', muted:'#5C6068', line:'#E4E5E1', glow:'#C6F432', soft:'#EEF9CF', softInk:'#3D5200' }
+    };
+    const t = T[this.props.tema ?? 'Cobalto nocturno'] || T['Cobalto nocturno'];
+    const amber = { bg:'#FEF3C7', fg:'#92400E' };
+    return {
+      t,
+      acciones: [
+        { n:'03', titulo:'Cargar charlas diarias', sub:'Programa mensual y charlas de hoy', href:'Charlas.dc.html', ...amber },
+        { n:'02', titulo:'Entregas de EPP', sub:'Comprobantes firmados por el trabajador', href:'#', nuevo:true, bg:t.soft, fg:t.softInk },
+        { n:'06', titulo:'Registro de riesgos', sub:'Hallazgos con gravedad y responsable', href:'#', ...amber },
+        { n:'48', titulo:'Base de riesgos', sub:'Catálogo de riesgos y medidas', href:'#', bg:'#EEF2F7', fg:'#334155' },
+        { n:'22', titulo:'Charlas realizadas', sub:'Historial, evidencias y PDF', href:'#', bg:'#EEF2F7', fg:'#334155' },
+        { n:'%', titulo:'Métricas de seguridad', sub:'Indicadores por obra y mes', href:'#', bg:'#EEF2F7', fg:'#334155' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

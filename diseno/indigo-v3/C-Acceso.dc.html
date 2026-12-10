@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Acceso · Índigo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #F6F7FB; color: #1B1D2E; overflow: hidden; position: relative">
+<div style="height: 330px; background: #4651B5; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px">
+<svg width="88" height="88" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#FFFFFF"></rect><path d="M16 11h11l8 8v16a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2V13a2 2 0 0 1 2-2z" fill="#4651B5"></path><path d="M27 11v8h8" fill="#F5A524"></path><path d="M19 27l4 4 7-7" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<div style="font-size: 24px; font-weight: 800">document<span style="color: #F5A524">.</span>manager</div>
+</div>
+<div style="flex: 1; margin-top: -28px; background: #fff; border-radius: 28px 28px 0 0; padding: 26px 22px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 22px; font-weight: 800">Ingresar</div>
+<label style="font-size: 12px; font-weight: 600; margin-top: 6px">RUT</label>
+<div style="height: 50px; border-radius: 12px; border: 1.5px solid #F5A524; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; font-size: 15px">12.345.678-5 <span style="color: #F5A524">●</span></div>
+<label style="font-size: 12px; font-weight: 600">Clave</label>
+<div style="height: 50px; border-radius: 12px; background: #F3F4F8; padding: 0 14px; display: flex; align-items: center; font-size: 15px; color: #9A9EB3">••••••••</div>
+<a href="#" style="font-size: 13px; color: #4651B5; font-weight: 600">¿Olvidaste tu clave?</a>
+<div style="flex: 1"></div>
+<a href="C-Inicio.dc.html" style="height: 52px; border-radius: 14px; background: #4651B5; color: #fff; display: grid; place-items: center; font-size: 15px; font-weight: 700; box-shadow: 0 8px 20px rgba(70,81,181,0.3)">Ingresar</a>
+<div style="text-align: center; font-size: 13px; color: #7B7F96"><b style="color: #4651B5">Acceso fiscalizador</b></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = '#4651B5', ok = '#22B573', amber = '#F5A524';
+    return {};
+  }
+}
+</script>
+</body>
+</html>

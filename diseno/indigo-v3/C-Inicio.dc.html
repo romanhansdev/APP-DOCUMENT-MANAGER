@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Inicio · Índigo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #F6F7FB; color: #1B1D2E; overflow: hidden; position: relative">
+<div style="padding: 18px 20px 4px; display: flex; justify-content: space-between; align-items: center">
+<div><div style="font-size: 13px; color: #7B7F96">Hola,</div><div style="font-size: 22px; font-weight: 800">Daniel Flores</div></div>
+<div style="width: 46px; height: 46px; border-radius: 14px; background: #E8EAF8; color: #4651B5; display: grid; place-items: center; font-weight: 800">DF</div>
+</div>
+<div style="margin: 10px 20px 0; padding: 20px; border-radius: 20px; background: #4651B5; color: #fff; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px"><div><div style="font-size: 12px; color: #C9CEF5; font-weight: 600">Obra Los Alerces · lunes 7</div><div style="font-size: 24px; font-weight: 800; line-height: 1.15; margin-top: 2px">7 firmas pendientes</div><div style="font-size: 13px; color: #DDE0FA; margin-top: 6px">3 charlas hoy</div></div><a href="C-Charlas.dc.html" style="height: 40px; padding: 0 14px; border-radius: 12px; background: #F5A524; color: #1B1D2E; display: grid; place-items: center; font-size: 13px; font-weight: 700; white-space: nowrap">Ver hoy</a></div>
+<div style="padding: 20px 20px 10px; font-size: 16px; font-weight: 800">Módulos</div>
+<div style="padding: 0 20px; display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{modulos}}" as="m" hint-placeholder-count="3">
+<a href="{{m.href}}" style="background: #FFFFFF; border-radius: 16px; box-shadow: 0 6px 20px rgba(70,81,181,0.08); padding: 16px; display: flex; gap: 14px; align-items: center">
+<div style="width: 48px; height: 48px; border-radius: 14px; background: {{m.soft}}; color: {{m.ink}}; display: grid; place-items: center; font-weight: 800; font-size: 14px">{{m.sigla}}</div>
+<div style="flex: 1"><div style="font-size: 16px; font-weight: 700">{{m.titulo}}</div></div>
+<span style="min-width: 26px; height: 26px; padding: 0 8px; box-sizing: border-box; border-radius: 999px; background: {{m.bb}}; color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center">{{m.badge}}</span>
+</a>
+</sc-for>
+</div>
+<div style="flex: 1"></div>
+<div style="margin: 0 20px 20px; padding: 10px; border-radius: 20px; background: #fff; display: flex; justify-content: space-around; box-shadow: 0 6px 20px rgba(70,81,181,0.08)">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="4"><div style="padding: 8px 14px; border-radius: 12px; background: {{n.bg}}; color: {{n.fg}}; font-size: 12px; font-weight: 700">{{n.t}}</div></sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = '#4651B5', ok = '#22B573', amber = '#F5A524';
+    return {
+      modulos: [
+        { sigla:'PR', titulo:'Prevención', texto:'Riesgos, charlas diarias y EPP', badge:'5', bb:amber, soft:'#FFF4DE', ink:'#9A5B00', href:'C-Prevencion.dc.html' },
+        { sigla:'RH', titulo:'Recursos Humanos', texto:'Trabajadores, contratos y anexos', badge:'5', bb:p, soft:'#E8EAF8', ink:p, href:'C-Rrhh.dc.html' },
+        { sigla:'CA', titulo:'Calidad', texto:'Observaciones por vivienda', badge:'12', bb:'#9A9EB3', soft:'#E3F6EE', ink:'#14794A', href:'#' }
+      ],
+      nav: [ { t:'Inicio', bg:p, fg:'#fff' }, { t:'Firmas', bg:'transparent', fg:'#7B7F96' }, { t:'Obra', bg:'transparent', fg:'#7B7F96' }, { t:'Perfil', bg:'transparent', fg:'#7B7F96' } ]
+    };
+  }
+}
+</script>
+</body>
+</html>

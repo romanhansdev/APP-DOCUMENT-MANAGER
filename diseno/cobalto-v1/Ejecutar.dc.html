@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ejecutar charla y firmas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: {{t.bg}}; color: {{t.ink}}; overflow: hidden; position: relative">
+<div style="padding: 18px 20px 16px; background: {{t.night}}; color: #fff; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 10px">
+<a href="Charlas.dc.html" aria-label="Volver" style="width: 40px; height: 40px; border-radius: 12px; border: 1px solid {{t.nightLine}}; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+<div style="flex: 1"><div style="font-size: 11px; color: #FBBF24; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">CH-0220 · En curso</div><div style="font-size: 17px; font-weight: 700">Orden y aseo</div></div>
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: {{t.glow}}">08:12</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px">
+<sc-for list="{{cruce}}" as="k" hint-placeholder-count="4">
+<div style="padding: 10px 8px; border-radius: 12px; background: {{t.night2}}; border: 1px solid {{t.nightLine}}; text-align: center">
+<div style="font-size: 20px; font-weight: 800; color: {{k.color}}">{{k.n}}</div>
+<div style="font-size: 10px; color: #94A3B8; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em">{{k.label}}</div>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="flex: 1; padding: 14px 20px; display: flex; flex-direction: column; gap: 8px; overflow: hidden">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><div style="font-size: 13px; font-weight: 700">Asistentes</div><div style="font-size: 12px; color: {{t.muted}}">13 de 18 firmadas</div></div>
+<sc-for list="{{asistentes}}" as="a" hint-placeholder-count="6">
+<div style="display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; background: #fff; border: 1px solid {{a.borde}}">
+<div style="width: 34px; height: 34px; border-radius: 10px; background: {{t.soft}}; color: {{t.softInk}}; display: grid; place-items: center; font-size: 12px; font-weight: 700">{{a.ini}}</div>
+<div style="flex: 1; min-width: 0"><div style="font-size: 14px; font-weight: 600">{{a.nombre}}</div><div style="font-size: 11px; color: {{t.muted}}">{{a.det}}</div></div>
+<span style="padding: 4px 9px; border-radius: 999px; background: {{a.bg}}; color: {{a.fg}}; font-size: 11px; font-weight: 700">{{a.estado}}</span>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{hoja}}" hint-placeholder-val="{{ true }}">
+<div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 20px 22px; background: #fff; border-radius: 22px 22px 0 0; box-shadow: 0 -12px 40px rgba(10,16,32,0.22); display: flex; flex-direction: column; gap: 12px">
+<div style="width: 40px; height: 4px; border-radius: 999px; background: {{t.line}}; align-self: center"></div>
+<div style="font-size: 11px; color: {{t.softInk}}; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">Firma del trabajador</div>
+<div style="font-size: 16px; font-weight: 700">Rodrigo Muñoz firma con su propia clave</div>
+<div style="font-size: 12px; color: {{t.muted}}; line-height: 1.5">El supervisor no firma por él. Se valida la clave personal o el código enviado a su teléfono y se le envía copia a su correo.</div>
+<div style="display: flex; gap: 8px">
+<sc-for list="{{pin}}" as="p" hint-placeholder-count="4"><div style="flex: 1; height: 48px; border-radius: 12px; border: 2px solid {{p.borde}}; display: grid; place-items: center; font-size: 22px; font-weight: 800">{{p.v}}</div></sc-for>
+</div>
+<button type="button" style="height: 48px; border: 0; border-radius: 14px; background: {{t.primary}}; color: {{t.primaryInk}}; font: inherit; font-size: 15px; font-weight: 700">Confirmar asistencia y firmar</button>
+<div style="display: flex; justify-content: space-between; font-size: 11px; color: {{t.muted}}"><span>📷 2 fotos de evidencia adjuntas</span><span style="font-family: 'JetBrains Mono', monospace">sha256 · 9f3a…c21e</span></div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["Cobalto nocturno","Grafito + lima"],"default":"Cobalto nocturno"},"paso":{"editor":"enum","options":["Firma del trabajador","Lista de asistentes"],"default":"Firma del trabajador"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      'Cobalto nocturno': { night:'#0A1020', night2:'#131C31', nightLine:'#24304A', bg:'#F4F6FB', ink:'#0B1324', muted:'#5A6478', line:'#E3E8F2', primary:'#3D5AFE', primaryInk:'#FFFFFF', glow:'#8EA2FF', soft:'#E8ECFF', softInk:'#2738B8' },
+      'Grafito + lima': { night:'#0E0F12', night2:'#1A1C21', nightLine:'#2A2D34', bg:'#F4F5F2', ink:'#121316', muted:'#5C6068', line:'#E4E5E1', primary:'#C6F432', primaryInk:'#121316', glow:'#C6F432', soft:'#EEF9CF', softInk:'#3D5200' }
+    };
+    const t = T[this.props.tema ?? 'Cobalto nocturno'] || T['Cobalto nocturno'];
+    const ok = { bg:'#DCFCE7', fg:'#166534', borde:t.line };
+    const pend = { bg:'#FEF3C7', fg:'#92400E', borde:'#FCD34D' };
+    const prest = { bg:t.soft, fg:t.softInk, borde:t.line };
+    return {
+      t,
+      hoja: this.props.paso === 'Firma del trabajador',
+      cruce: [
+        { n:'18', label:'RR.HH.', color:'#FFFFFF' },
+        { n:'16', label:'Charla', color:t.glow },
+        { n:'2', label:'Faltan', color:'#FBBF24' },
+        { n:'1', label:'Extras', color:'#4ADE80' }
+      ],
+      asistentes: [
+        Object.assign({ ini:'RM', nombre:'Rodrigo Muñoz', det:'Jornal · Torre 2', estado:'Pendiente' }, pend),
+        Object.assign({ ini:'CA', nombre:'Camila Araya', det:'Carpintera · 08:04', estado:'Firmado' }, ok),
+        Object.assign({ ini:'JP', nombre:'Jorge Pérez', det:'Préstamo desde Obra Norte', estado:'Préstamo' }, prest),
+        Object.assign({ ini:'LV', nombre:'Luis Vera', det:'Enfierrador · 08:06', estado:'Firmado' }, ok),
+        Object.assign({ ini:'MS', nombre:'María Soto', det:'Ayudante · Torre 2', estado:'Pendiente' }, pend),
+        Object.assign({ ini:'FT', nombre:'Felipe Tapia', det:'Maestro 1ª · 08:09', estado:'Firmado' }, ok)
+      ],
+      pin: [ { v:'•', borde:t.primary }, { v:'•', borde:t.primary }, { v:'•', borde:t.primary }, { v:'', borde:t.line } ]
+    };
+  }
+}
+</script>
+</body>
+</html>

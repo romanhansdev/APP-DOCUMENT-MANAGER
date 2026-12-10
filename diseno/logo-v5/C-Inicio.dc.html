@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Inicio · Índigo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:-apple-system,'SF Pro Text','Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-0.01em}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: radial-gradient(110% 55% at 0% 0%, rgba(70,81,181,0.16), transparent 60%), radial-gradient(90% 45% at 100% 100%, rgba(245,165,36,0.13), transparent 60%), #F3F4F9; color: #1B1D2E; overflow: hidden; position: relative">
+<div style="height: 47px; flex-shrink: 0; padding: 0 30px; display: flex; justify-content: space-between; align-items: center; font-size: 16px; font-weight: 600; color: #1B1D2E; position: relative; z-index: 2">9:41<span style="display: flex; gap: 6px; align-items: center"><svg width="18" height="11" viewBox="0 0 18 11" aria-hidden="true"><rect x="0" y="7" width="3" height="4" rx="1" fill="currentColor"></rect><rect x="5" y="5" width="3" height="6" rx="1" fill="currentColor"></rect><rect x="10" y="2.5" width="3" height="8.5" rx="1" fill="currentColor"></rect><rect x="15" y="0" width="3" height="11" rx="1" fill="currentColor"></rect></svg><svg width="26" height="12" viewBox="0 0 26 12" aria-hidden="true"><rect x="0.5" y="0.5" width="22" height="11" rx="3.5" fill="none" stroke="currentColor" opacity="0.4"></rect><rect x="2" y="2" width="17" height="8" rx="2" fill="currentColor"></rect><rect x="24" y="4" width="1.5" height="4" rx="0.75" fill="currentColor" opacity="0.4"></rect></svg></span></div>
+<div style="padding: 18px 20px 4px; display: flex; justify-content: space-between; align-items: center">
+<div><div style="font-size: 13px; color: #8A8FA3">Hola,</div><div style="font-size: 22px; font-weight: 700">Daniel Flores</div></div>
+<div style="width: 46px; height: 46px; border-radius: 18px; background: #E8EAF8; color: #4651B5; display: grid; place-items: center; font-weight: 700">DF</div>
+</div>
+<div style="margin: 10px 20px 0; padding: 20px; border-radius: 28px; background: linear-gradient(160deg, #5F6AD6 0%, #4651B5 55%, #3A44A0 100%); color: #fff; display: flex; justify-content: space-between; box-shadow: 0 14px 34px rgba(70,81,181,0.28); align-items: flex-end; gap: 12px"><div><div style="font-size: 12px; color: #C9CEF5; font-weight: 600">Obra Los Alerces · lunes 7</div><div style="font-size: 24px; font-weight: 700; line-height: 1.15; margin-top: 2px">7 firmas pendientes</div><div style="font-size: 13px; color: #DDE0FA; margin-top: 6px">3 charlas hoy</div></div><a href="C-Charlas.dc.html" style="height: 40px; padding: 0 14px; border-radius: 15px; background: #F5A524; color: #1B1D2E; display: grid; place-items: center; font-size: 13px; font-weight: 600; white-space: nowrap">Ver hoy</a></div>
+<div style="padding: 20px 20px 10px; font-size: 16px; font-weight: 700">Módulos</div>
+<div style="padding: 0 20px; display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{modulos}}" as="m" hint-placeholder-count="3">
+<a href="{{m.href}}" style="background: rgba(255,255,255,0.7); border: 0.5px solid rgba(255,255,255,0.9); border-radius: 24px; box-shadow: 0 1px 1px rgba(17,20,45,0.03), 0 10px 30px rgba(40,46,110,0.07); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); padding: 16px; display: flex; gap: 14px; align-items: center">
+<div style="width: 48px; height: 48px; border-radius: 18px; background: {{m.soft}}; color: {{m.ink}}; display: grid; place-items: center; font-weight: 700; font-size: 14px">{{m.sigla}}</div>
+<div style="flex: 1"><div style="font-size: 16px; font-weight: 600">{{m.titulo}}</div></div>
+<span style="min-width: 26px; height: 26px; padding: 0 8px; box-sizing: border-box; border-radius: 999px; background: {{m.bb}}; color: #fff; font-size: 12px; font-weight: 600; display: grid; place-items: center">{{m.badge}}</span>
+</a>
+</sc-for>
+</div>
+<div style="flex: 1"></div>
+<div style="margin: 0 20px 26px; padding: 8px; border-radius: 30px; background: rgba(255,255,255,0.62); border: 0.5px solid rgba(255,255,255,0.9); display: flex; justify-content: space-around; box-shadow: 0 1px 1px rgba(17,20,45,0.03), 0 10px 30px rgba(40,46,110,0.07); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%)">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="4"><div style="padding: 8px 14px; border-radius: 15px; background: {{n.bg}}; color: {{n.fg}}; font-size: 12px; font-weight: 600">{{n.t}}</div></sc-for>
+</div>
+<div style="position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 999px; background: #1B1D2E; opacity: 0.85; z-index: 5"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = '#4651B5', ok = '#22B573', amber = '#F5A524';
+    return {
+      modulos: [
+        { sigla:'PR', titulo:'Prevención', texto:'Riesgos, charlas diarias y EPP', badge:'5', bb:amber, soft:'#FFF4DE', ink:'#9A5B00', href:'C-Prevencion.dc.html' },
+        { sigla:'RH', titulo:'Recursos Humanos', texto:'Trabajadores, contratos y anexos', badge:'5', bb:p, soft:'#E8EAF8', ink:p, href:'C-Rrhh.dc.html' },
+        { sigla:'CA', titulo:'Calidad', texto:'Observaciones por vivienda', badge:'12', bb:'#9A9EB3', soft:'#E3F6EE', ink:'#14794A', href:'#' }
+      ],
+      nav: [ { t:'Inicio', bg:p, fg:'#fff' }, { t:'Firmas', bg:'transparent', fg:'#8A8FA3' }, { t:'Obra', bg:'transparent', fg:'#8A8FA3' }, { t:'Perfil', bg:'transparent', fg:'#8A8FA3' } ]
+    };
+  }
+}
+</script>
+</body>
+</html>

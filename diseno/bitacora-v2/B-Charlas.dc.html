@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Charlas · Bitácora</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans+Condensed:wght@500;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'IBM Plex Sans',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.c{font-family:'IBM Plex Sans Condensed',sans-serif}
+.m{font-family:'IBM Plex Mono',monospace}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #F1EEE7; color: #191813; overflow: hidden; position: relative">
+<a href="B-Prevencion.dc.html" class="m" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 20px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #6B675C">← Prevención</a>
+<div style="padding: 0 20px 14px">
+<div class="m" style="font-size: 12px; color: {{acc}}">1.1</div>
+<div class="c" style="font-size: 36px; font-weight: 700; line-height: 1">Mis charlas diarias</div>
+</div>
+<div style="display: flex; border-top: 1px solid #191813; border-bottom: 1px solid #D6D1C4">
+<sc-for list="{{tabs}}" as="tb" hint-placeholder-count="3"><button type="button" style="flex: 1; height: 44px; border: 0; border-bottom: 2px solid {{tb.line}}; background: transparent; font: inherit; font-size: 13px; font-weight: {{tb.w}}; color: #191813">{{tb.t}}</button></sc-for>
+</div>
+<sc-for list="{{charlas}}" as="c" hint-placeholder-count="3">
+<a href="B-Ejecutar.dc.html" style="display: block; padding: 16px 20px; border-bottom: 1px solid #D6D1C4">
+<div class="m" style="display: flex; justify-content: space-between; font-size: 11px; color: #6B675C"><span>{{c.folio}} · {{c.lugar}}</span><span style="color: {{c.ec}}">■ {{c.estado}}</span></div>
+<div class="c" style="font-size: 24px; font-weight: 600; margin-top: 6px">{{c.tema}}</div>
+<div style="display: flex; gap: 2px; margin-top: 12px"><sc-for list="{{c.ticks}}" as="k" hint-placeholder-count="18"><span style="flex: 1; height: 10px; background: {{k}}"></span></sc-for></div>
+<div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px"><span style="color: #6B675C">{{c.firmas}}</span><span style="font-weight: 600">{{c.accion}} →</span></div>
+</a>
+</sc-for>
+<p style="margin: 0; padding: 14px 20px; font-size: 11px; line-height: 1.5; color: #6B675C">La charla acredita asistencia, no horas trabajadas.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"acento": {"editor": "enum", "options": ["Naranja seguridad", "Verde faena", "Azul plano"], "default": "Naranja seguridad"}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const A = { 'Naranja seguridad':'#E4572E', 'Verde faena':'#2F6B4F', 'Azul plano':'#2B4C7E' };
+    const acc = A[this.props.acento ?? 'Naranja seguridad'] || '#E4572E';
+    const tk = (n, tot, col) => Array.from({ length: tot }, (_, i) => i < n ? col : '#DDD8CC');
+    return { acc,
+      tabs: [ { t:'Hoy · 3', line:'#191813', w:'600' }, { t:'Semana', line:'transparent', w:'400' }, { t:'Realizadas', line:'transparent', w:'400' } ],
+      charlas: [
+        { folio:'CH-0221', lugar:'Torre 2', estado:'Planificada', ec:'#6B675C', tema:'Trabajo en altura', ticks:tk(0,18,acc), firmas:'0 / 18 firmas', accion:'Ejecutar' },
+        { folio:'CH-0220', lugar:'Casas E1', estado:'En curso', ec:acc, tema:'Orden y aseo', ticks:tk(13,18,acc), firmas:'13 / 18 firmas', accion:'Continuar' },
+        { folio:'CH-0219', lugar:'Bodega', estado:'Cerrada', ec:'#191813', tema:'Uso de extintores', ticks:tk(19,19,'#191813'), firmas:'19 / 19 · sellada', accion:'Ver PDF' }
+      ] };
+  }
+}
+</script>
+</body>
+</html>

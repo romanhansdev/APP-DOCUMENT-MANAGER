@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Acceso · Bitácora</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans+Condensed:wght@500;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'IBM Plex Sans',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.c{font-family:'IBM Plex Sans Condensed',sans-serif}
+.m{font-family:'IBM Plex Mono',monospace}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #F1EEE7; color: #191813; overflow: hidden; position: relative">
+<div class="m" style="display: flex; justify-content: space-between; padding: 16px 20px 0; font-size: 10px; letter-spacing: 0.08em; color: #6B675C; text-transform: uppercase"><span>Document Manager</span><span>v2.0</span></div>
+<div style="flex: 1; padding: 0 20px; display: flex; flex-direction: column; justify-content: center; gap: 22px">
+<svg width="56" height="56" viewBox="0 0 40 40" aria-hidden="true"><path d="M0 0h28l12 12v28H0z" fill="#191813"></path><path d="M28 0l12 12H28z" fill="{{acc}}"></path></svg>
+<div><div class="c" style="font-size: 44px; line-height: 0.95; font-weight: 700; letter-spacing: -0.01em">Documentos<br>de obra,<br>firmados<span style="color: {{acc}}">.</span></div>
+<p style="margin: 14px 0 0; font-size: 14px; line-height: 1.5; color: #6B675C; max-width: 290px">Prevención, RR.HH. y Calidad en un solo registro. Cada firma queda sellada y auditada.</p></div>
+</div>
+<form style="padding: 0 20px 18px; display: flex; flex-direction: column; gap: 0">
+<label class="m" style="font-size: 10px; letter-spacing: 0.08em; color: #6B675C; text-transform: uppercase; padding-top: 10px; border-top: 1px solid #191813">RUT</label>
+<input value="12.345.678-5" style="height: 44px; border: 0; border-bottom: 1px solid #D6D1C4; background: transparent; font: inherit; font-size: 17px; padding: 0; color: #191813">
+<label class="m" style="font-size: 10px; letter-spacing: 0.08em; color: #6B675C; text-transform: uppercase; padding-top: 14px">Clave</label>
+<input type="password" value="clave1234" style="height: 44px; border: 0; border-bottom: 1px solid #D6D1C4; background: transparent; font: inherit; font-size: 17px; padding: 0; color: #191813">
+<a href="B-Inicio.dc.html" style="margin-top: 22px; height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; background: #191813; color: #F1EEE7; font-size: 15px; font-weight: 600">Ingresar <span style="color: {{acc}}">→</span></a>
+<div class="m" style="display: flex; justify-content: space-between; margin-top: 14px; font-size: 10px; color: #6B675C; letter-spacing: 0.06em; text-transform: uppercase"><span>Olvidé mi clave</span><span>Acceso fiscalizador</span></div>
+</form>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"acento": {"editor": "enum", "options": ["Naranja seguridad", "Verde faena", "Azul plano"], "default": "Naranja seguridad"}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const A = { 'Naranja seguridad':'#E4572E', 'Verde faena':'#2F6B4F', 'Azul plano':'#2B4C7E' };
+    const acc = A[this.props.acento ?? 'Naranja seguridad'] || '#E4572E';
+    return { acc };
+  }
+}
+</script>
+</body>
+</html>

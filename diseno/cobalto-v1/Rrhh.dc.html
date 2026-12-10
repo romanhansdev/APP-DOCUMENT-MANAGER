@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>RR.HH.</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: {{t.bg}}; color: {{t.ink}}; overflow: hidden">
+<div style="padding: 18px 20px 20px; background: {{t.night}}; color: #fff; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 10px">
+<a href="Main.dc.html" aria-label="Volver" style="width: 40px; height: 40px; border-radius: 12px; border: 1px solid {{t.nightLine}}; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+<div><div style="font-size: 11px; color: #C4B5FD; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">Módulo</div><div style="font-size: 17px; font-weight: 700">Recursos Humanos</div></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="3">
+<div style="padding: 10px; border-radius: 12px; background: {{t.night2}}; border: 1px solid {{t.nightLine}}"><div style="font-size: 20px; font-weight: 800">{{k.n}}</div><div style="font-size: 11px; color: #94A3B8">{{k.label}}</div></div>
+</sc-for>
+</div>
+</div>
+<div style="flex: 1; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{items}}" as="i" hint-placeholder-count="6">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: {{i.fondo}}; border: 1px solid {{t.line}}; opacity: {{i.op}}">
+<div style="width: 38px; height: 38px; border-radius: 11px; background: {{i.icBg}}; color: {{i.icFg}}; display: grid; place-items: center; font-size: 12px; font-weight: 800">{{i.sigla}}</div>
+<div style="flex: 1; min-width: 0"><div style="font-size: 14px; font-weight: 700">{{i.titulo}}</div><div style="font-size: 12px; color: {{t.muted}}">{{i.det}}</div></div>
+<span style="padding: 4px 8px; border-radius: 999px; background: {{i.tagBg}}; color: {{i.tagFg}}; font-size: 10px; font-weight: 700; white-space: nowrap">{{i.tag}}</span>
+</div>
+</sc-for>
+<div style="padding: 12px 14px; border-radius: 14px; background: #FFF7ED; border: 1px dashed #FDBA74; font-size: 12px; color: #9A3412; line-height: 1.5"><b>Asistencia con horas y Sueldos</b> quedan apagados hasta certificar el sistema y obtener autorización de la DT. Se pueden mostrar solo en modo demo con datos ficticios.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["Cobalto nocturno","Grafito + lima"],"default":"Cobalto nocturno"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      'Cobalto nocturno': { night:'#0A1020', night2:'#131C31', nightLine:'#24304A', bg:'#F4F6FB', ink:'#0B1324', muted:'#5A6478', line:'#E3E8F2', primary:'#3D5AFE', primaryInk:'#FFFFFF', glow:'#8EA2FF', soft:'#E8ECFF', softInk:'#2738B8' },
+      'Grafito + lima': { night:'#0E0F12', night2:'#1A1C21', nightLine:'#2A2D34', bg:'#F4F5F2', ink:'#121316', muted:'#5C6068', line:'#E4E5E1', primary:'#C6F432', primaryInk:'#121316', glow:'#C6F432', soft:'#EEF9CF', softInk:'#3D5200' }
+    };
+    const t = T[this.props.tema ?? 'Cobalto nocturno'] || T['Cobalto nocturno'];
+    const v = { icBg:'#EDE9FE', icFg:'#5B21B6', fondo:'#FFFFFF', op:'1' };
+    const off = { icBg:'#E5E7EB', icFg:'#6B7280', fondo:'#F1F2F4', op:'0.7', tag:'Apagado', tagBg:'#FFEDD5', tagFg:'#9A3412' };
+    return {
+      t,
+      kpis: [ { n:'142', label:'Activos' }, { n:'5', label:'Anexos por firmar' }, { n:'3', label:'Contratos vencen' } ],
+      items: [
+        Object.assign({ sigla:'+', titulo:'Ingresar trabajador', det:'Ficha, contrato y consentimiento de firma', tag:'', tagBg:'transparent', tagFg:'transparent' }, v),
+        Object.assign({ sigla:'TR', titulo:'Trabajadores', det:'142 activos en 4 obras', tag:'', tagBg:'transparent', tagFg:'transparent' }, v),
+        Object.assign({ sigla:'DO', titulo:'Documentación de trabajadores', det:'Contratos, anexos, finiquitos firmados', tag:'5 por firmar', tagBg:t.soft, tagFg:t.softInk }, v),
+        Object.assign({ sigla:'HI', titulo:'Historial', det:'Auditoría inalterable de cada cambio', tag:'', tagBg:'transparent', tagFg:'transparent' }, v),
+        Object.assign({ sigla:'AS', titulo:'Asistencia y horas', det:'Requiere certificación previa' }, off),
+        Object.assign({ sigla:'$', titulo:'Sueldos y planilla', det:'Depende de asistencia certificada' }, off)
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

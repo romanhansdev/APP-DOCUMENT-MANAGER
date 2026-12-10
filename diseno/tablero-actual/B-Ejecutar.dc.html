@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ejecutar charla · Bitácora</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans+Condensed:wght@500;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'IBM Plex Sans',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.c{font-family:'IBM Plex Sans Condensed',sans-serif}
+.m{font-family:'IBM Plex Mono',monospace}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #F1EEE7; color: #191813; overflow: hidden; position: relative">
+<a href="B-Charlas.dc.html" class="m" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 20px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #6B675C">← Mis charlas</a>
+<div style="padding: 0 20px 14px; display: flex; justify-content: space-between; align-items: flex-end">
+<div><div class="m" style="font-size: 11px; color: {{acc}}">CH-0220 · EN CURSO</div><div class="c" style="font-size: 34px; font-weight: 700; line-height: 1">Orden y aseo</div></div>
+<div class="m" style="font-size: 20px; font-weight: 500">08:12</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid #191813; border-bottom: 1px solid #191813">
+<sc-for list="{{cruce}}" as="k" hint-placeholder-count="4">
+<div style="padding: 10px 0 10px 12px; border-right: 1px solid #D6D1C4"><div class="m" style="font-size: 9px; letter-spacing: 0.08em; color: #6B675C; text-transform: uppercase">{{k.label}}</div><div class="c" style="font-size: 28px; font-weight: 700; color: {{k.color}}">{{k.n}}</div></div>
+</sc-for>
+</div>
+<sc-for list="{{asistentes}}" as="a" hint-placeholder-count="6">
+<div style="display: grid; grid-template-columns: 26px 1fr auto; align-items: center; min-height: 52px; padding: 0 20px; border-bottom: 1px solid #D6D1C4">
+<span style="width: 16px; height: 16px; border: 1.5px solid #191813; background: {{a.box}}"></span>
+<span><span style="display: block; font-size: 15px; font-weight: 500">{{a.nombre}}</span><span class="m" style="display: block; font-size: 10px; color: #6B675C">{{a.det}}</span></span>
+<span class="m" style="font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: {{a.fg}}">{{a.estado}}</span>
+</div>
+</sc-for>
+<sc-if value="{{hoja}}" hint-placeholder-val="{{ true }}">
+<div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 20px 22px; background: #191813; color: #F1EEE7; display: flex; flex-direction: column; gap: 12px">
+<div class="m" style="font-size: 10px; letter-spacing: 0.08em; color: {{acc}}; text-transform: uppercase">Firma del trabajador · su propia clave</div>
+<div class="c" style="font-size: 26px; font-weight: 600; line-height: 1.05">Rodrigo Muñoz<br>confirma su asistencia</div>
+<div style="display: flex; gap: 8px">
+<sc-for list="{{pin}}" as="p" hint-placeholder-count="4"><div style="flex: 1; height: 52px; border-bottom: 2px solid {{p.c}}; display: grid; place-items: center; font-size: 24px">{{p.v}}</div></sc-for>
+</div>
+<a href="#" style="height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; background: {{acc}}; color: #fff; font-size: 15px; font-weight: 600">Firmar <span>→</span></a>
+<div class="m" style="display: flex; justify-content: space-between; font-size: 10px; color: #A8A396"><span>Copia a su correo · 2 fotos</span><span>SHA-256 9f3a…c21e</span></div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"acento": {"editor": "enum", "options": ["Naranja seguridad", "Verde faena", "Azul plano"], "default": "Naranja seguridad"}, "paso": {"editor": "enum", "options": ["Firma del trabajador", "Lista de asistentes"], "default": "Firma del trabajador"}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const A = { 'Naranja seguridad':'#E4572E', 'Verde faena':'#2F6B4F', 'Azul plano':'#2B4C7E' };
+    const acc = A[this.props.acento ?? 'Naranja seguridad'] || '#E4572E';
+    const ok = { box:'#191813', fg:'#191813', estado:'Firmado' };
+    const pe = { box:'transparent', fg:acc, estado:'Pendiente' };
+    return { acc,
+      hoja: (this.props.paso ?? 'Firma del trabajador') === 'Firma del trabajador',
+      cruce: [ { label:'RR.HH.', n:'18', color:'#191813' }, { label:'Charla', n:'16', color:'#191813' }, { label:'Faltan', n:'2', color:acc }, { label:'Extras', n:'1', color:'#191813' } ],
+      asistentes: [
+        Object.assign({ nombre:'Rodrigo Muñoz', det:'JORNAL · TORRE 2' }, pe),
+        Object.assign({ nombre:'Camila Araya', det:'CARPINTERA · 08:04' }, ok),
+        { nombre:'Jorge Pérez', det:'PRÉSTAMO · OBRA NORTE', box:'transparent', fg:'#6B675C', estado:'Préstamo' },
+        Object.assign({ nombre:'Luis Vera', det:'ENFIERRADOR · 08:06' }, ok),
+        Object.assign({ nombre:'María Soto', det:'AYUDANTE · TORRE 2' }, pe),
+        Object.assign({ nombre:'Felipe Tapia', det:'MAESTRO 1ª · 08:09' }, ok)
+      ],
+      pin: [ { v:'•', c:'#F1EEE7' }, { v:'•', c:'#F1EEE7' }, { v:'•', c:'#F1EEE7' }, { v:'', c:acc } ] };
+  }
+}
+</script>
+</body>
+</html>

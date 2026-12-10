@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>RR.HH. · Índigo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #F6F7FB; color: #1B1D2E; overflow: hidden; position: relative">
+<div style="padding: 14px 20px 6px; display: flex; align-items: center; gap: 10px"><a href="C-Inicio.dc.html" aria-label="Volver" style="width: 44px; height: 44px; border-radius: 12px; background: #fff; display: grid; place-items: center; box-shadow: 0 6px 20px rgba(70,81,181,0.08)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1B1D2E" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a><div style="flex: 1; text-align: center; font-size: 15px; font-weight: 700; margin-right: 54px">Recursos Humanos</div></div>
+<div style="margin: 8px 20px 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="3"><div style="background: #FFFFFF; border-radius: 16px; box-shadow: 0 6px 20px rgba(70,81,181,0.08); padding: 14px 12px"><div style="font-size: 22px; font-weight: 800; color: {{k.c}}">{{k.n}}</div><div style="font-size: 11px; color: #7B7F96">{{k.l}}</div></div></sc-for>
+</div>
+<div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{items}}" as="i" hint-placeholder-count="6">
+<div style="background: {{i.bg}}; border-radius: 16px; box-shadow: {{i.sh}}; padding: 14px; display: flex; align-items: center; gap: 12px; opacity: {{i.op}}">
+<div style="width: 42px; height: 42px; border-radius: 12px; background: {{i.ib}}; color: {{i.if}}; display: grid; place-items: center; font-size: 13px; font-weight: 800">{{i.s}}</div>
+<div style="flex: 1"><div style="font-size: 15px; font-weight: 700">{{i.t}}</div></div>
+<span style="padding: 4px 9px; border-radius: 999px; background: {{i.tb}}; color: {{i.tf}}; font-size: 11px; font-weight: 700">{{i.tag}}</span>
+</div>
+</sc-for>
+<div style="padding: 12px 14px; border-radius: 14px; background: #FFF4DE; color: #7A4800; font-size: 12px; line-height: 1.5">Asistencia y Sueldos: apagados hasta certificar.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = '#4651B5', ok = '#22B573', amber = '#F5A524';
+    const v = { bg:'#fff', sh:'0 6px 20px rgba(70,81,181,0.08)', op:'1', ib:'#E8EAF8', if:p, tag:'', tb:'transparent', tf:'transparent' };
+    const off = { bg:'#ECEDF3', sh:'none', op:'0.75', ib:'#DCDEE8', if:'#7B7F96', tag:'Apagado', tb:'#FFF4DE', tf:'#9A5B00' };
+    return {
+      kpis: [ { n:'142', l:'Activos', c:p }, { n:'5', l:'Anexos por firmar', c:amber }, { n:'3', l:'Contratos vencen', c:'#1B1D2E' } ],
+      items: [
+        Object.assign({}, v, { s:'+', t:'Ingresar trabajador', d:'Ficha, contrato y consentimiento' }),
+        Object.assign({}, v, { s:'TR', t:'Trabajadores', d:'142 activos en 4 obras' }),
+        Object.assign({}, v, { s:'DO', t:'Documentación', d:'Contratos, anexos y finiquitos', tag:'5', tb:amber, tf:'#1B1D2E' }),
+        Object.assign({}, v, { s:'HI', t:'Historial', d:'Registro inalterable de cambios' }),
+        Object.assign({}, off, { s:'AS', t:'Asistencia y horas', d:'Requiere certificación' }),
+        Object.assign({}, off, { s:'$', t:'Sueldos y planilla', d:'Depende de asistencia' })
+      ] };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Inicio · Bitácora</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans+Condensed:wght@500;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'IBM Plex Sans',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.c{font-family:'IBM Plex Sans Condensed',sans-serif}
+.m{font-family:'IBM Plex Mono',monospace}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #F1EEE7; color: #191813; overflow: hidden; position: relative">
+<div class="m" style="display: flex; justify-content: space-between; padding: 16px 20px 0; font-size: 10px; letter-spacing: 0.08em; color: #6B675C; text-transform: uppercase"><span>Obra Los Alerces</span><span>Lun 07.12</span></div>
+<div style="padding: 14px 20px 18px; display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1px solid #191813">
+<div><div style="font-size: 13px; color: #6B675C">Buenas tardes,</div><div class="c" style="font-size: 34px; font-weight: 700; line-height: 1">Daniel Flores</div></div>
+<svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><path d="M0 0h28l12 12v28H0z" fill="#191813"></path><path d="M28 0l12 12H28z" fill="{{acc}}"></path></svg>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid #D6D1C4">
+<sc-for list="{{hoy}}" as="h" hint-placeholder-count="3">
+<div style="padding: 14px 12px 14px 20px; border-right: 1px solid #D6D1C4"><div class="c" style="font-size: 30px; font-weight: 700; line-height: 1; color: {{h.color}}">{{h.n}}</div><div style="font-size: 11px; color: #6B675C; margin-top: 4px">{{h.label}}</div></div>
+</sc-for>
+</div>
+<div class="m" style="padding: 22px 20px 6px; font-size: 10px; letter-spacing: 0.08em; color: #6B675C; text-transform: uppercase">Módulos</div>
+<sc-for list="{{modulos}}" as="mo" hint-placeholder-count="3">
+<a href="{{mo.href}}" style="display: grid; grid-template-columns: 40px 1fr auto; gap: 4px; align-items: start; padding: 16px 20px; border-top: 1px solid #D6D1C4">
+<span class="m" style="font-size: 12px; color: {{acc}}; padding-top: 6px">{{mo.n}}</span>
+<span><span class="c" style="display: block; font-size: 24px; font-weight: 600; line-height: 1.1">{{mo.titulo}}</span><span style="display: block; font-size: 13px; color: #6B675C; margin-top: 3px">{{mo.texto}}</span><span class="m" style="display: block; font-size: 11px; margin-top: 8px">{{mo.estado}}</span></span>
+<span style="font-size: 20px; padding-top: 4px">→</span>
+</a>
+</sc-for>
+<div style="flex: 1; border-top: 1px solid #D6D1C4"></div>
+<div style="padding: 14px 20px; background: #191813; color: #F1EEE7; display: flex; justify-content: space-between; align-items: center">
+<div><div class="m" style="font-size: 10px; letter-spacing: 0.08em; color: #A8A396; text-transform: uppercase">Pendiente tuyo</div><div style="font-size: 14px; font-weight: 600; margin-top: 2px">Anexo de horario por firmar</div></div>
+<span style="width: 44px; height: 44px; display: grid; place-items: center; background: {{acc}}; color: #fff; font-size: 18px">→</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"acento": {"editor": "enum", "options": ["Naranja seguridad", "Verde faena", "Azul plano"], "default": "Naranja seguridad"}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const A = { 'Naranja seguridad':'#E4572E', 'Verde faena':'#2F6B4F', 'Azul plano':'#2B4C7E' };
+    const acc = A[this.props.acento ?? 'Naranja seguridad'] || '#E4572E';
+    return { acc,
+      hoy: [ { n:'3', label:'charlas hoy', color:'#191813' }, { n:'7', label:'firmas pendientes', color:acc }, { n:'214', label:'días sin accidentes', color:'#191813' } ],
+      modulos: [
+        { n:'01', titulo:'Prevención', texto:'Riesgos, charlas diarias y entrega de EPP.', estado:'3 charlas · 2 EPP por firmar', href:'B-Prevencion.dc.html' },
+        { n:'02', titulo:'Recursos Humanos', texto:'Trabajadores, contratos y anexos.', estado:'5 anexos por firmar', href:'B-Rrhh.dc.html' },
+        { n:'03', titulo:'Calidad', texto:'Observaciones y control por vivienda.', estado:'12 observaciones abiertas', href:'#' }
+      ] };
+  }
+}
+</script>
+</body>
+</html>

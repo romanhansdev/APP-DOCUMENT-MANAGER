@@ -1,0 +1,331 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-07T22:24:00Z"
+ },
+ "title": "Document Manager App: propuesta visual",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Inicio: módulos",
+   "is_interactive": true
+  },
+  "Login.dc.html": {
+   "x": -470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Acceso"
+  },
+  "Prevencion.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Prevención: obra"
+  },
+  "Charlas.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Mis charlas diarias"
+  },
+  "Ejecutar.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Ejecutar charla y firmas"
+  },
+  "Rrhh.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "RR.HH."
+  },
+  "Logo.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Logo: 3 propuestas"
+  },
+  "B-Acceso.dc.html": {
+   "x": -470,
+   "y": -1300,
+   "w": 390,
+   "h": 844,
+   "title": "Acceso"
+  },
+  "B-Inicio.dc.html": {
+   "x": 0,
+   "y": -1300,
+   "w": 390,
+   "h": 844,
+   "title": "Inicio"
+  },
+  "B-Prevencion.dc.html": {
+   "x": 470,
+   "y": -1300,
+   "w": 390,
+   "h": 844,
+   "title": "Prevención"
+  },
+  "B-Charlas.dc.html": {
+   "x": 940,
+   "y": -1300,
+   "w": 390,
+   "h": 844,
+   "title": "Mis charlas diarias"
+  },
+  "B-Ejecutar.dc.html": {
+   "x": 1410,
+   "y": -1300,
+   "w": 390,
+   "h": 844,
+   "title": "Ejecutar charla y firmas"
+  },
+  "B-Rrhh.dc.html": {
+   "x": 1880,
+   "y": -1300,
+   "w": 390,
+   "h": 844,
+   "title": "RR.HH."
+  },
+  "B-Logo.dc.html": {
+   "x": 2350,
+   "y": -1300,
+   "w": 390,
+   "h": 844,
+   "title": "Logo: 3 propuestas"
+  },
+  "C-Acceso.dc.html": {
+   "x": -470,
+   "y": -2600,
+   "w": 390,
+   "h": 844,
+   "title": "Acceso"
+  },
+  "C-Inicio.dc.html": {
+   "x": 0,
+   "y": -2600,
+   "w": 390,
+   "h": 844,
+   "title": "Inicio"
+  },
+  "C-Prevencion.dc.html": {
+   "x": 470,
+   "y": -2600,
+   "w": 390,
+   "h": 844,
+   "title": "Prevención"
+  },
+  "C-Charlas.dc.html": {
+   "x": 940,
+   "y": -2600,
+   "w": 390,
+   "h": 844,
+   "title": "Mis charlas diarias"
+  },
+  "C-Ejecutar.dc.html": {
+   "x": 1410,
+   "y": -2600,
+   "w": 390,
+   "h": 844,
+   "title": "Ejecutar charla y firmas"
+  },
+  "C-Rrhh.dc.html": {
+   "x": 1880,
+   "y": -2600,
+   "w": 390,
+   "h": 844,
+   "title": "RR.HH."
+  },
+  "C-Logo.dc.html": {
+   "x": 2350,
+   "y": -2600,
+   "w": 390,
+   "h": 844,
+   "title": "Logo: 3 propuestas"
+  },
+  "C-LogoGrua.dc.html": {
+   "x": 3290,
+   "y": -2600,
+   "w": 390,
+   "h": 844,
+   "title": "Logo: grúas de tu obra"
+  },
+  "C-LogoFierro.dc.html": {
+   "x": 4230,
+   "y": -2600,
+   "w": 390,
+   "h": 844,
+   "title": "Logo: fierro y grúa roja"
+  },
+  "D-LogosGemini.dc.html": {
+   "x": -470,
+   "y": -3900,
+   "w": 1660,
+   "h": 900,
+   "title": "Logos: tus 4 conceptos redibujados"
+  },
+  "E-Logo04.dc.html": {
+   "x": -470,
+   "y": -6100,
+   "w": 1660,
+   "h": 880,
+   "title": "Logo 04 refinado"
+  },
+  "F-Acceso.dc.html": {
+   "x": -470,
+   "y": -5100,
+   "w": 390,
+   "h": 844,
+   "title": "Acceso"
+  },
+  "F-Inicio.dc.html": {
+   "x": 0,
+   "y": -5100,
+   "w": 390,
+   "h": 844,
+   "title": "Inicio"
+  },
+  "F-Prevencion.dc.html": {
+   "x": 470,
+   "y": -5100,
+   "w": 390,
+   "h": 844,
+   "title": "Prevención"
+  },
+  "F-Charlas.dc.html": {
+   "x": 940,
+   "y": -5100,
+   "w": 390,
+   "h": 844,
+   "title": "Mis charlas diarias"
+  },
+  "F-Ejecutar.dc.html": {
+   "x": 1410,
+   "y": -5100,
+   "w": 390,
+   "h": 844,
+   "title": "Ejecutar charla y firmas"
+  },
+  "F-Rrhh.dc.html": {
+   "x": 1880,
+   "y": -5100,
+   "w": 390,
+   "h": 844,
+   "title": "RR.HH."
+  }
+ },
+ "order": [
+  "C-Acceso.dc.html",
+  "C-Inicio.dc.html",
+  "C-Prevencion.dc.html",
+  "C-Charlas.dc.html",
+  "C-Ejecutar.dc.html",
+  "C-Rrhh.dc.html",
+  "C-Logo.dc.html",
+  "C-LogoGrua.dc.html",
+  "C-LogoFierro.dc.html",
+  "B-Acceso.dc.html",
+  "B-Inicio.dc.html",
+  "B-Prevencion.dc.html",
+  "B-Charlas.dc.html",
+  "B-Ejecutar.dc.html",
+  "B-Rrhh.dc.html",
+  "B-Logo.dc.html",
+  "Login.dc.html",
+  "Main.dc.html",
+  "Prevencion.dc.html",
+  "Charlas.dc.html",
+  "Ejecutar.dc.html",
+  "Rrhh.dc.html",
+  "Logo.dc.html",
+  "D-LogosGemini.dc.html",
+  "E-Logo04.dc.html",
+  "F-Acceso.dc.html",
+  "F-Inicio.dc.html",
+  "F-Prevencion.dc.html",
+  "F-Charlas.dc.html",
+  "F-Ejecutar.dc.html",
+  "F-Rrhh.dc.html"
+ ],
+ "notes": {
+  "t": {
+   "x": -470,
+   "y": -300,
+   "text": "Propuesta 1 (anterior): \"Cobalto nocturno\"",
+   "kind": "title1",
+   "maxW": 3210
+  },
+  "n1": {
+   "x": -470,
+   "y": 930,
+   "w": 420,
+   "text": "Mismo flujo de la app actual: Prevención (planifica) → supervisor ejecuta la charla con cruce RR.HH. → firmas → evidencias. Cambio de cumplimiento: cada trabajador firma con su propia clave, no con un trazo en el teléfono del supervisor. Paleta alternativa en Tweaks: Grafito + lima.",
+   "fill": "blue"
+  },
+  "t2": {
+   "x": -470,
+   "y": -1560,
+   "text": "Propuesta 2: \"Bitácora de obra\"",
+   "kind": "title1",
+   "maxW": 3210
+  },
+  "n2": {
+   "x": -470,
+   "y": -370,
+   "w": 560,
+   "text": "Pensada como un documento de obra, no como app genérica: papel y tinta, un solo color de acento (naranja de seguridad), filetes en vez de tarjetas, numeración tipo plano (01, 1.1) y tipografía IBM Plex condensada. Sin degradados ni brillos. Acento alternativo en Tweaks.",
+   "fill": "yellow"
+  },
+  "t3": {
+   "x": -470,
+   "y": -2900,
+   "text": "Propuesta 3: \"Índigo\" estilo iPhone",
+   "kind": "title1",
+   "maxW": 5090
+  },
+  "n3": {
+   "x": -470,
+   "y": -1690,
+   "w": 560,
+   "text": "Índigo #4651B5 como color principal (splash, botones, bloques destacados), fondo blanco y gris muy claro, campo activo con borde ámbar, checks verdes, tarjetas blancas redondeadas con sombra suave y tipografía Plus Jakarta Sans.",
+   "fill": "blue"
+  },
+  "n4": {
+   "x": 130,
+   "y": -1690,
+   "w": 620,
+   "text": "Sello de agua: cada pantalla lleva una foto distinta muy tenue de fondo. Las fotos de referencia de terceros (una trae marca @riseproperties) son SOLO para esta maqueta: en la app real se reemplazan por fotos propias de la obra o con licencia.",
+   "fill": "yellow"
+  },
+  "t5": {
+   "x": -470,
+   "y": -4100,
+   "text": "Logo: conceptos Gemini redibujados",
+   "kind": "title1",
+   "maxW": 1660
+  },
+  "t6": {
+   "x": -470,
+   "y": -6300,
+   "text": "Propuesta 4: navy y naranja con el logo 04",
+   "kind": "title1",
+   "maxW": 3300
+  }
+ },
+ "designSystems": []
+}
