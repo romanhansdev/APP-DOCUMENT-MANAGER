@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { GoneException, Injectable } from '@nestjs/common';
 
 export interface LoginRequest {
   email: string;
@@ -6,27 +6,18 @@ export interface LoginRequest {
   deviceId: string;
 }
 
+/**
+ * El login de prueba (que entregaba un token a cualquier correo) se retiró.
+ * El inicio de sesión real está en /api/cumplimiento/auth/login (usuarios de la empresa),
+ * /api/cumplimiento/trabajador/login (trabajadores) y /api/cumplimiento/fiscalizador/login.
+ */
 @Injectable()
 export class AuthService {
-  login(body: LoginRequest) {
-    return {
-      message: 'Login pendiente de implementación real.',
-      accessToken: 'stub-access-token',
-      refreshToken: 'stub-refresh-token',
-      user: {
-        id: '00000000-0000-0000-0000-000000000001',
-        email: body.email,
-      },
-      deviceId: body.deviceId,
-    };
+  login(_body: LoginRequest): never {
+    throw new GoneException('Usa POST /api/cumplimiento/auth/login');
   }
 
-  refresh(refreshToken: string) {
-    return {
-      message: 'Refresh pendiente de implementación real.',
-      refreshToken,
-      accessToken: 'stub-access-token-refreshed',
-    };
+  refresh(_refreshToken: string): never {
+    throw new GoneException('Usa POST /api/cumplimiento/auth/login');
   }
 }
-

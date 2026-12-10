@@ -1,0 +1,263 @@
+import { z } from "zod";
+import { dvRut } from "../rut";
+
+/**
+ * Catálogo de entidades que la app sincroniza con el servidor.
+ *
+ * Cada entidad declara:
+ *   - el esquema mínimo que el servidor valida (los campos que la app usa para
+ *     decidir flujos; campos extra se aceptan para no romper versiones nuevas de la app);
+ *   - qué roles del módulo pueden leer, escribir y anular;
+ *   - el campo que la ata a una obra o proyecto, para limitar a supervisores a lo suyo;
+ *   - si depende de la asistencia (apagada hasta certificar).
+ *
+ * El administrador de la empresa (rol de plataforma "admin") puede todo en todos los módulos.
+ */
+
+export type Modulo = "prevencion" | "calidad" | "rrhh" | "avance";
+
+export const ROLES_MODULO = {
+  prevencion: ["jefePrevencion", "prevencionista", "supervisor"],
+  calidad: ["administrador", "supervisor"],
+  rrhh: ["administrador", "supervisorObra"],
+  avance: ["editor", "lector"],
+} as const satisfies Record<Modulo, readonly string[]>;
+
+export type RolModulo<M extends Modulo = Modulo> = (typeof ROLES_MODULO)[M][number];
+
+export interface DefinicionEntidad {
+  modulo: Modulo;
+  entidad: string;
+  esquema: z.ZodType<Record<string, unknown>>;
+  leer: readonly string[];
+  escribir: readonly string[];
+  anular: readonly string[];
+  /** Campo de datos con la obra o proyecto. */
+  ambito?: string;
+  /** Una vez creado no se edita (bitácoras, eventos). Solo se anula. */
+  soloAgregar?: boolean;
+  /** Registro de asistencia o derivado: bloqueado mientras ASISTENCIA_MODO=apagado. */
+  requiereAsistencia?: boolean;
+}
+
+// Tipos base ----------------------------------------------------------------------------
+const id = z.string().trim().min(1).max(120);
+const texto = (max = 2000) => z.string().max(max);
+const fecha = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:?\d{2})?)?$/, "Fecha ISO inválida");
+const listaTexto = z.array(texto(500)).max(500);
+/** RUT sin puntos, con guion y dígito verificador correcto: 12345678-5. */
+export const normalizarRut = (v: string) => v.replace(/[.\s]/g, "").toUpperCase();
+const rutValido = (v: string) => {
+  const m = /^(\d{1,8})-([\dK])$/.exec(normalizarRut(v));
+  return !!m && dvRut(m[1]) === m[2];
+};
+const rutNormalizado = z.string().regex(/^\d{1,8}-[\dK]$/, "Use el RUT sin puntos (12345678-5)").refine(rutValido, "RUT con dígito verificador incorrecto");
+/** Como lo escribió el usuario (con o sin puntos), pero con dígito verificador correcto. */
+const rutFlexible = z.string().max(14).refine(rutValido, "RUT inválido o con dígito verificador incorrecto");
+const ruta = z.string().max(1000);
+const objeto = <T extends z.ZodRawShape>(shape: T) => z.looseObject(shape);
+
+// Prevención --------------------------------------------------------------------------
+const J = "jefePrevencion", P = "prevencionista", S = "supervisor";
+const asistenteCharla = objeto({
+  nombre: texto(200).min(1),
+  // Visitas pueden no traer RUT o traerlo con puntos; se guarda como lo escribió el supervisor.
+  rut: texto(20).nullish(),
+  tipo: z.enum(["trabajadorObra", "visita", "prestamo"]),
+  firmaPath: ruta.nullish(),
+});
+
+const prevencion: DefinicionEntidad[] = [
+  {
+    modulo: "prevencion", entidad: "obras", leer: [J, P, S], escribir: [J], anular: [J], ambito: "id",
+    esquema: objeto({ id, nombre: texto(200).min(1), ubicacion: texto(300), mandante: texto(200), prevencionistaId: texto(120), supervisorIds: z.array(id).max(200) }),
+  },
+  {
+    modulo: "prevencion", entidad: "riesgos", leer: [J, P, S], escribir: [J, P, S], anular: [J, P], ambito: "obraId",
+    esquema: objeto({
+      id, obraId: id, area: texto(200), ubicacion: texto(300), descripcion: texto(4000).min(1),
+      nivel: z.enum(["bajo", "medio", "alto", "critico"]), estado: z.enum(["pendiente", "enRevision", "controlado"]),
+      responsable: texto(200), fecha, fotoPaths: z.array(ruta).max(30),
+      evidenciaLevantamientoPaths: z.array(ruta).max(30).optional(),
+      fechaLevantamiento: fecha.nullish(),
+    }),
+  },
+  {
+    modulo: "prevencion", entidad: "charlas", leer: [J, P, S], escribir: [J, P, S], anular: [J, P], ambito: "obraId",
+    esquema: objeto({
+      id, obraId: id, tema: texto(300).min(1), supervisor: texto(200), sector: texto(200), fecha,
+      estado: z.enum(["pendiente", "realizada", "cerrada"]),
+      asistentesDetalle: z.array(asistenteCharla).max(500),
+      // Firma con clave: id del documento en el servidor de cumplimiento.
+      servidorId: z.uuid().nullish(),
+    }),
+  },
+  {
+    modulo: "prevencion", entidad: "plantillas_charla", leer: [J, P, S], escribir: [J, P], anular: [J, P],
+    esquema: objeto({ id, categoria: texto(200), tema: texto(300).min(1), objetivo: texto(4000), riesgosClaves: listaTexto, medidasPrevencion: listaTexto }),
+  },
+  {
+    modulo: "prevencion", entidad: "programas_charla", leer: [J, P, S], escribir: [J, P], anular: [J, P], ambito: "obraId",
+    esquema: objeto({ id, obraId: id, nombre: texto(200).min(1), anio: z.int().min(2000).max(2100), mes: z.int().min(1).max(12) }),
+  },
+  {
+    // Accidentes e incidentes: bitácora; se corrige anulando y registrando de nuevo.
+    modulo: "prevencion", entidad: "eventos_seguridad", leer: [J, P, S], escribir: [J, P], anular: [J], ambito: "obraId", soloAgregar: true,
+    esquema: objeto({
+      id, obraId: id, fecha, categoria: texto(200), sector: texto(200), descripcion: texto(4000).min(1),
+      severidad: z.enum(["leve", "conTiempoPerdido", "grave"]), diasPerdidos: z.int().min(0).max(10000),
+    }),
+  },
+];
+
+// Calidad ------------------------------------------------------------------------------
+const A = "administrador", CS = "supervisor";
+const calidad: DefinicionEntidad[] = [
+  {
+    modulo: "calidad", entidad: "proyectos", leer: [A, CS], escribir: [A], anular: [A], ambito: "id",
+    esquema: objeto({ id, nombre: texto(200).min(1), etapas: z.array(objeto({ id, nombre: texto(200).min(1) })).max(200), fechaInicio: fecha.nullish(), fechaEntrega: fecha.nullish() }),
+  },
+  {
+    modulo: "calidad", entidad: "partidas", leer: [A, CS], escribir: [A], anular: [A],
+    esquema: objeto({ id, codigo: texto(60), nombre: texto(200).min(1), activa: z.boolean() }),
+  },
+  {
+    modulo: "calidad", entidad: "casas", leer: [A, CS], escribir: [A], anular: [A], ambito: "proyectoId",
+    esquema: objeto({ id, proyectoId: id, numero: texto(60).min(1), tipo: texto(100), planoId: texto(120), partidaIds: z.array(id).max(500), estadoGeneral: texto(40) }),
+  },
+  {
+    modulo: "calidad", entidad: "elementos_plano", leer: [A, CS], escribir: [A], anular: [A],
+    esquema: objeto({
+      id, planoId: texto(120), codigo: texto(60), nombre: texto(200), tipo: texto(40),
+      left: z.number(), top: z.number(), width: z.number().nonnegative(), height: z.number().nonnegative(),
+      partidaIds: z.array(id).max(500),
+    }),
+  },
+  {
+    modulo: "calidad", entidad: "espacios", leer: [A, CS], escribir: [A, CS], anular: [A],
+    esquema: objeto({ id, casaId: id, nombre: texto(200).min(1), nivel: texto(40), fechaCreacion: fecha }),
+  },
+  {
+    modulo: "calidad", entidad: "niveles_casa", leer: [A, CS], escribir: [A, CS], anular: [A],
+    esquema: objeto({ id, casaId: id, niveles: z.array(texto(40)).max(20) }),
+  },
+  {
+    modulo: "calidad", entidad: "revisiones_espacio", leer: [A, CS], escribir: [A, CS], anular: [A],
+    esquema: objeto({ id, casaId: id, espacioId: id, partidaId: id, estado: texto(40), fechaActualizacion: fecha }),
+  },
+  {
+    modulo: "calidad", entidad: "observaciones", leer: [A, CS], escribir: [A, CS], anular: [A],
+    esquema: objeto({
+      id, casaId: id, partidaId: id, elementoPlanoId: texto(120), descripcion: texto(4000).min(1),
+      estado: z.enum(["pendiente", "enProceso", "levantada"]), fechaCreacion: fecha,
+      fotoPath: ruta.nullish(), evidenciaLevantamientoPath: ruta.nullish(), fechaLevantamiento: fecha.nullish(),
+    }),
+  },
+  {
+    modulo: "calidad", entidad: "avances_elemento", leer: [A, CS], escribir: [A, CS], anular: [A],
+    esquema: objeto({ id, casaId: id, partidaId: id, elementoPlanoId: texto(120), porcentaje: z.int().min(0).max(100), estado: texto(40), fechaActualizacion: fecha }),
+  },
+  {
+    modulo: "calidad", entidad: "planes_partida", leer: [A, CS], escribir: [A, CS], anular: [A],
+    esquema: objeto({
+      id, casaId: id, partidaId: id, orden: z.int().min(0), estado: texto(40),
+      fechaInicio: fecha.nullish(), fechaTermino: fecha.nullish(),
+      tareasDiarias: z.array(objeto({ id, descripcion: texto(1000), fecha, completada: z.boolean() })).max(1000),
+    }),
+  },
+  {
+    modulo: "calidad", entidad: "planilla_programacion", leer: [A, CS], escribir: [A, CS], anular: [A], ambito: "proyectoId",
+    esquema: objeto({
+      id, proyectoId: id, casaId: id, partidaId: id, fechaInicio: fecha, fechaTermino: fecha, meta: texto(500), estado: texto(40),
+      celdas: z.array(objeto({ fecha, valor: texto(200), estado: texto(40) })).max(1000),
+    }),
+  },
+];
+
+// RR.HH. -------------------------------------------------------------------------------
+const RA = "administrador", RO = "supervisorObra";
+const rrhh: DefinicionEntidad[] = [
+  {
+    // La ficha usa las mismas claves que la app (lib/data/trabajadores_data.dart). id = RUT sin puntos.
+    modulo: "rrhh", entidad: "trabajadores", leer: [RA, RO], escribir: [RA], anular: [RA], ambito: "hito",
+    esquema: objeto({
+      id: rutNormalizado, rut: rutFlexible, nombres: texto(200).min(1), apellidos: texto(200), cargo: texto(200).nullish(),
+      hito: texto(200).nullish(), estado: texto(60), fecha_inicio: fecha.nullish(), fecha_termino: fecha.nullish(),
+    }),
+  },
+  {
+    modulo: "rrhh", entidad: "contratos", leer: [RA], escribir: [RA], anular: [RA],
+    esquema: objeto({
+      id, rutTrabajador: rutFlexible, tipo: texto(100).min(1), esAnexo: z.boolean(), estado: texto(60),
+      fechaInicio: fecha.nullish(), fechaTermino: fecha.nullish(), archivoPath: ruta.nullish(),
+    }),
+  },
+  {
+    modulo: "rrhh", entidad: "documentos_trabajador", leer: [RA, RO], escribir: [RA], anular: [RA],
+    esquema: objeto({
+      id, rutTrabajador: rutFlexible, tipoDocumento: texto(100).min(1), nombreArchivo: texto(300).min(1),
+      descripcion: texto(2000).nullish(), fechaCarga: fecha, archivoPath: ruta.nullish(),
+    }),
+  },
+  {
+    // Término de la relación laboral: solicitud, firma y archivo del finiquito.
+    modulo: "rrhh", entidad: "finiquitos", leer: [RA], escribir: [RA], anular: [RA],
+    esquema: objeto({
+      id, rut: rutFlexible, fechaSolicitud: fecha, causal: texto(500).min(1),
+      estado: z.enum(["por_finiquitar", "finiquito_en_proceso", "finiquitado"]),
+      fechaTermino: fecha.nullish(), archivoId: z.uuid().nullish(),
+    }),
+  },
+  {
+    // Préstamo de un trabajador a otra obra: es una autorización, no una marcación de asistencia.
+    modulo: "rrhh", entidad: "prestamos", leer: [RA, RO], escribir: [RA, RO], anular: [RA], ambito: "obraDestino", soloAgregar: true,
+    esquema: objeto({
+      id, rut: rutFlexible, nombreTrabajador: texto(200), cargo: texto(200).nullish(), obraOrigen: texto(200).min(1), obraDestino: texto(200).min(1), fecha,
+      estadoDestino: texto(40), autorizadoPor: texto(200).min(1), fechaRegistro: fecha.nullish(), observacion: texto(1000).nullish(),
+    }),
+  },
+  // Asistencia y lo que se calcula desde ella: apagado hasta la certificación.
+  ...(["asistencia_diaria", "tarjas", "solicitudes_cambio_asistencia", "planilla_sueldos", "tarifas"] as const).map(
+    (entidad): DefinicionEntidad => ({
+      modulo: "rrhh", entidad, leer: [RA], escribir: [RA], anular: [RA], requiereAsistencia: true,
+      esquema: objeto({ id }),
+    }),
+  ),
+];
+
+// Avance --------------------------------------------------------------------------------
+const E = "editor", L = "lector";
+const numId = z.int().positive();
+const avance: DefinicionEntidad[] = [
+  {
+    modulo: "avance", entidad: "planos", leer: [E, L], escribir: [E], anular: [E],
+    esquema: objeto({ id: numId, proyectoId: numId, piso: z.int(), nombre: texto(200).min(1), imageUrl: texto(1000) }),
+  },
+  {
+    modulo: "avance", entidad: "departamentos", leer: [E, L], escribir: [E], anular: [E],
+    esquema: objeto({ id: numId, numero: texto(60).min(1), piso: z.int(), proyectoId: numId, poligono: z.array(objeto({ x: z.number(), y: z.number() })).max(500) }),
+  },
+  {
+    modulo: "avance", entidad: "partidas", leer: [E, L], escribir: [E], anular: [E],
+    esquema: objeto({ id: numId, nombre: texto(200).min(1), fechaInicio: fecha, fechaTermino: fecha, proyectoId: numId }),
+  },
+  {
+    modulo: "avance", entidad: "avances", leer: [E, L], escribir: [E], anular: [E],
+    esquema: objeto({
+      id: z.string().regex(/^\d+:\d+$/), departamentoId: numId, partidaId: numId,
+      estado: z.enum(["sin_datos", "por_hacer", "en_proceso", "realizado"]), observacion: texto(2000).nullish(), updatedAt: fecha,
+    }),
+  },
+];
+
+export const ENTIDADES: readonly DefinicionEntidad[] = [...prevencion, ...calidad, ...rrhh, ...avance];
+
+const porClave = new Map(ENTIDADES.map((e) => [`${e.modulo}/${e.entidad}`, e]));
+
+export function definicion(modulo: string, entidad: string): DefinicionEntidad | undefined {
+  return porClave.get(`${modulo}/${entidad}`);
+}
+
+export const MODULOS = Object.keys(ROLES_MODULO) as Modulo[];

@@ -103,18 +103,11 @@ feat: reconoce prestamos en charlas
 - Ese trabajador no se trata como visita externa.
 - El cruce RRHH/charla no lo cuenta como extra si RRHH ya lo tiene asignado al destino.
 
-## Usuarios demo utiles
+## Usuarios de demostración
 
-### Prevencion
-
-- Jefe prevencion: `cnavarro / 1234`
-- Prevencionista Pullmahue: `psalinas / 1111`
-- Supervisora Pullmahue: `dflores / 3333`
-
-### RRHH
-
-- Administradora RRHH: `projas / 1234`
-- Supervisor RRHH: `nvera / 4321`
+Se retiraron las claves de demostración escritas en el código y en este documento.
+Para una demo con datos ficticios ejecuta `pnpm db:seed:demo` en `backend/`: crea una empresa marcada
+como demo y muestra en la terminal claves aleatorias nuevas en cada ejecución.
 
 ## Como demostrar el flujo
 
