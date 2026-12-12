@@ -229,6 +229,11 @@ async function aplicar(tx: Tx, a: Usuario, acc: Map<Modulo, AccesoModulo>, c: Ca
   if (String(datos.id) !== c.id) throw invalido("El id de los datos no coincide con el del registro");
   const ambito = ambitoDe(def, datos);
   if (am && !dentroDeAlcance(am, ambito)) throw prohibido("La obra o proyecto está fuera de tu alcance");
+  if (def.validar) {
+    const anterior = actual && !actual.anulado_en ? (actual.datos as Record<string, unknown>) : null;
+    const error = def.validar(datos, anterior, am?.rol ?? "");
+    if (error) throw new AppError(422, "regla_negocio", error);
+  }
 
   if (!actual) {
     if (c.version !== 0) throw noEncontrado("El registro no existe en el servidor");

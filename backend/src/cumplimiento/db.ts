@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import * as pg from "pg";
 import { config } from "./config";
 import { desdePg } from "./errors";
@@ -13,9 +14,18 @@ export type Rol = "admin" | "rrhh" | "prevencionista" | "supervisor";
 // Fechas (date) como texto ISO: evita corrimientos por zona horaria.
 pg.types.setTypeParser(1082, (v: string) => v);
 
+/**
+ * TLS verificado contra el certificado de la base (Supabase: Project Settings > Database >
+ * SSL Configuration > Download certificate). Si se usa, la URL no debe llevar `sslmode`.
+ */
+export function sslDesdeEntorno(): pg.ClientConfig["ssl"] {
+  const ca = process.env.DATABASE_SSL_CA;
+  return ca ? { ca: readFileSync(ca, "utf8"), rejectUnauthorized: true } : undefined;
+}
+
 let pool: pg.Pool | undefined;
 export function getPool(): pg.Pool {
-  if (!pool) pool = new pg.Pool({ connectionString: config.databaseUrl, max: 10 });
+  if (!pool) pool = new pg.Pool({ connectionString: config.databaseUrl, max: Number(process.env.DATABASE_POOL_MAX ?? 10), ssl: sslDesdeEntorno() });
   return pool;
 }
 export async function closePool() {

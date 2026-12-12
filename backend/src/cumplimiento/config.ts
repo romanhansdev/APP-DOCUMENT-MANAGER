@@ -22,6 +22,20 @@ export const config = {
   get storageDir() {
     return req("STORAGE_DIR", "./storage");
   },
+  /** "local" (disco, por defecto) o "supabase" (Supabase Storage, bucket privado). */
+  get storageDriver(): "local" | "supabase" {
+    return process.env.STORAGE_DRIVER === "supabase" ? "supabase" : "local";
+  },
+  get supabaseUrl() {
+    return req("SUPABASE_URL").replace(/\/+$/, "");
+  },
+  /** Clave service_role: solo en el servidor, nunca en la app. */
+  get supabaseServiceKey() {
+    return req("SUPABASE_SERVICE_ROLE_KEY");
+  },
+  get supabaseBucket() {
+    return req("SUPABASE_BUCKET", "document-manager");
+  },
   get asistenciaModo(): AsistenciaModo {
     const m = process.env.ASISTENCIA_MODO ?? "apagado";
     return m === "demo" || m === "autorizado" ? m : "apagado";

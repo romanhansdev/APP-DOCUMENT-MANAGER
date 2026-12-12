@@ -8,7 +8,8 @@ import * as pg from "pg";
  */
 export async function migrar(url = process.env.DATABASE_URL) {
   if (!url) throw new Error('Falta DATABASE_URL');
-  const client = new pg.Client({ connectionString: url });
+  const ca = process.env.DATABASE_SSL_CA;
+  const client = new pg.Client({ connectionString: url, ssl: ca ? { ca: await readFile(ca, 'utf8'), rejectUnauthorized: true } : undefined });
   await client.connect();
   try {
     await client.query('create table if not exists public.dm_migraciones (nombre text primary key, aplicada_en timestamptz not null default now())');

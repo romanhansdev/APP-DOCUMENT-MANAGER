@@ -38,6 +38,13 @@ export interface DefinicionEntidad {
   soloAgregar?: boolean;
   /** Registro de asistencia o derivado: bloqueado mientras ASISTENCIA_MODO=apagado. */
   requiereAsistencia?: boolean;
+  /**
+   * Reglas de negocio que el esquema no expresa (transiciones de estado, quién aprueba).
+   * Recibe los datos nuevos ya validados, los anteriores (null si el registro es nuevo)
+   * y el rol del usuario en el módulo ("*" = administrador de la empresa).
+   * Devuelve un mensaje si el cambio no se permite.
+   */
+  validar?: (nuevo: Record<string, unknown>, anterior: Record<string, unknown> | null, rol: string) => string | null;
 }
 
 // Tipos base ----------------------------------------------------------------------------
@@ -114,6 +121,39 @@ const prevencion: DefinicionEntidad[] = [
 
 // Calidad ------------------------------------------------------------------------------
 const A = "administrador", CS = "supervisor";
+const esAdminCalidad = (rol: string) => rol === "*" || rol === A;
+const eventoCalidad = objeto({ fecha, texto: texto(1000), autor: texto(200).nullish() });
+/** Foto o documento: ruta local del dispositivo (solo referencia) y el id del archivo subido. */
+const adjunto = objeto({ path: ruta.nullish(), archivoId: z.uuid().nullish(), fecha: fecha.nullish() });
+const tieneArchivo = (a: unknown) => {
+  const x = a as { path?: unknown; archivoId?: unknown } | null | undefined;
+  return !!x && (!!x.archivoId || !!x.path);
+};
+
+function validarObservacion(n: Record<string, unknown>, ant: Record<string, unknown> | null, rol: string): string | null {
+  const aprobadaAntes = !!ant?.fechaAprobacion;
+  const aprobadaAhora = !!n.fechaAprobacion;
+  if (aprobadaAhora && n.estado !== "levantada") return "Solo se aprueba una observación levantada";
+  if (aprobadaAhora && !aprobadaAntes && !esAdminCalidad(rol)) return "Solo el administrador de Calidad aprueba levantamientos";
+  if (aprobadaAntes && !esAdminCalidad(rol)) return "La observación ya fue aprobada: solo el administrador puede modificarla";
+  if (n.estado === "levantada" && ant?.estado !== "levantada" && !n.evidenciaArchivoId && !n.evidenciaLevantamientoPath)
+    return "Para levantar la observación se necesita la foto corregida";
+  return null;
+}
+
+function validarProduccion(n: Record<string, unknown>, ant: Record<string, unknown> | null, rol: string): string | null {
+  if (ant?.aprobacion === "aprobado" && !esAdminCalidad(rol)) return "El registro ya fue aprobado y no se edita";
+  if (n.aprobacion === "aprobado") {
+    if (n.estadoEntrega !== "entregado") return "Solo se aprueba un trabajo entregado";
+    if (ant?.aprobacion !== "aprobado" && !esAdminCalidad(rol)) return "Solo el administrador de Calidad aprueba producción";
+  }
+  if (n.aprobacion === "rechazado" && ant?.aprobacion !== "rechazado") {
+    if (!esAdminCalidad(rol)) return "Solo el administrador de Calidad rechaza producción";
+    if (!String(n.motivoRechazo ?? "").trim()) return "Indica el motivo del rechazo";
+  }
+  if (n.estadoEntrega === "entregado" && !tieneArchivo(n.fotoEntrega)) return "Para entregar se necesita la foto del trabajo terminado";
+  return null;
+}
 const calidad: DefinicionEntidad[] = [
   {
     modulo: "calidad", entidad: "proyectos", leer: [A, CS], escribir: [A], anular: [A], ambito: "id",
@@ -153,7 +193,31 @@ const calidad: DefinicionEntidad[] = [
       id, casaId: id, partidaId: id, elementoPlanoId: texto(120), descripcion: texto(4000).min(1),
       estado: z.enum(["pendiente", "enProceso", "levantada"]), fechaCreacion: fecha,
       fotoPath: ruta.nullish(), evidenciaLevantamientoPath: ruta.nullish(), fechaLevantamiento: fecha.nullish(),
+      // Hoja de levantamiento: fotos subidas a /archivos, responsable, aprobación y bitácora.
+      fotoArchivoId: z.uuid().nullish(), evidenciaArchivoId: z.uuid().nullish(),
+      responsableId: texto(120).nullish(), responsableNombre: texto(200).nullish(),
+      fechaAprobacion: fecha.nullish(), aprobadaPor: texto(200).nullish(),
+      historial: z.array(eventoCalidad).max(500).nullish(),
     }),
+    validar: validarObservacion,
+  },
+  {
+    // Avance y producción: lo que hizo cada trabajador, por cuánto (CLP) y con qué evidencia.
+    modulo: "calidad", entidad: "produccion", leer: [A, CS], escribir: [A, CS], anular: [A], ambito: "proyectoId",
+    esquema: objeto({
+      id, proyectoId: id, proyectoNombre: texto(200).nullish(), torre: texto(60), piso: texto(60), unidad: texto(60),
+      casaId: texto(120).nullish(), esRecintoComun: z.boolean(), partida: texto(200).min(1), partidaId: texto(120).nullish(),
+      trabajadorId: texto(120).min(1), trabajadorNombre: texto(200).min(1),
+      montoClp: z.int().min(0).max(1_000_000_000), esExtra: z.boolean(), descripcion: texto(2000).nullish(),
+      fechaRegistro: fecha,
+      estadoEntrega: z.enum(["pendiente", "enProceso", "entregado"]),
+      aprobacion: z.enum(["sinRevisar", "aprobado", "rechazado"]),
+      evidenciaExtra: adjunto.nullish(), fotoEntrega: adjunto.nullish(), manifiesto: adjunto.nullish(),
+      fechaEntrega: fecha.nullish(), fechaAprobacion: fecha.nullish(), aprobadoPor: texto(200).nullish(),
+      motivoRechazo: texto(1000).nullish(), registradoPor: texto(200).nullish(),
+      historial: z.array(eventoCalidad).max(500).nullish(),
+    }),
+    validar: validarProduccion,
   },
   {
     modulo: "calidad", entidad: "avances_elemento", leer: [A, CS], escribir: [A, CS], anular: [A],
