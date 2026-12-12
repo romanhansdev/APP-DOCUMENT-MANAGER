@@ -1,5 +1,6 @@
 import 'package:document_manager/calidad/data/calidad_session.dart';
 import 'package:document_manager/calidad/pages/calidad_page.dart';
+import 'package:document_manager/calidad/pages/casas_page.dart';
 import 'package:document_manager/prevencion/data/prevencion_session.dart';
 import 'package:document_manager/prevencion/models/usuario_prevencion_model.dart';
 import 'package:document_manager/prevencion/pages/prevencion_menu_page.dart';
@@ -28,7 +29,8 @@ void main() {
   });
 
   for (final rol in RolPrevencion.values) {
-    testWidgets('Prevención: panel de ${rol.name} sin desbordes', (tester) async {
+    testWidgets('Prevención: panel de ${rol.name} sin desbordes',
+        (tester) async {
       final session = PrevencionSession.instance;
       final usuario = session.usuarios.firstWhere((u) => u.rol == rol);
       session.seleccionarUsuario(usuario);
@@ -65,5 +67,26 @@ void main() {
       expect(find.text('Proyectos'), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('Calidad: supervisor puede abrir creación de proyecto',
+      (tester) async {
+    final session = CalidadSession.instance;
+    final supervisor = session.usuariosDemo.firstWhere(
+      (usuario) => usuario.rol.name == 'supervisor',
+    );
+    session.seleccionarUsuario(supervisor);
+
+    await _pintar(tester, const CasasPage());
+    expect(find.text('Crear proyecto'), findsOneWidget);
+
+    await tester.tap(find.text('Crear proyecto'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    session.cerrarSesion();
   });
 }

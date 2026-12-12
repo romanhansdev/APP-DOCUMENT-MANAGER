@@ -26,6 +26,26 @@ class CalidadSession extends ChangeNotifier {
 
   bool get esSupervisor => usuarioActivo?.rol == RolCalidad.supervisor;
 
+  bool get puedeCrearProyectos => esAdministrador || esSupervisor;
+
+  void asignarProyectoAlUsuarioActivo(String proyectoId) {
+    final usuario = usuarioActivo;
+    if (usuario == null || usuario.proyectoIds.contains(proyectoId)) return;
+
+    final proyectosActualizados = [...usuario.proyectoIds, proyectoId];
+    _usuariosRepository.actualizarProyectos(
+      usuarioId: usuario.id,
+      proyectoIds: proyectosActualizados,
+    );
+
+    final usuarioActualizado = usuario.copyWith(
+      proyectoIds: proyectosActualizados,
+    );
+    _usuarioActivo = usuarioActualizado;
+    AppSession.instance.sincronizarUsuarioCalidad(usuarioActualizado);
+    notifyListeners();
+  }
+
   String? iniciarSesion({
     required String username,
     required String pin,

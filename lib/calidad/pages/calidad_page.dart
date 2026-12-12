@@ -43,12 +43,11 @@ class CalidadPage extends StatelessWidget {
             HeroMarca(
               etiqueta: usuario?.rol.etiqueta ?? 'Control de calidad',
               titulo: usuario?.nombre ?? 'Control de calidad',
-              detalle:
-                  'Viviendas, partidas y avances por nivel y espacio.',
+              detalle: 'Viviendas, partidas y avances por nivel y espacio.',
               icono: Icons.verified_outlined,
             ),
             const SizedBox(height: 14),
-            if (session.esAdministrador)
+            if (session.puedeCrearProyectos)
               BotonMarca(
                 texto: 'Crear proyecto',
                 icono: Icons.add_business_outlined,
@@ -57,11 +56,6 @@ class CalidadPage extends StatelessWidget {
                   '/calidad_casas',
                   arguments: 'crear_proyecto',
                 ),
-              )
-            else
-              const AvisoMarca(
-                'Como supervisor revisas y operas el módulo. Crear proyectos queda para el administrador.',
-                color: Marca.navy,
               ),
             const TituloSeccionMarca('Accesos'),
             if (session.esAdministrador)

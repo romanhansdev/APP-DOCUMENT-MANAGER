@@ -103,6 +103,15 @@ class _CasasPageState extends State<CasasPage> {
   }
 
   Future<void> _crearProyecto() async {
+    final session = CalidadSession.instance;
+    if (!session.puedeCrearProyectos) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('No tienes permiso para crear proyectos.')),
+      );
+      return;
+    }
+
     final formKey = GlobalKey<FormState>();
     final nombreController = TextEditingController();
     final descripcionController = TextEditingController();
@@ -192,6 +201,9 @@ class _CasasPageState extends State<CasasPage> {
                   fechaInicio: fechaInicio,
                   fechaEntrega: fechaEntrega,
                 );
+                if (session.esSupervisor) {
+                  session.asignarProyectoAlUsuarioActivo(proyecto.id);
+                }
                 Navigator.pop(context, proyecto);
               },
               child: const Text('Crear proyecto'),
@@ -276,7 +288,7 @@ class _CasasPageState extends State<CasasPage> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                if (CalidadSession.instance.esAdministrador)
+                if (CalidadSession.instance.puedeCrearProyectos)
                   ElevatedButton.icon(
                     onPressed: _crearProyecto,
                     icon: const Icon(Icons.add_business_outlined),
