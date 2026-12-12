@@ -1,4 +1,5 @@
 import 'package:document_manager/calidad/data/calidad_session.dart';
+import 'package:document_manager/calidad/models/calidad_usuario_model.dart';
 import 'package:document_manager/calidad/pages/calidad_page.dart';
 import 'package:document_manager/calidad/pages/casas_page.dart';
 import 'package:document_manager/prevencion/data/prevencion_session.dart';
@@ -20,6 +21,29 @@ Future<void> _pintar(WidgetTester tester, Widget pagina) async {
 }
 
 void main() {
+  test('cada módulo expone un administrador y un supervisor demo', () {
+    final prevencion = PrevencionSession.instance.usuariosDemoAcceso;
+    expect(prevencion, hasLength(2));
+    expect(
+      prevencion.map((usuario) => usuario.rol).toSet(),
+      {RolPrevencion.jefePrevencion, RolPrevencion.supervisor},
+    );
+
+    final rrhh = RrhhSession.instance.usuariosDemo;
+    expect(rrhh, hasLength(2));
+    expect(
+      rrhh.map((usuario) => usuario.rol).toSet(),
+      {RolRrhh.administrador, RolRrhh.supervisorObra},
+    );
+
+    final calidad = CalidadSession.instance.usuariosDemo;
+    expect(calidad, hasLength(2));
+    expect(
+      calidad.map((usuario) => usuario.rol).toSet(),
+      {RolCalidad.administrador, RolCalidad.supervisor},
+    );
+  });
+
   testWidgets('Prevención: acceso con el diseño nuevo', (tester) async {
     PrevencionSession.instance.cerrarSesionPrevencion();
     await _pintar(tester, const PrevencionMenuPage());

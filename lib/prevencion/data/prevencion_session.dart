@@ -35,9 +35,12 @@ class PrevencionSession extends ChangeNotifier {
     final rol = switch (acceso.rol) {
       'prevencionista' => RolPrevencion.prevencionista,
       'supervisor' => RolPrevencion.supervisor,
-      _ => RolPrevencion.jefePrevencion, // jefePrevencion o administrador de la empresa
+      _ => RolPrevencion
+          .jefePrevencion, // jefePrevencion o administrador de la empresa
     };
-    final obraIds = acceso.alcance.isNotEmpty ? acceso.alcance : _obras.map((o) => o.id).toList();
+    final obraIds = acceso.alcance.isNotEmpty
+        ? acceso.alcance
+        : _obras.map((o) => o.id).toList();
     _usuarioActivo = UsuarioPrevencion(
       id: 'servidor',
       nombre: sesion.nombre.isNotEmpty ? sesion.nombre : sesion.email,
@@ -204,7 +207,9 @@ class PrevencionSession extends ChangeNotifier {
   }
 
   List<UsuarioPrevencion> get usuariosDemoAcceso {
-    final demo = List<UsuarioPrevencion>.from(_usuarios);
+    const idsDemo = {'usr-jefe-001', 'usr-sup-001'};
+    final demo =
+        _usuarios.where((usuario) => idsDemo.contains(usuario.id)).toList();
     demo.sort((a, b) => a.rol.index.compareTo(b.rol.index));
     return demo;
   }
@@ -505,7 +510,8 @@ class PrevencionSession extends ChangeNotifier {
     }
 
     _obras[index] = obraActualizada;
-    Sincronizador.instance.guardar('prevencion', 'obras', obraActualizada.id, obraAJson(obraActualizada));
+    Sincronizador.instance.guardar(
+        'prevencion', 'obras', obraActualizada.id, obraAJson(obraActualizada));
   }
 
   String _generarNuevoUsuarioId(RolPrevencion rol) {

@@ -14,8 +14,13 @@ class CalidadSession extends ChangeNotifier {
 
   UsuarioCalidad? _usuarioActivo;
 
-  List<UsuarioCalidad> get usuariosDemo =>
-      List<UsuarioCalidad>.unmodifiable(_usuariosRepository.todos);
+  List<UsuarioCalidad> get usuariosDemo {
+    const idsDemo = {'cal-admin-001', 'cal-sup-001'};
+    return List<UsuarioCalidad>.unmodifiable(
+      _usuariosRepository.todos
+          .where((usuario) => idsDemo.contains(usuario.id)),
+    );
+  }
 
   UsuarioCalidad? get usuarioActivo =>
       _usuarioActivo ?? AppSession.instance.usuarioCalidad;
