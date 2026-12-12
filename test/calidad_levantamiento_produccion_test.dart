@@ -5,6 +5,7 @@ import 'package:document_manager/calidad/models/calidad_usuario_model.dart';
 import 'package:document_manager/calidad/pages/hoja_levantamiento_page.dart';
 import 'package:document_manager/calidad/pages/panel_produccion_page.dart';
 import 'package:document_manager/calidad/repositories/observaciones_repository.dart';
+import 'package:document_manager/calidad/repositories/equipos_produccion_repository.dart';
 import 'package:document_manager/calidad/repositories/produccion_repository.dart';
 import 'package:document_manager/calidad/sync/calidad_json.dart';
 import 'package:document_manager/core/marca/tema.dart';
@@ -207,6 +208,32 @@ void main() {
 
       await _pintar(tester, const PanelProduccionPage(),
           tamano: const Size(390, 2400));
+      expect(tester.takeException(), isNull);
+    });
+
+    test('un equipo agrupa varios trabajadores para filtrar producción', () {
+      final equipos = EquiposProduccionRepository.instance..reiniciar();
+      final equipo = equipos.crear(
+        nombre: 'Terminaciones Torre C',
+        trabajadorIds: ['ejemplo-1', 'ejemplo-2'],
+        obra: 'Obra de ejemplo',
+      );
+
+      expect(equipo.trabajadorIds, hasLength(2));
+      expect(equipos.porId(equipo.id)?.nombre, 'Terminaciones Torre C');
+    });
+
+    testWidgets('el panel permite abrir la creación múltiple de equipos',
+        (tester) async {
+      await _pintar(tester, const PanelProduccionPage(),
+          tamano: const Size(1280, 1600));
+      expect(find.text('Equipo'), findsOneWidget);
+      expect(find.text('Crear equipo'), findsOneWidget);
+
+      await tester.tap(find.text('Crear equipo'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AlertDialog, 'Crear equipo'), findsWidgets);
+      expect(find.byType(CheckboxListTile), findsWidgets);
       expect(tester.takeException(), isNull);
     });
   });

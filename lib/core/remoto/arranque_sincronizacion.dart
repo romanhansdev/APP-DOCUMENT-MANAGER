@@ -1,6 +1,7 @@
 import '../../calidad/repositories/avances_repository.dart';
 import '../../calidad/repositories/casas_repository.dart';
 import '../../calidad/repositories/espacios_calidad_repository.dart';
+import '../../calidad/repositories/equipos_produccion_repository.dart';
 import '../../calidad/repositories/observaciones_repository.dart';
 import '../../calidad/repositories/partidas_repository.dart';
 import '../../calidad/repositories/plan_partidas_casa_repository.dart';
@@ -26,6 +27,7 @@ Future<void> iniciarSincronizacion() async {
     PartidasRepository.instance,
     CasasRepository.instance,
     EspaciosCalidadRepository.instance,
+    EquiposProduccionRepository.instance,
     ObservacionesRepository.instance,
     AvancesRepository.instance,
     PlanPartidasCasaRepository.instance,

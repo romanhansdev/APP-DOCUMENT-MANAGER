@@ -93,4 +93,21 @@ describe("Calidad: hojas de levantamiento y producción", () => {
     expect(ids).toContain("prod-1");
     expect(ids).not.toContain("prod-b");
   });
+
+  it("equipos: el supervisor agrupa varios trabajadores y sincroniza el equipo", async () => {
+    const equipo = {
+      id: "equipo-terminaciones",
+      nombre: "Terminaciones Torre C",
+      trabajadorIds: ["12345678-5", "11111111-1"],
+      obra: "Edificio A",
+    };
+    const r = await push(sup, [guardar("equipos_produccion", equipo)]);
+    expect(r.resultados[0]).toMatchObject({ estado: "aceptado", version: 1 });
+
+    const p = await pull(sup, { cursor: "0", modulos: ["calidad"] });
+    const guardado = p.cambios.find(
+      (c) => c.entidad === "equipos_produccion" && c.id === equipo.id,
+    );
+    expect(guardado?.datos).toMatchObject(equipo);
+  });
 });

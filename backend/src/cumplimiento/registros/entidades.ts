@@ -156,6 +156,10 @@ function validarProduccion(n: Record<string, unknown>, ant: Record<string, unkno
 }
 const calidad: DefinicionEntidad[] = [
   {
+    modulo: "calidad", entidad: "equipos_produccion", leer: [A, CS], escribir: [A, CS], anular: [A, CS],
+    esquema: objeto({ id, nombre: texto(200).min(1), trabajadorIds: z.array(id).min(1).max(200), obra: texto(200).nullish() }),
+  },
+  {
     modulo: "calidad", entidad: "proyectos", leer: [A, CS], escribir: [A], anular: [A], ambito: "id",
     esquema: objeto({ id, nombre: texto(200).min(1), etapas: z.array(objeto({ id, nombre: texto(200).min(1) })).max(200), fechaInicio: fecha.nullish(), fechaEntrega: fecha.nullish() }),
   },

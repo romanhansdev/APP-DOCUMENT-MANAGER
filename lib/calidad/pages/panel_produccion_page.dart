@@ -5,7 +5,9 @@ import '../../core/marca/marca.dart';
 import '../../core/marca/ui_marca.dart';
 import '../data/calidad_session.dart';
 import '../data/trabajadores_calidad.dart';
+import '../models/equipo_produccion_model.dart';
 import '../models/produccion_model.dart';
+import '../repositories/equipos_produccion_repository.dart';
 import '../repositories/produccion_repository.dart';
 import '../repositories/proyectos_calidad_repository.dart';
 import '../services/evidencias_calidad.dart';
@@ -39,7 +41,9 @@ class PanelProduccionPage extends StatefulWidget {
 
 class _PanelProduccionPageState extends State<PanelProduccionPage> {
   final _repo = ProduccionRepository.instance;
+  final _equipos = EquiposProduccionRepository.instance;
   String? _obra, _torre, _piso, _unidad, _partida, _trabajador;
+  String? _equipoId;
   _Periodo _periodo = _Periodo.todo;
   String? _seleccionado;
   bool _trabajando = false;
@@ -69,16 +73,22 @@ class _PanelProduccionPageState extends State<PanelProduccionPage> {
     };
   }
 
-  List<RegistroProduccion> _filtrados(List<RegistroProduccion> todos) => todos
-      .where((r) =>
-          (_obra == null || r.proyectoNombre == _obra) &&
-          (_torre == null || r.torre == _torre) &&
-          (_piso == null || r.piso == _piso) &&
-          (_unidad == null || r.unidad == _unidad) &&
-          (_partida == null || r.partida == _partida) &&
-          (_trabajador == null || r.trabajadorNombre == _trabajador) &&
-          _enPeriodo(r.fechaRegistro))
-      .toList();
+  List<RegistroProduccion> _filtrados(List<RegistroProduccion> todos) {
+    final integrantes = _equipoId == null
+        ? null
+        : _equipos.porId(_equipoId!)?.trabajadorIds.toSet();
+    return todos
+        .where((r) =>
+            (_obra == null || r.proyectoNombre == _obra) &&
+            (_torre == null || r.torre == _torre) &&
+            (_piso == null || r.piso == _piso) &&
+            (_unidad == null || r.unidad == _unidad) &&
+            (_partida == null || r.partida == _partida) &&
+            (_trabajador == null || r.trabajadorNombre == _trabajador) &&
+            (integrantes == null || integrantes.contains(r.trabajadorId)) &&
+            _enPeriodo(r.fechaRegistro))
+        .toList();
+  }
 
   Future<AdjuntoProduccion?> _foto(String titulo) async {
     final f = await EvidenciasCalidad.instance.elegir(context, titulo: titulo);
@@ -155,7 +165,33 @@ class _PanelProduccionPageState extends State<PanelProduccionPage> {
         _filtro('Partida', _partida, todos.map((r) => r.partida),
             (v) => _partida = v),
         _filtro('Trabajador', _trabajador, todos.map((r) => r.trabajadorNombre),
-            (v) => _trabajador = v),
+            (v) {
+          _trabajador = v;
+          if (v != null) _equipoId = null;
+        }),
+        _filtroEquipo(),
+        SizedBox(
+          width: 170,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Equipos',
+                  style: TextStyle(
+                      fontSize: 12,
+                      color: Marca.gris,
+                      fontWeight: FontWeight.w600)),
+              const SizedBox(height: 6),
+              OutlinedButton.icon(
+                onPressed: _crearEquipo,
+                icon: const Icon(Icons.group_add_outlined),
+                label: const Text('Crear equipo'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(56),
+                ),
+              ),
+            ],
+          ),
+        ),
         SizedBox(
           width: 170,
           child:
@@ -178,6 +214,148 @@ class _PanelProduccionPageState extends State<PanelProduccionPage> {
           ]),
         ),
       ]);
+
+  Widget _filtroEquipo() {
+    final equipos = _equipos.todos
+        .where((equipo) =>
+            _obra == null || equipo.obra == null || equipo.obra == _obra)
+        .toList();
+    final ids = equipos.map((equipo) => equipo.id).toSet();
+    return SizedBox(
+      width: 170,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Equipo',
+              style: TextStyle(
+                  fontSize: 12,
+                  color: Marca.gris,
+                  fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          DropdownButtonFormField<String?>(
+            key: ValueKey('equipo-$_equipoId-${equipos.length}'),
+            initialValue: ids.contains(_equipoId) ? _equipoId : null,
+            isExpanded: true,
+            items: [
+              const DropdownMenuItem<String?>(
+                  value: null, child: Text('Todos')),
+              for (final equipo in equipos)
+                DropdownMenuItem<String?>(
+                  value: equipo.id,
+                  child: Text(
+                      '${equipo.nombre} (${equipo.trabajadorIds.length})',
+                      overflow: TextOverflow.ellipsis),
+                ),
+            ],
+            onChanged: (id) => setState(() {
+              _equipoId = id;
+              if (id != null) _trabajador = null;
+            }),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _crearEquipo() async {
+    final nombre = TextEditingController();
+    final seleccionados = <String>{};
+    final trabajadores = trabajadoresAsignables();
+    final equipo = await showDialog<EquipoProduccion>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Crear equipo'),
+          content: SizedBox(
+            width: 520,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nombre,
+                  autofocus: true,
+                  onChanged: (_) => setDialogState(() {}),
+                  decoration: const InputDecoration(
+                    labelText: 'Nombre del equipo',
+                    hintText: 'Ej: Terminaciones Torre C',
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '${seleccionados.length} trabajadores seleccionados',
+                    style: const TextStyle(
+                        color: Marca.gris, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Flexible(
+                  child: trabajadores.isEmpty
+                      ? const Padding(
+                          padding: EdgeInsets.all(20),
+                          child: Text('No hay trabajadores activos en RR.HH.'),
+                        )
+                      : ListView.builder(
+                          shrinkWrap: true,
+                          itemCount: trabajadores.length,
+                          itemBuilder: (context, index) {
+                            final trabajador = trabajadores[index];
+                            return CheckboxListTile(
+                              value: seleccionados.contains(trabajador.id),
+                              onChanged: (seleccionado) => setDialogState(() {
+                                if (seleccionado == true) {
+                                  seleccionados.add(trabajador.id);
+                                } else {
+                                  seleccionados.remove(trabajador.id);
+                                }
+                              }),
+                              title: Text(trabajador.nombre),
+                              subtitle: Text([
+                                if ((trabajador.cargo ?? '').isNotEmpty)
+                                  trabajador.cargo,
+                                if ((trabajador.obra ?? '').isNotEmpty)
+                                  trabajador.obra,
+                              ].whereType<String>().join(' · ')),
+                              controlAffinity: ListTileControlAffinity.leading,
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton.icon(
+              onPressed: nombre.text.trim().isEmpty || seleccionados.isEmpty
+                  ? null
+                  : () => Navigator.pop(
+                        context,
+                        _equipos.crear(
+                          nombre: nombre.text,
+                          trabajadorIds: seleccionados,
+                          obra: _obra,
+                        ),
+                      ),
+              icon: const Icon(Icons.group_add_outlined),
+              label: const Text('Crear equipo'),
+            ),
+          ],
+        ),
+      ),
+    );
+    nombre.dispose();
+    if (!mounted || equipo == null) return;
+    setState(() {
+      _equipoId = equipo.id;
+      _trabajador = null;
+    });
+    _avisar('Equipo ${equipo.nombre} creado correctamente.');
+  }
 
   // Resumen y tabla ------------------------------------------------------------------------
 
@@ -697,7 +875,7 @@ class _PanelProduccionPageState extends State<PanelProduccionPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: _repo,
+      listenable: Listenable.merge([_repo, _equipos]),
       builder: (context, _) {
         final todos = _repo.todos;
         final l = _filtrados(todos);
