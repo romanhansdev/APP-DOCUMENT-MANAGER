@@ -182,8 +182,8 @@ class HomePage extends StatelessWidget {
   Widget _buildHeroCard({required bool compact}) {
     return Container(
       width: double.infinity,
+      height: compact ? 230 : 300,
       clipBehavior: Clip.antiAlias,
-      padding: EdgeInsets.all(compact ? 22 : 28),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(30),
         gradient: const LinearGradient(
@@ -229,68 +229,30 @@ class HomePage extends StatelessWidget {
               ),
             ),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: const Text(
-                  'Plataforma modular',
-                  style: TextStyle(
-                    color: Color(0xFFE8ECF3),
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-              Text(
-                compact
-                    ? 'Gestiona personas, seguridad y calidad desde una sola vista.'
-                    : 'Gestiona personas, seguridad y calidad con una experiencia mas clara, elegante y centralizada.',
-                style: const TextStyle(
-                  fontSize: 28,
-                  height: 1.15,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(height: 14),
-              const Text(
-                'Accede rapido a cada area y manten el control operativo del proyecto con una interfaz mas ejecutiva y mejor preparada para crecer.',
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.5,
-                  color: Color(0xFFE8ECF3),
-                ),
-              ),
-              const SizedBox(height: 22),
-              const Wrap(
-                spacing: 10,
-                runSpacing: 10,
+          Positioned(
+            right: compact ? 20 : 34,
+            bottom: compact ? 20 : 28,
+            child: Opacity(
+              opacity: 0.48,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  _HeroMetric(
-                    value: '3',
-                    label: 'modulos activos',
+                  SimboloMarca(
+                    size: compact ? 48 : 64,
+                    tinta: Colors.white,
+                    acento: Marca.naranja,
+                    relleno: Colors.transparent,
                   ),
-                  _HeroMetric(
-                    value: '1',
-                    label: 'panel central',
-                  ),
-                  _HeroMetric(
-                    value: '24/7',
-                    label: 'acceso digital',
+                  SizedBox(width: compact ? 12 : 18),
+                  NombreMarca(
+                    color: Colors.white,
+                    acento: Marca.naranja,
+                    tamano: compact ? 17 : 23,
+                    alineacion: CrossAxisAlignment.start,
                   ),
                 ],
               ),
-            ],
+            ),
           ),
         ],
       ),
@@ -422,52 +384,6 @@ class _ModuleCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _HeroMetric extends StatelessWidget {
-  final String value;
-  final String label;
-
-  const _HeroMetric({
-    required this.value,
-    required this.label,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(minWidth: 92),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.10),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 11,
-              color: Color(0xFFE8ECF3),
-            ),
-          ),
-        ],
       ),
     );
   }
