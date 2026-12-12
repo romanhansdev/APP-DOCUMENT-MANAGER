@@ -182,6 +182,7 @@ class HomePage extends StatelessWidget {
   Widget _buildHeroCard({required bool compact}) {
     return Container(
       width: double.infinity,
+      clipBehavior: Clip.antiAlias,
       padding: EdgeInsets.all(compact ? 22 : 28),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(30),
@@ -194,6 +195,15 @@ class HomePage extends StatelessWidget {
             _homeHeroEnd,
           ],
         ),
+        image: const DecorationImage(
+          image: AssetImage('assets/home_construction_hero.png'),
+          fit: BoxFit.cover,
+          alignment: Alignment.centerRight,
+          colorFilter: ColorFilter.mode(
+            Color(0x6615203A),
+            BlendMode.multiply,
+          ),
+        ),
         boxShadow: const [
           BoxShadow(
             color: Color(0x22000000),
@@ -204,27 +214,18 @@ class HomePage extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          Positioned(
-            top: -30,
-            right: -18,
+          Positioned.fill(
             child: Container(
-              width: compact ? 120 : 180,
-              height: compact ? 120 : 180,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.06),
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: -40,
-            right: compact ? 18 : 46,
-            child: Container(
-              width: compact ? 80 : 110,
-              height: compact ? 80 : 110,
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFFFFF).withValues(alpha: 0.18),
-                shape: BoxShape.circle,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [
+                    Color(0xF21F2E4D),
+                    Color(0xD91F2E4D),
+                    Color(0x8015203A),
+                  ],
+                ),
               ),
             ),
           ),

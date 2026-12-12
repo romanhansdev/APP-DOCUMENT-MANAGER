@@ -59,6 +59,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/home_construction_hero.png
     - assets/plano_nivel_1.png
     - assets/plano_nivel_2.png
     - assets/torre_2_pocuro.png
