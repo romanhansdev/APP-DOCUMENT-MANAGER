@@ -6,6 +6,7 @@ import '../models/observacion_model.dart';
 import '../models/partida_model.dart';
 import '../models/plan_partida_casa_model.dart';
 import '../models/planilla_programacion_model.dart';
+import '../models/produccion_model.dart';
 import '../models/proyecto_calidad_model.dart';
 
 // Conversión de los modelos de Calidad al formato del servidor (dm.registros).
@@ -21,10 +22,14 @@ Map<String, dynamic> proyectoAJson(ProyectoCalidadModel p) => {
       'descripcion': p.descripcion,
       'fechaInicio': _iso(p.fechaInicio),
       'fechaEntrega': _iso(p.fechaEntrega),
-      'etapas': p.etapas.map((e) => {'id': e.id, 'nombre': e.nombre, 'descripcion': e.descripcion}).toList(),
+      'etapas': p.etapas
+          .map((e) =>
+              {'id': e.id, 'nombre': e.nombre, 'descripcion': e.descripcion})
+          .toList(),
     };
 
-ProyectoCalidadModel proyectoDesdeJson(Map<String, dynamic> j) => ProyectoCalidadModel(
+ProyectoCalidadModel proyectoDesdeJson(Map<String, dynamic> j) =>
+    ProyectoCalidadModel(
       id: _txt(j['id']),
       nombre: _txt(j['nombre']),
       descripcion: _opt(j['descripcion']),
@@ -32,7 +37,10 @@ ProyectoCalidadModel proyectoDesdeJson(Map<String, dynamic> j) => ProyectoCalida
       fechaEntrega: fechaDe(j['fechaEntrega']),
       etapas: ((j['etapas'] as List?) ?? const [])
           .whereType<Map>()
-          .map((e) => EtapaProyectoCalidadModel(id: _txt(e['id']), nombre: _txt(e['nombre']), descripcion: _opt(e['descripcion'])))
+          .map((e) => EtapaProyectoCalidadModel(
+              id: _txt(e['id']),
+              nombre: _txt(e['nombre']),
+              descripcion: _opt(e['descripcion'])))
           .toList(),
     );
 
@@ -44,7 +52,8 @@ Map<String, dynamic> partidaAJson(PartidaCalidadModel p) => {
       'activa': p.activa,
     };
 
-PartidaCalidadModel partidaDesdeJson(Map<String, dynamic> j) => PartidaCalidadModel(
+PartidaCalidadModel partidaDesdeJson(Map<String, dynamic> j) =>
+    PartidaCalidadModel(
       id: _txt(j['id']),
       codigo: _txt(j['codigo']),
       nombre: _txt(j['nombre']),
@@ -70,7 +79,8 @@ CasaModel casaDesdeJson(Map<String, dynamic> j) => CasaModel(
       id: _txt(j['id']),
       numero: _txt(j['numero']),
       tipo: _txt(j['tipo']),
-      estadoGeneral: enumPorNombre(EstadoGeneralCasa.values, j['estadoGeneral'], EstadoGeneralCasa.values.first),
+      estadoGeneral: enumPorNombre(EstadoGeneralCasa.values, j['estadoGeneral'],
+          EstadoGeneralCasa.values.first),
       planoId: _txt(j['planoId']),
       partidaIds: textos(j['partidaIds']),
       proyectoId: _txt(j['proyectoId'] ?? 'proyecto-general'),
@@ -88,15 +98,18 @@ Map<String, dynamic> espacioAJson(EspacioCalidadModel e) => {
       'fechaCreacion': e.fechaCreacion.toIso8601String(),
     };
 
-EspacioCalidadModel espacioDesdeJson(Map<String, dynamic> j) => EspacioCalidadModel(
+EspacioCalidadModel espacioDesdeJson(Map<String, dynamic> j) =>
+    EspacioCalidadModel(
       id: _txt(j['id']),
       casaId: _txt(j['casaId']),
       nombre: _txt(j['nombre']),
-      nivel: enumPorNombre(NivelCalidadEspacio.values, j['nivel'], NivelCalidadEspacio.values.first),
+      nivel: enumPorNombre(NivelCalidadEspacio.values, j['nivel'],
+          NivelCalidadEspacio.values.first),
       fechaCreacion: fechaDe(j['fechaCreacion']) ?? DateTime.now(),
     );
 
-String idRevision(String casaId, String espacioId, String partidaId) => '$casaId|$espacioId|$partidaId';
+String idRevision(String casaId, String espacioId, String partidaId) =>
+    '$casaId|$espacioId|$partidaId';
 
 Map<String, dynamic> revisionAJson(RevisionPartidaEspacioCalidad r) => {
       'id': idRevision(r.casaId, r.espacioId, r.partidaId),
@@ -111,14 +124,17 @@ Map<String, dynamic> revisionAJson(RevisionPartidaEspacioCalidad r) => {
       'fechaTermino': _iso(r.fechaTermino),
     };
 
-RevisionPartidaEspacioCalidad revisionDesdeJson(Map<String, dynamic> j) => RevisionPartidaEspacioCalidad(
+RevisionPartidaEspacioCalidad revisionDesdeJson(Map<String, dynamic> j) =>
+    RevisionPartidaEspacioCalidad(
       casaId: _txt(j['casaId']),
       espacioId: _txt(j['espacioId']),
       partidaId: _txt(j['partidaId']),
-      estado: enumPorNombre(EstadoRevisionPartidaEspacio.values, j['estado'], EstadoRevisionPartidaEspacio.values.first),
+      estado: enumPorNombre(EstadoRevisionPartidaEspacio.values, j['estado'],
+          EstadoRevisionPartidaEspacio.values.first),
       fechaActualizacion: fechaDe(j['fechaActualizacion']) ?? DateTime.now(),
       actualizadoPor: _opt(j['actualizadoPor']),
-      frecuencia: enumPorNombre(FrecuenciaPlanificacionCalidad.values, j['frecuencia'], FrecuenciaPlanificacionCalidad.semanal),
+      frecuencia: enumPorNombre(FrecuenciaPlanificacionCalidad.values,
+          j['frecuencia'], FrecuenciaPlanificacionCalidad.semanal),
       fechaInicio: fechaDe(j['fechaInicio']),
       fechaTermino: fechaDe(j['fechaTermino']),
     );
@@ -146,9 +162,17 @@ Map<String, dynamic> observacionAJson(ObservacionCalidad o) => {
       'estado': o.estado.name,
       'fechaLevantamiento': _iso(o.fechaLevantamiento),
       'evidenciaLevantamientoPath': o.evidenciaLevantamientoPath,
+      'fotoArchivoId': o.fotoArchivoId,
+      'evidenciaArchivoId': o.evidenciaArchivoId,
+      'responsableId': o.responsableId,
+      'responsableNombre': o.responsableNombre,
+      'fechaAprobacion': _iso(o.fechaAprobacion),
+      'aprobadaPor': o.aprobadaPor,
+      'historial': o.historial.map((e) => e.toJson()).toList(),
     };
 
-ObservacionCalidad observacionDesdeJson(Map<String, dynamic> j) => ObservacionCalidad(
+ObservacionCalidad observacionDesdeJson(Map<String, dynamic> j) =>
+    ObservacionCalidad(
       id: _txt(j['id']),
       casaId: _txt(j['casaId']),
       casaNombre: _txt(j['casaNombre']),
@@ -167,12 +191,24 @@ ObservacionCalidad observacionDesdeJson(Map<String, dynamic> j) => ObservacionCa
       senalizacionY: _num(j['senalizacionY']),
       creadaPor: _opt(j['creadaPor']),
       fechaCreacion: fechaDe(j['fechaCreacion']) ?? DateTime.now(),
-      estado: enumPorNombre(EstadoObservacion.values, j['estado'], EstadoObservacion.pendiente),
+      estado: enumPorNombre(
+          EstadoObservacion.values, j['estado'], EstadoObservacion.pendiente),
       fechaLevantamiento: fechaDe(j['fechaLevantamiento']),
       evidenciaLevantamientoPath: _opt(j['evidenciaLevantamientoPath']),
+      fotoArchivoId: _opt(j['fotoArchivoId']),
+      evidenciaArchivoId: _opt(j['evidenciaArchivoId']),
+      responsableId: _opt(j['responsableId']),
+      responsableNombre: _opt(j['responsableNombre']),
+      fechaAprobacion: fechaDe(j['fechaAprobacion']),
+      aprobadaPor: _opt(j['aprobadaPor']),
+      historial: ((j['historial'] as List?) ?? const [])
+          .map(EventoObservacion.desdeJson)
+          .whereType<EventoObservacion>()
+          .toList(),
     );
 
-String idAvance(String casaId, String partidaId, String elementoPlanoId) => '$casaId|$partidaId|$elementoPlanoId';
+String idAvance(String casaId, String partidaId, String elementoPlanoId) =>
+    '$casaId|$partidaId|$elementoPlanoId';
 
 Map<String, dynamic> avanceAJson(AvanceElementoCalidad a) => {
       'id': idAvance(a.casaId, a.partidaId, a.elementoPlanoId),
@@ -185,12 +221,14 @@ Map<String, dynamic> avanceAJson(AvanceElementoCalidad a) => {
       'actualizadoPor': a.actualizadoPor,
     };
 
-AvanceElementoCalidad avanceDesdeJson(Map<String, dynamic> j) => AvanceElementoCalidad(
+AvanceElementoCalidad avanceDesdeJson(Map<String, dynamic> j) =>
+    AvanceElementoCalidad(
       casaId: _txt(j['casaId']),
       partidaId: _txt(j['partidaId']),
       elementoPlanoId: _txt(j['elementoPlanoId']),
       porcentaje: (j['porcentaje'] as num?)?.toInt() ?? 0,
-      estado: enumPorNombre(EstadoAvanceElemento.values, j['estado'], EstadoAvanceElemento.values.first),
+      estado: enumPorNombre(EstadoAvanceElemento.values, j['estado'],
+          EstadoAvanceElemento.values.first),
       fechaActualizacion: fechaDe(j['fechaActualizacion']) ?? DateTime.now(),
       actualizadoPor: _opt(j['actualizadoPor']),
     );
@@ -218,7 +256,8 @@ Map<String, dynamic> planAJson(PlanPartidaCasaModel p) => {
           .toList(),
     };
 
-PlanPartidaCasaModel planDesdeJson(Map<String, dynamic> j) => PlanPartidaCasaModel(
+PlanPartidaCasaModel planDesdeJson(Map<String, dynamic> j) =>
+    PlanPartidaCasaModel(
       casaId: _txt(j['casaId']),
       partidaId: _txt(j['partidaId']),
       orden: (j['orden'] as num?)?.toInt() ?? 0,
@@ -226,7 +265,8 @@ PlanPartidaCasaModel planDesdeJson(Map<String, dynamic> j) => PlanPartidaCasaMod
       fechaTermino: fechaDe(j['fechaTermino']),
       responsable: _opt(j['responsable']),
       responsableUsuarioId: _opt(j['responsableUsuarioId']),
-      estado: enumPorNombre(EstadoPlanPartidaCasa.values, j['estado'], EstadoPlanPartidaCasa.pendiente),
+      estado: enumPorNombre(EstadoPlanPartidaCasa.values, j['estado'],
+          EstadoPlanPartidaCasa.pendiente),
       tareasDiarias: ((j['tareasDiarias'] as List?) ?? const [])
           .whereType<Map>()
           .map((t) => TareaDiariaPartidaModel(
@@ -253,10 +293,17 @@ Map<String, dynamic> filaAJson(FilaPlanillaProgramacionModel f) => {
       'campoExtraValor': f.campoExtraValor,
       'meta': f.meta,
       'estado': f.estado.name,
-      'celdas': f.celdas.map((c) => {'fecha': c.fecha.toIso8601String(), 'valor': c.valor, 'estado': c.estado.name}).toList(),
+      'celdas': f.celdas
+          .map((c) => {
+                'fecha': c.fecha.toIso8601String(),
+                'valor': c.valor,
+                'estado': c.estado.name
+              })
+          .toList(),
     };
 
-FilaPlanillaProgramacionModel filaDesdeJson(Map<String, dynamic> j) => FilaPlanillaProgramacionModel(
+FilaPlanillaProgramacionModel filaDesdeJson(Map<String, dynamic> j) =>
+    FilaPlanillaProgramacionModel(
       id: _txt(j['id']),
       proyectoId: _txt(j['proyectoId']),
       casaId: _txt(j['casaId']),
@@ -269,13 +316,81 @@ FilaPlanillaProgramacionModel filaDesdeJson(Map<String, dynamic> j) => FilaPlani
       campoExtraNombre: _opt(j['campoExtraNombre']),
       campoExtraValor: _opt(j['campoExtraValor']),
       meta: _txt(j['meta']),
-      estado: enumPorNombre(EstadoFilaProgramacion.values, j['estado'], EstadoFilaProgramacion.pendiente),
+      estado: enumPorNombre(EstadoFilaProgramacion.values, j['estado'],
+          EstadoFilaProgramacion.pendiente),
       celdas: ((j['celdas'] as List?) ?? const [])
           .whereType<Map>()
           .map((c) => CeldaPlanillaProgramacionModel(
                 fecha: fechaDe(c['fecha']) ?? DateTime.now(),
                 valor: _txt(c['valor']),
-                estado: enumPorNombre(EstadoCeldaProgramacion.values, c['estado'], EstadoCeldaProgramacion.programada),
+                estado: enumPorNombre(EstadoCeldaProgramacion.values,
+                    c['estado'], EstadoCeldaProgramacion.programada),
               ))
+          .toList(),
+    );
+
+Map<String, dynamic> produccionAJson(RegistroProduccion r) => {
+      'id': r.id,
+      'proyectoId': r.proyectoId,
+      'proyectoNombre': r.proyectoNombre,
+      'torre': r.torre,
+      'piso': r.piso,
+      'unidad': r.unidad,
+      'casaId': r.casaId,
+      'esRecintoComun': r.esRecintoComun,
+      'partida': r.partida,
+      'partidaId': r.partidaId,
+      'trabajadorId': r.trabajadorId,
+      'trabajadorNombre': r.trabajadorNombre,
+      'montoClp': r.montoClp,
+      'esExtra': r.esExtra,
+      'descripcion': r.descripcion,
+      'fechaRegistro': r.fechaRegistro.toIso8601String(),
+      'estadoEntrega': r.estadoEntrega.name,
+      'aprobacion': r.aprobacion.name,
+      'evidenciaExtra': r.evidenciaExtra?.aJson(),
+      'fotoEntrega': r.fotoEntrega?.aJson(),
+      'manifiesto': r.manifiesto?.aJson(),
+      'fechaEntrega': _iso(r.fechaEntrega),
+      'fechaAprobacion': _iso(r.fechaAprobacion),
+      'aprobadoPor': r.aprobadoPor,
+      'motivoRechazo': r.motivoRechazo,
+      'registradoPor': r.registradoPor,
+      'historial': r.historial.map((e) => e.toJson()).toList(),
+    };
+
+RegistroProduccion produccionDesdeJson(Map<String, dynamic> j) =>
+    RegistroProduccion(
+      id: _txt(j['id']),
+      proyectoId: _txt(j['proyectoId']),
+      proyectoNombre: _txt(j['proyectoNombre']),
+      torre: _txt(j['torre']),
+      piso: _txt(j['piso']),
+      unidad: _txt(j['unidad']),
+      casaId: _opt(j['casaId']),
+      esRecintoComun: j['esRecintoComun'] == true,
+      partida: _txt(j['partida']),
+      partidaId: _opt(j['partidaId']),
+      trabajadorId: _txt(j['trabajadorId']),
+      trabajadorNombre: _txt(j['trabajadorNombre']),
+      montoClp: (j['montoClp'] as num?)?.round() ?? 0,
+      esExtra: j['esExtra'] == true,
+      descripcion: _opt(j['descripcion']),
+      fechaRegistro: fechaDe(j['fechaRegistro']) ?? DateTime.now(),
+      estadoEntrega: enumPorNombre(EstadoEntregaProduccion.values,
+          j['estadoEntrega'], EstadoEntregaProduccion.pendiente),
+      aprobacion: enumPorNombre(AprobacionProduccion.values, j['aprobacion'],
+          AprobacionProduccion.sinRevisar),
+      evidenciaExtra: AdjuntoProduccion.desdeJson(j['evidenciaExtra']),
+      fotoEntrega: AdjuntoProduccion.desdeJson(j['fotoEntrega']),
+      manifiesto: AdjuntoProduccion.desdeJson(j['manifiesto']),
+      fechaEntrega: fechaDe(j['fechaEntrega']),
+      fechaAprobacion: fechaDe(j['fechaAprobacion']),
+      aprobadoPor: _opt(j['aprobadoPor']),
+      motivoRechazo: _opt(j['motivoRechazo']),
+      registradoPor: _opt(j['registradoPor']),
+      historial: ((j['historial'] as List?) ?? const [])
+          .map(EventoObservacion.desdeJson)
+          .whereType<EventoObservacion>()
           .toList(),
     );

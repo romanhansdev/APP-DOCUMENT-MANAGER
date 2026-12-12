@@ -20,6 +20,8 @@ import '../repositories/partidas_repository.dart';
 import '../repositories/proyectos_calidad_repository.dart';
 import '../repositories/usuarios_calidad_repository.dart';
 import '../services/calidad_observaciones_pdf_service.dart';
+import '../widgets/plano_calidad_painter.dart';
+import 'hoja_levantamiento_page.dart';
 import 'package:document_manager/core/platform/escritorio.dart';
 
 /// =======================================
@@ -145,6 +147,12 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
   }
 
   void _toggleEstadoObservacion(ObservacionCalidad observacion) {
+    // Para quedar levantada hace falta la foto del detalle corregido: se pide en la hoja.
+    if (_siguienteEstado(observacion.estado) == EstadoObservacion.levantada &&
+        !observacion.tieneEvidenciaLevantamiento) {
+      HojaLevantamientoPage.abrir(context, observacion.id);
+      return;
+    }
     _repository.actualizarEstado(
       observacionId: observacion.id,
       nuevoEstado: _siguienteEstado(observacion.estado),
@@ -1191,7 +1199,7 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                       )
                     else
                       CustomPaint(
-                        painter: _PlanoCalidadPainter(),
+                        painter: PlanoCalidadPainter(),
                       ),
                     if (plano != null && !plano.esImagen)
                       const Center(
@@ -1270,6 +1278,14 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
   }
 
   Widget _buildObservacionCompacta(ObservacionCalidad observacion) {
+    return GestureDetector(
+      onTap: () => HojaLevantamientoPage.abrir(context, observacion.id),
+      behavior: HitTestBehavior.opaque,
+      child: _buildObservacionCompactaContenido(observacion),
+    );
+  }
+
+  Widget _buildObservacionCompactaContenido(ObservacionCalidad observacion) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
@@ -1329,6 +1345,27 @@ class _ObservacionesPageState extends State<ObservacionesPage> {
                     color: Color(0xFF6B7084),
                   ),
                 ),
+                if (observacion.responsableNombre != null ||
+                    observacion.estado == EstadoObservacion.levantada) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    [
+                      if (observacion.responsableNombre != null)
+                        'Responsable: ${observacion.responsableNombre}',
+                      if (observacion.aprobada)
+                        'Aprobada'
+                      else if (observacion.porAprobar)
+                        'Por aprobar',
+                    ].join(' · '),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: observacion.aprobada
+                          ? const Color(0xFF1E9E63)
+                          : const Color(0xFFF07A1A),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 Text(
                   observacion.creadaPor ?? 'Supervisor obra',
@@ -1898,61 +1935,6 @@ class _PlanoHint extends StatelessWidget {
       ),
     );
   }
-}
-
-class _PlanoCalidadPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final background = Paint()..color = const Color(0xFFF7F9FC);
-    canvas.drawRect(Offset.zero & size, background);
-
-    final wall = Paint()
-      ..color = const Color(0xFF9AA8B6)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-    final thin = Paint()
-      ..color = const Color(0xFFD4DCE5)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-
-    final outer = RRect.fromRectAndRadius(
-      Rect.fromLTWH(
-        size.width * 0.06,
-        size.height * 0.12,
-        size.width * 0.82,
-        size.height * 0.72,
-      ),
-      const Radius.circular(4),
-    );
-    canvas.drawRRect(outer, wall);
-
-    final lines = <Offset>[
-      Offset(size.width * 0.32, size.height * 0.12),
-      Offset(size.width * 0.32, size.height * 0.84),
-      Offset(size.width * 0.58, size.height * 0.12),
-      Offset(size.width * 0.58, size.height * 0.84),
-      Offset(size.width * 0.06, size.height * 0.42),
-      Offset(size.width * 0.88, size.height * 0.42),
-      Offset(size.width * 0.06, size.height * 0.62),
-      Offset(size.width * 0.58, size.height * 0.62),
-    ];
-
-    for (var i = 0; i < lines.length; i += 2) {
-      canvas.drawLine(lines[i], lines[i + 1], i < 4 ? wall : thin);
-    }
-
-    for (var i = 0; i < 9; i++) {
-      final x = size.width * (0.08 + i * 0.08);
-      canvas.drawLine(
-        Offset(x, size.height * 0.76),
-        Offset(x + size.width * 0.08, size.height * 0.84),
-        thin,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _DictadoPanel extends StatefulWidget {

@@ -47,6 +47,8 @@ import 'package:document_manager/calidad/pages/observaciones_page.dart';
 import 'package:document_manager/calidad/pages/partida_plan_detalle_page.dart';
 import 'package:document_manager/calidad/pages/proyecto_detalle_page.dart';
 import 'package:document_manager/calidad/pages/supervisores_calidad_page.dart';
+import 'package:document_manager/calidad/pages/levantamientos_page.dart';
+import 'package:document_manager/calidad/pages/panel_produccion_page.dart';
 import 'package:document_manager/calidad/models/casa_model.dart';
 import 'package:document_manager/calidad/models/espacios_calidad_model.dart';
 import 'package:document_manager/features/avance/presentation/pages/avance_plano_page.dart';
@@ -317,6 +319,8 @@ class DocumentManagerApp extends StatelessWidget {
         '/calidad_programacion': (_) => const CalidadPlanillaProgramacionPage(),
         '/calidad_planilla_programacion': (_) =>
             const CalidadPlanillaProgramacionPage(),
+        '/calidad_levantamientos': (_) => const LevantamientosPage(),
+        '/calidad_produccion': (_) => const PanelProduccionPage(),
         '/avance_plano': (_) => const AvancePlanoPage(),
         '/trabajadores': (_) => const TrabajadoresPage(),
         // Asistencia y remuneraciones quedan apagadas hasta certificar el

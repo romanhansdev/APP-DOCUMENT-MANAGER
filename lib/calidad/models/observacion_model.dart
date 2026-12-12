@@ -19,6 +19,29 @@ extension EstadoObservacionX on EstadoObservacion {
   }
 }
 
+/// Un paso del ciclo de la observación (registro, asignación, levantamiento, aprobación).
+class EventoObservacion {
+  const EventoObservacion(
+      {required this.fecha, required this.texto, this.autor});
+
+  final DateTime fecha;
+  final String texto;
+  final String? autor;
+
+  Map<String, dynamic> toJson() =>
+      {'fecha': fecha.toIso8601String(), 'texto': texto, 'autor': autor};
+
+  static EventoObservacion? desdeJson(Object? j) {
+    if (j is! Map) return null;
+    final f = DateTime.tryParse((j['fecha'] ?? '').toString());
+    if (f == null) return null;
+    return EventoObservacion(
+        fecha: f,
+        texto: (j['texto'] ?? '').toString(),
+        autor: j['autor']?.toString());
+  }
+}
+
 class ObservacionCalidad {
   const ObservacionCalidad({
     required this.id,
@@ -43,6 +66,14 @@ class ObservacionCalidad {
     this.estado = EstadoObservacion.pendiente,
     this.fechaLevantamiento,
     this.evidenciaLevantamientoPath,
+    this.evidenciaLevantamientoBase64,
+    this.fotoArchivoId,
+    this.evidenciaArchivoId,
+    this.responsableId,
+    this.responsableNombre,
+    this.fechaAprobacion,
+    this.aprobadaPor,
+    this.historial = const [],
   });
 
   final String id;
@@ -68,6 +99,31 @@ class ObservacionCalidad {
   final DateTime? fechaLevantamiento;
   final String? evidenciaLevantamientoPath;
 
+  /// Foto del levantamiento en memoria (web, donde no hay archivos locales).
+  final String? evidenciaLevantamientoBase64;
+
+  /// Id de la foto original y de la del levantamiento en el servidor (`/cumplimiento/archivos`).
+  final String? fotoArchivoId;
+  final String? evidenciaArchivoId;
+
+  /// Trabajador de RR.HH. a cargo de corregir.
+  final String? responsableId;
+  final String? responsableNombre;
+
+  /// Aprobación de calidad, aparte del estado: una observación levantada queda
+  /// "por aprobar" hasta que alguien la aprueba o la rechaza.
+  final DateTime? fechaAprobacion;
+  final String? aprobadaPor;
+
+  final List<EventoObservacion> historial;
+
+  bool get aprobada => fechaAprobacion != null;
+  bool get porAprobar => estado == EstadoObservacion.levantada && !aprobada;
+  bool get tieneEvidenciaLevantamiento =>
+      (evidenciaLevantamientoPath ?? '').trim().isNotEmpty ||
+      (evidenciaLevantamientoBase64 ?? '').trim().isNotEmpty ||
+      (evidenciaArchivoId ?? '').trim().isNotEmpty;
+
   ObservacionCalidad copyWith({
     String? id,
     String? casaId,
@@ -91,7 +147,17 @@ class ObservacionCalidad {
     EstadoObservacion? estado,
     Object? fechaLevantamiento = _valorNoDefinidoObservacion,
     Object? evidenciaLevantamientoPath = _valorNoDefinidoObservacion,
+    Object? evidenciaLevantamientoBase64 = _valorNoDefinidoObservacion,
+    Object? fotoArchivoId = _valorNoDefinidoObservacion,
+    Object? evidenciaArchivoId = _valorNoDefinidoObservacion,
+    Object? responsableId = _valorNoDefinidoObservacion,
+    Object? responsableNombre = _valorNoDefinidoObservacion,
+    Object? fechaAprobacion = _valorNoDefinidoObservacion,
+    Object? aprobadaPor = _valorNoDefinidoObservacion,
+    List<EventoObservacion>? historial,
   }) {
+    T? v<T>(Object? nuevo, T? actual) =>
+        nuevo == _valorNoDefinidoObservacion ? actual : nuevo as T?;
     return ObservacionCalidad(
       id: id ?? this.id,
       casaId: casaId ?? this.casaId,
@@ -134,6 +200,16 @@ class ObservacionCalidad {
           evidenciaLevantamientoPath == _valorNoDefinidoObservacion
               ? this.evidenciaLevantamientoPath
               : evidenciaLevantamientoPath as String?,
+      evidenciaLevantamientoBase64: v<String>(
+          evidenciaLevantamientoBase64, this.evidenciaLevantamientoBase64),
+      fotoArchivoId: v<String>(fotoArchivoId, this.fotoArchivoId),
+      evidenciaArchivoId:
+          v<String>(evidenciaArchivoId, this.evidenciaArchivoId),
+      responsableId: v<String>(responsableId, this.responsableId),
+      responsableNombre: v<String>(responsableNombre, this.responsableNombre),
+      fechaAprobacion: v<DateTime>(fechaAprobacion, this.fechaAprobacion),
+      aprobadaPor: v<String>(aprobadaPor, this.aprobadaPor),
+      historial: historial ?? this.historial,
     );
   }
 
@@ -161,6 +237,14 @@ class ObservacionCalidad {
       'estado': estado.index,
       'fechaLevantamiento': fechaLevantamiento?.toIso8601String(),
       'evidenciaLevantamientoPath': evidenciaLevantamientoPath,
+      'evidenciaLevantamientoBase64': evidenciaLevantamientoBase64,
+      'fotoArchivoId': fotoArchivoId,
+      'evidenciaArchivoId': evidenciaArchivoId,
+      'responsableId': responsableId,
+      'responsableNombre': responsableNombre,
+      'fechaAprobacion': fechaAprobacion?.toIso8601String(),
+      'aprobadaPor': aprobadaPor,
+      'historial': historial.map((e) => e.toJson()).toList(),
     };
   }
 
@@ -190,6 +274,18 @@ class ObservacionCalidad {
           ? null
           : DateTime.parse(map['fechaLevantamiento']),
       evidenciaLevantamientoPath: map['evidenciaLevantamientoPath'],
+      evidenciaLevantamientoBase64: map['evidenciaLevantamientoBase64'],
+      fotoArchivoId: map['fotoArchivoId'],
+      evidenciaArchivoId: map['evidenciaArchivoId'],
+      responsableId: map['responsableId'],
+      responsableNombre: map['responsableNombre'],
+      fechaAprobacion:
+          DateTime.tryParse((map['fechaAprobacion'] ?? '').toString()),
+      aprobadaPor: map['aprobadaPor'],
+      historial: ((map['historial'] as List?) ?? const [])
+          .map(EventoObservacion.desdeJson)
+          .whereType<EventoObservacion>()
+          .toList(),
     );
   }
 }

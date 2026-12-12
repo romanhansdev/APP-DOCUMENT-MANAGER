@@ -73,6 +73,22 @@ class CalidadPage extends StatelessWidget {
               color: Marca.naranja,
               onTap: () => Navigator.pushNamed(context, '/calidad_casas'),
             ),
+            FilaMarca(
+              icono: Icons.fact_check_outlined,
+              titulo: 'Hojas de levantamiento',
+              detalle:
+                  'Observaciones, responsable y fotos del antes y después.',
+              color: Marca.error,
+              onTap: () =>
+                  Navigator.pushNamed(context, '/calidad_levantamientos'),
+            ),
+            FilaMarca(
+              icono: Icons.payments_outlined,
+              titulo: 'Avance y producción',
+              detalle: 'Partidas por trabajador, montos, extras y entregas.',
+              color: const Color(0xFF1E9E63),
+              onTap: () => Navigator.pushNamed(context, '/calidad_produccion'),
+            ),
           ],
         );
       },
