@@ -104,22 +104,22 @@ class _PanelProduccionPageState extends State<PanelProduccionPage> {
   }
 
   Future<String?> _pedirMotivo() async {
-    final c = TextEditingController();
+    var motivo = '';
     return showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Rechazar partida'),
         content: TextField(
-            controller: c,
             autofocus: true,
             maxLines: 3,
+            onChanged: (valor) => motivo = valor,
             decoration: const InputDecoration(hintText: 'Motivo')),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx),
               child: const Text('Cancelar')),
           FilledButton(
-              onPressed: () => Navigator.pop(ctx, c.text),
+              onPressed: () => Navigator.pop(ctx, motivo),
               child: const Text('Rechazar')),
         ],
       ),
@@ -258,7 +258,7 @@ class _PanelProduccionPageState extends State<PanelProduccionPage> {
   }
 
   Future<void> _crearEquipo() async {
-    final nombre = TextEditingController();
+    var nombre = '';
     final seleccionados = <String>{};
     final trabajadores = trabajadoresAsignables();
     final equipo = await showDialog<EquipoProduccion>(
@@ -272,9 +272,8 @@ class _PanelProduccionPageState extends State<PanelProduccionPage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextField(
-                  controller: nombre,
                   autofocus: true,
-                  onChanged: (_) => setDialogState(() {}),
+                  onChanged: (valor) => setDialogState(() => nombre = valor),
                   decoration: const InputDecoration(
                     labelText: 'Nombre del equipo',
                     hintText: 'Ej: Terminaciones Torre C',
@@ -331,12 +330,12 @@ class _PanelProduccionPageState extends State<PanelProduccionPage> {
               child: const Text('Cancelar'),
             ),
             FilledButton.icon(
-              onPressed: nombre.text.trim().isEmpty || seleccionados.isEmpty
+              onPressed: nombre.trim().isEmpty || seleccionados.isEmpty
                   ? null
                   : () => Navigator.pop(
                         context,
                         _equipos.crear(
-                          nombre: nombre.text,
+                          nombre: nombre,
                           trabajadorIds: seleccionados,
                           obra: _obra,
                         ),
@@ -348,7 +347,6 @@ class _PanelProduccionPageState extends State<PanelProduccionPage> {
         ),
       ),
     );
-    nombre.dispose();
     if (!mounted || equipo == null) return;
     setState(() {
       _equipoId = equipo.id;

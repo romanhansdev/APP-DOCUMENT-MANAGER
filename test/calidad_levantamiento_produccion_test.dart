@@ -235,6 +235,12 @@ void main() {
       expect(find.widgetWithText(AlertDialog, 'Crear equipo'), findsWidgets);
       expect(find.byType(CheckboxListTile), findsWidgets);
       expect(tester.takeException(), isNull);
+
+      await tester.tap(find.widgetWithText(TextButton, 'Cancelar'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(tester.takeException(), isNull,
+          reason: 'cerrar el diálogo no debe reutilizar controladores eliminados');
     });
   });
 }

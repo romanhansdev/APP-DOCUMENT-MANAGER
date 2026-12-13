@@ -44,7 +44,9 @@ class _FichaEppPageState extends State<FichaEppPage> {
   }
 
   List<Map<String, dynamic>> get _filas =>
-      ((_ficha?['filas'] as List?) ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      ((_ficha?['filas'] as List?) ?? const [])
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
 
   /// Agrupa los elementos por entrega (folio): se firma y se anula la entrega completa.
   Map<String, List<Map<String, dynamic>>> get _porEntrega {
@@ -60,7 +62,8 @@ class _FichaEppPageState extends State<FichaEppPage> {
     final r = await pedirFirmaTrabajador(
       context,
       titulo: 'Firma de la entrega $folio',
-      detalle: 'Confirmo que recibí los elementos de protección personal de esta entrega.',
+      detalle:
+          'Confirmo que recibí los elementos de protección personal de esta entrega.',
       rutTrabajador: widget.trabajador['rut']?.toString(),
       firmar: (token, clave) => s.api.firmarEntregaEpp(token, entregaId, clave),
     );
@@ -70,7 +73,8 @@ class _FichaEppPageState extends State<FichaEppPage> {
   }
 
   Future<void> _anular(String entregaId, String folio) async {
-    final motivo = await pedirMotivoAnulacion(context, que: 'la entrega $folio');
+    final motivo =
+        await pedirMotivoAnulacion(context, que: 'la entrega $folio');
     if (motivo == null || !mounted) return;
     final s = CumplimientoSesion.instance;
     try {
@@ -83,7 +87,7 @@ class _FichaEppPageState extends State<FichaEppPage> {
   }
 
   Future<void> _devolucion(Map<String, dynamic> fila) async {
-    final obs = TextEditingController();
+    var observacion = '';
     DateTime fecha = DateTime.now();
     final ok = await showDialog<bool>(
       context: context,
@@ -98,28 +102,42 @@ class _FichaEppPageState extends State<FichaEppPage> {
                 leading: const Icon(Icons.event),
                 title: Text('Fecha: ${_fecha(fecha)}'),
                 onTap: () async {
-                  final f = await showDatePicker(context: context, initialDate: fecha, firstDate: DateTime(2020), lastDate: DateTime.now());
+                  final f = await showDatePicker(
+                      context: context,
+                      initialDate: fecha,
+                      firstDate: DateTime(2020),
+                      lastDate: DateTime.now());
                   if (f != null) setState(() => fecha = f);
                 },
               ),
-              TextField(controller: obs, decoration: const InputDecoration(labelText: 'Observación (estado del elemento)')),
+              TextField(
+                onChanged: (valor) => observacion = valor,
+                decoration: const InputDecoration(
+                    labelText: 'Observación (estado del elemento)'),
+              ),
               const SizedBox(height: 8),
-              const Text('Queda firmado por bodega a tu nombre.', style: TextStyle(fontSize: 12)),
+              const Text('Queda firmado por bodega a tu nombre.',
+                  style: TextStyle(fontSize: 12)),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Registrar')),
+            TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Cancelar')),
+            FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Registrar')),
           ],
         ),
       ),
     );
-    final observacion = obs.text.trim();
-    obs.dispose();
+    observacion = observacion.trim();
     if (ok != true || !mounted) return;
     final s = CumplimientoSesion.instance;
     try {
-      await s.api.registrarDevolucionEpp(s.token!, fila['item_id'].toString(), fecha, observacion: observacion);
+      await s.api.registrarDevolucionEpp(
+          s.token!, fila['item_id'].toString(), fecha,
+          observacion: observacion);
       _cargar();
     } catch (e) {
       if (mounted) mostrarErrorApi(context, e);
@@ -137,7 +155,11 @@ class _FichaEppPageState extends State<FichaEppPage> {
   }
 
   Future<void> _nuevaEntrega() async {
-    final creada = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => NuevaEntregaEppPage(trabajador: widget.trabajador)));
+    final creada = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+            builder: (_) =>
+                NuevaEntregaEppPage(trabajador: widget.trabajador)));
     if (creada == true) _cargar();
   }
 
@@ -148,9 +170,17 @@ class _FichaEppPageState extends State<FichaEppPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Control de EPP'),
-        actions: [IconButton(tooltip: 'PDF de la ficha', icon: const Icon(Icons.picture_as_pdf_outlined), onPressed: _pdf)],
+        actions: [
+          IconButton(
+              tooltip: 'PDF de la ficha',
+              icon: const Icon(Icons.picture_as_pdf_outlined),
+              onPressed: _pdf)
+        ],
       ),
-      floatingActionButton: FloatingActionButton.extended(onPressed: _nuevaEntrega, icon: const Icon(Icons.add), label: const Text('Nueva entrega')),
+      floatingActionButton: FloatingActionButton.extended(
+          onPressed: _nuevaEntrega,
+          icon: const Icon(Icons.add),
+          label: const Text('Nueva entrega')),
       body: RefreshIndicator(
         onRefresh: _cargar,
         child: ListView(
@@ -175,20 +205,26 @@ class _FichaEppPageState extends State<FichaEppPage> {
             ),
             const SizedBox(height: 8),
             if (!_cargando && _filas.isEmpty)
-              const Padding(padding: EdgeInsets.all(24), child: Text('Sin entregas registradas.', textAlign: TextAlign.center)),
-            for (final entry in _porEntrega.entries) _entrega(entry.key, entry.value, puedeAnular),
+              const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text('Sin entregas registradas.',
+                      textAlign: TextAlign.center)),
+            for (final entry in _porEntrega.entries)
+              _entrega(entry.key, entry.value, puedeAnular),
           ],
         ),
       ),
     );
   }
 
-  Widget _entrega(String entregaId, List<Map<String, dynamic>> filas, bool puedeAnular) {
+  Widget _entrega(
+      String entregaId, List<Map<String, dynamic>> filas, bool puedeAnular) {
     final primera = filas.first;
     final folio = primera['folio'].toString();
     final estado = primera['estado'].toString();
     final anulada = primera['anulada_en'] != null;
-    final firmada = !anulada && (estado == 'firmada' || estado == 'papel_registrada');
+    final firmada =
+        !anulada && (estado == 'firmada' || estado == 'papel_registrada');
     final pendiente = !anulada && estado == 'pendiente';
     return Card(
       child: Padding(
@@ -198,7 +234,9 @@ class _FichaEppPageState extends State<FichaEppPage> {
           children: [
             Row(
               children: [
-                Expanded(child: Text('$folio · ${primera['fecha_entrega']}', style: const TextStyle(fontWeight: FontWeight.w700))),
+                Expanded(
+                    child: Text('$folio · ${primera['fecha_entrega']}',
+                        style: const TextStyle(fontWeight: FontWeight.w700))),
                 Chip(
                   label: Text(primera['firma'].toString()),
                   visualDensity: VisualDensity.compact,
@@ -216,23 +254,37 @@ class _FichaEppPageState extends State<FichaEppPage> {
                 contentPadding: EdgeInsets.zero,
                 title: Text('${f['elemento']} × ${f['cantidad']}'),
                 subtitle: Text([
-                  if ((f['observacion'] ?? '').toString().isNotEmpty) 'Obs.: ${f['observacion']}',
-                  if (f['fecha_devolucion'] != null) 'Devuelto ${f['fecha_devolucion']} · recibe ${f['recibido_por_nombre']}',
-                  if ((f['observacion_devolucion'] ?? '').toString().isNotEmpty) f['observacion_devolucion'].toString(),
+                  if ((f['observacion'] ?? '').toString().isNotEmpty)
+                    'Obs.: ${f['observacion']}',
+                  if (f['fecha_devolucion'] != null)
+                    'Devuelto ${f['fecha_devolucion']} · recibe ${f['recibido_por_nombre']}',
+                  if ((f['observacion_devolucion'] ?? '').toString().isNotEmpty)
+                    f['observacion_devolucion'].toString(),
                 ].join('\n')),
                 trailing: firmada && f['fecha_devolucion'] == null
-                    ? TextButton(onPressed: () => _devolucion(f), child: const Text('Devolución'))
+                    ? TextButton(
+                        onPressed: () => _devolucion(f),
+                        child: const Text('Devolución'))
                     : null,
               ),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                if (puedeAnular && !anulada) TextButton(onPressed: () => _anular(entregaId, folio), child: const Text('Anular')),
-                if (pendiente) FilledButton.icon(onPressed: () => _firmar(entregaId, folio), icon: const Icon(Icons.verified_outlined), label: const Text('Firma del trabajador')),
+                if (puedeAnular && !anulada)
+                  TextButton(
+                      onPressed: () => _anular(entregaId, folio),
+                      child: const Text('Anular')),
+                if (pendiente)
+                  FilledButton.icon(
+                      onPressed: () => _firmar(entregaId, folio),
+                      icon: const Icon(Icons.verified_outlined),
+                      label: const Text('Firma del trabajador')),
               ],
             ),
             if (estado == 'papel_pendiente' && !anulada)
-              const Text('El trabajador firma en papel: imprime el comprobante y luego sube el escaneo.', style: TextStyle(fontSize: 12)),
+              const Text(
+                  'El trabajador firma en papel: imprime el comprobante y luego sube el escaneo.',
+                  style: TextStyle(fontSize: 12)),
           ],
         ),
       ),
@@ -243,10 +295,13 @@ class _FichaEppPageState extends State<FichaEppPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(etiqueta, style: const TextStyle(fontSize: 11, color: Colors.black54)),
-          Text((valor ?? '—').toString().isEmpty ? '—' : valor.toString(), style: const TextStyle(fontWeight: FontWeight.w600)),
+          Text(etiqueta,
+              style: const TextStyle(fontSize: 11, color: Colors.black54)),
+          Text((valor ?? '—').toString().isEmpty ? '—' : valor.toString(),
+              style: const TextStyle(fontWeight: FontWeight.w600)),
         ],
       );
 }
 
-String _fecha(DateTime f) => '${f.day.toString().padLeft(2, '0')}-${f.month.toString().padLeft(2, '0')}-${f.year}';
+String _fecha(DateTime f) =>
+    '${f.day.toString().padLeft(2, '0')}-${f.month.toString().padLeft(2, '0')}-${f.year}';

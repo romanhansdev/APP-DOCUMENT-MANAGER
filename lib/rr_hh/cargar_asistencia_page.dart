@@ -254,7 +254,7 @@ class _CargarAsistenciaPageState extends State<CargarAsistenciaPage> {
       return;
     }
 
-    final observacionController = TextEditingController();
+    var observacion = '';
     var obraDestino = obrasDestino.first;
     var estadoDestino = EstadoAsistenciaPlanilla.presente;
 
@@ -326,7 +326,7 @@ class _CargarAsistenciaPageState extends State<CargarAsistenciaPage> {
                 ),
                 const SizedBox(height: 14),
                 TextField(
-                  controller: observacionController,
+                  onChanged: (valor) => observacion = valor,
                   minLines: 2,
                   maxLines: 3,
                   decoration: RrhhUi.inputDecoration(
@@ -353,7 +353,6 @@ class _CargarAsistenciaPageState extends State<CargarAsistenciaPage> {
     );
 
     if (guardado != true) {
-      observacionController.dispose();
       return;
     }
 
@@ -364,9 +363,8 @@ class _CargarAsistenciaPageState extends State<CargarAsistenciaPage> {
       obraDestino: obraDestino,
       estadoDestino: estadoDestino,
       autorizadoPor: usuario,
-      observacion: observacionController.text,
+      observacion: observacion,
     );
-    observacionController.dispose();
 
     if (!mounted) {
       return;
