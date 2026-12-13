@@ -1,6 +1,7 @@
 import '../../core/remoto/id_unico.dart';
 import '../models/avance_model.dart';
 import '../models/casa_model.dart';
+import '../models/cuadrilla_model.dart';
 import '../models/espacios_calidad_model.dart';
 import '../models/observacion_model.dart';
 import '../models/partida_model.dart';
@@ -207,6 +208,27 @@ ObservacionCalidad observacionDesdeJson(Map<String, dynamic> j) =>
           .toList(),
     );
 
+Map<String, dynamic> cuadrillaAJson(Cuadrilla c) => {
+      'id': c.id,
+      'proyectoId': c.proyectoId,
+      'nombre': c.nombre,
+      'miembros': c.miembros.map((m) => m.aJson()).toList(),
+      'activa': c.activa,
+      'fechaCreacion': c.fechaCreacion.toIso8601String(),
+    };
+
+Cuadrilla cuadrillaDesdeJson(Map<String, dynamic> j) => Cuadrilla(
+      id: _txt(j['id']),
+      proyectoId: _txt(j['proyectoId']),
+      nombre: _txt(j['nombre']),
+      miembros: ((j['miembros'] as List?) ?? const [])
+          .map(MiembroCuadrilla.desdeJson)
+          .whereType<MiembroCuadrilla>()
+          .toList(),
+      activa: j['activa'] != false,
+      fechaCreacion: fechaDe(j['fechaCreacion']) ?? DateTime.now(),
+    );
+
 String idAvance(String casaId, String partidaId, String elementoPlanoId) =>
     '$casaId|$partidaId|$elementoPlanoId';
 
@@ -357,6 +379,8 @@ Map<String, dynamic> produccionAJson(RegistroProduccion r) => {
       'motivoRechazo': r.motivoRechazo,
       'registradoPor': r.registradoPor,
       'historial': r.historial.map((e) => e.toJson()).toList(),
+      'cuadrillaId': r.cuadrillaId,
+      'reparto': r.reparto.map((e) => e.aJson()).toList(),
     };
 
 RegistroProduccion produccionDesdeJson(Map<String, dynamic> j) =>
@@ -392,5 +416,10 @@ RegistroProduccion produccionDesdeJson(Map<String, dynamic> j) =>
       historial: ((j['historial'] as List?) ?? const [])
           .map(EventoObservacion.desdeJson)
           .whereType<EventoObservacion>()
+          .toList(),
+      cuadrillaId: _opt(j['cuadrillaId']),
+      reparto: ((j['reparto'] as List?) ?? const [])
+          .map(RepartoMonto.desdeJson)
+          .whereType<RepartoMonto>()
           .toList(),
     );

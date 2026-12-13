@@ -29,6 +29,7 @@ import {
   quitarModulo,
   subirArchivo,
 } from '../registros/registros';
+import { verificarCedula } from '../registros/cedula';
 import type { ArchivoSubido, RespuestaArchivo } from './archivos';
 import { Contexto, Ctx } from './contexto';
 import { decorar } from './controllers';
@@ -58,6 +59,13 @@ export class SyncController {
     const cambios = b?.cambios;
     if (!Array.isArray(cambios) || cambios.length === 0) throw new AppError(400, 'invalido', 'Envía "cambios" como una lista no vacía');
     return push(c.actor, cambios, c.ip);
+  }
+
+  /** Escáner de cédula (RR.HH.): confirma lo leído del reverso y avisa si el trabajador ya existe. */
+  @Post('rrhh/cedula')
+  @HttpCode(200)
+  cedula(@Body() b: Cuerpo, @Contexto() c: Ctx) {
+    return verificarCedula(c.actor, { texto: b?.texto });
   }
 
   @Get('registros/:modulo/:entidad')

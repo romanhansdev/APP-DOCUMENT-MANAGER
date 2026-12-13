@@ -52,6 +52,34 @@ class AdjuntoProduccion {
   }
 }
 
+/// Parte del monto de una partida que corresponde a un trabajador (en %).
+class RepartoMonto {
+  const RepartoMonto(
+      {required this.trabajadorId,
+      required this.trabajadorNombre,
+      required this.porcentaje});
+  final String trabajadorId;
+  final String trabajadorNombre;
+  final int porcentaje;
+
+  Map<String, dynamic> aJson() => {
+        'trabajadorId': trabajadorId,
+        'trabajadorNombre': trabajadorNombre,
+        'porcentaje': porcentaje
+      };
+
+  static RepartoMonto? desdeJson(Object? j) {
+    if (j is! Map) return null;
+    final id = (j['trabajadorId'] ?? '').toString();
+    if (id.isEmpty) return null;
+    return RepartoMonto(
+      trabajadorId: id,
+      trabajadorNombre: (j['trabajadorNombre'] ?? '').toString(),
+      porcentaje: (j['porcentaje'] as num?)?.round() ?? 0,
+    );
+  }
+}
+
 /// 02 · Registro de avance y producción: una partida ejecutada por un trabajador en una
 /// unidad (departamento o casa) o en un recinto común, con su monto en CLP.
 class RegistroProduccion {
@@ -83,6 +111,8 @@ class RegistroProduccion {
     this.motivoRechazo,
     this.registradoPor,
     this.historial = const [],
+    this.cuadrillaId,
+    this.reparto = const [],
   });
 
   final String id;
@@ -117,6 +147,51 @@ class RegistroProduccion {
   final String? registradoPor;
   final List<EventoObservacion> historial;
 
+  /// Cuadrilla que ejecutó la partida (opcional).
+  final String? cuadrillaId;
+
+  /// Reparto del monto entre trabajadores. Vacío = 100% para [trabajadorId].
+  final List<RepartoMonto> reparto;
+
+  /// Monto que corresponde a cada trabajador. El último absorbe el redondeo,
+  /// así la suma siempre es [montoClp].
+  List<({String trabajadorId, String nombre, int porcentaje, int monto})>
+      get montosPorTrabajador {
+    if (reparto.isEmpty) {
+      return [
+        (
+          trabajadorId: trabajadorId,
+          nombre: trabajadorNombre,
+          porcentaje: 100,
+          monto: montoClp
+        )
+      ];
+    }
+    final out =
+        <({String trabajadorId, String nombre, int porcentaje, int monto})>[];
+    var asignado = 0;
+    for (var i = 0; i < reparto.length; i++) {
+      final r = reparto[i];
+      final m = i == reparto.length - 1
+          ? montoClp - asignado
+          : (montoClp * r.porcentaje / 100).round();
+      asignado += m;
+      out.add((
+        trabajadorId: r.trabajadorId,
+        nombre: r.trabajadorNombre,
+        porcentaje: r.porcentaje,
+        monto: m
+      ));
+    }
+    return out;
+  }
+
+  int get porcentajeRepartido =>
+      reparto.isEmpty ? 100 : reparto.fold(0, (s, r) => s + r.porcentaje);
+
+  /// 0 pendiente, 1 en proceso, 2 entregado.
+  int get pasoEntrega => estadoEntrega.index;
+
   bool get entregado => estadoEntrega == EstadoEntregaProduccion.entregado;
   bool get porAprobar =>
       entregado && aprobacion == AprobacionProduccion.sinRevisar;
@@ -148,6 +223,8 @@ class RegistroProduccion {
     Object? aprobadoPor = _nd,
     Object? motivoRechazo = _nd,
     List<EventoObservacion>? historial,
+    Object? cuadrillaId = _nd,
+    List<RepartoMonto>? reparto,
   }) {
     T? v<T>(Object? n, T? a) => identical(n, _nd) ? a : n as T?;
     return RegistroProduccion(
@@ -178,6 +255,8 @@ class RegistroProduccion {
       motivoRechazo: v<String>(motivoRechazo, this.motivoRechazo),
       registradoPor: registradoPor,
       historial: historial ?? this.historial,
+      cuadrillaId: v<String>(cuadrillaId, this.cuadrillaId),
+      reparto: reparto ?? this.reparto,
     );
   }
 }

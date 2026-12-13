@@ -152,6 +152,11 @@ function validarProduccion(n: Record<string, unknown>, ant: Record<string, unkno
     if (!String(n.motivoRechazo ?? "").trim()) return "Indica el motivo del rechazo";
   }
   if (n.estadoEntrega === "entregado" && !tieneArchivo(n.fotoEntrega)) return "Para entregar se necesita la foto del trabajo terminado";
+  const reparto = Array.isArray(n.reparto) ? (n.reparto as { trabajadorId: string; porcentaje: number }[]) : [];
+  if (reparto.length > 0) {
+    if (new Set(reparto.map((r) => r.trabajadorId)).size !== reparto.length) return "Un trabajador aparece dos veces en el reparto";
+    if (reparto.reduce((s, r) => s + r.porcentaje, 0) !== 100) return "El reparto del monto debe sumar 100%";
+  }
   return null;
 }
 const calidad: DefinicionEntidad[] = [
@@ -220,8 +225,20 @@ const calidad: DefinicionEntidad[] = [
       fechaEntrega: fecha.nullish(), fechaAprobacion: fecha.nullish(), aprobadoPor: texto(200).nullish(),
       motivoRechazo: texto(1000).nullish(), registradoPor: texto(200).nullish(),
       historial: z.array(eventoCalidad).max(500).nullish(),
+      // Cuadrilla que hizo el trabajo y cómo se reparte el monto (vacío = 100% al responsable).
+      cuadrillaId: texto(120).nullish(),
+      reparto: z.array(objeto({ trabajadorId: texto(120).min(1), trabajadorNombre: texto(200).min(1), porcentaje: z.int().min(1).max(100) })).max(50).nullish(),
     }),
     validar: validarProduccion,
+  },
+  {
+    // Cuadrillas (equipos) de un proyecto: base de la liquidación de pago por equipo.
+    modulo: "calidad", entidad: "cuadrillas", leer: [A, CS], escribir: [A, CS], anular: [A], ambito: "proyectoId",
+    esquema: objeto({
+      id, proyectoId: id, nombre: texto(200).min(1),
+      miembros: z.array(objeto({ trabajadorId: texto(120).min(1), nombre: texto(200).min(1) })).min(1).max(100),
+      activa: z.boolean(), fechaCreacion: fecha,
+    }),
   },
   {
     modulo: "calidad", entidad: "avances_elemento", leer: [A, CS], escribir: [A, CS], anular: [A],
@@ -246,6 +263,19 @@ const calidad: DefinicionEntidad[] = [
 
 // RR.HH. -------------------------------------------------------------------------------
 const RA = "administrador", RO = "supervisorObra";
+function validarTrabajador(n: Record<string, unknown>): string | null {
+  const nac = typeof n.fecha_nacimiento === "string" ? new Date(n.fecha_nacimiento) : null;
+  if (nac && !Number.isNaN(nac.getTime())) {
+    const hoy = new Date();
+    let edad = hoy.getFullYear() - nac.getFullYear();
+    if (hoy.getMonth() < nac.getMonth() || (hoy.getMonth() === nac.getMonth() && hoy.getDate() < nac.getDate())) edad--;
+    // Código del Trabajo: menores de 15 no pueden ser contratados.
+    if (edad < 15) return "La fecha de nacimiento indica menos de 15 años";
+    if (edad > 100) return "Revisa la fecha de nacimiento";
+  }
+  return null;
+}
+
 const rrhh: DefinicionEntidad[] = [
   {
     // La ficha usa las mismas claves que la app (lib/data/trabajadores_data.dart). id = RUT sin puntos.
@@ -253,7 +283,13 @@ const rrhh: DefinicionEntidad[] = [
     esquema: objeto({
       id: rutNormalizado, rut: rutFlexible, nombres: texto(200).min(1), apellidos: texto(200), cargo: texto(200).nullish(),
       hito: texto(200).nullish(), estado: texto(60), fecha_inicio: fecha.nullish(), fecha_termino: fecha.nullish(),
+      // Datos que llena el escáner de cédula (o se ingresan a mano).
+      nacionalidad: texto(100).nullish(), fecha_nacimiento: fecha.nullish(), sexo: z.enum(["Masculino", "Femenino", ""]).nullish(),
+      cedula_numero: texto(20).nullish(), cedula_vencimiento: fecha.nullish(),
+      cedula_frente_archivo_id: z.uuid().nullish(), cedula_reverso_archivo_id: z.uuid().nullish(),
+      origen_datos: z.enum(["cedula", "manual"]).nullish(),
     }),
+    validar: validarTrabajador,
   },
   {
     modulo: "rrhh", entidad: "contratos", leer: [RA], escribir: [RA], anular: [RA],
@@ -267,6 +303,7 @@ const rrhh: DefinicionEntidad[] = [
     esquema: objeto({
       id, rutTrabajador: rutFlexible, tipoDocumento: texto(100).min(1), nombreArchivo: texto(300).min(1),
       descripcion: texto(2000).nullish(), fechaCarga: fecha, archivoPath: ruta.nullish(),
+      archivoId: z.uuid().nullish(),
     }),
   },
   {

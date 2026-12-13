@@ -47,7 +47,7 @@ class CalidadPage extends StatelessWidget {
               icono: Icons.verified_outlined,
             ),
             const SizedBox(height: 14),
-            if (session.puedeCrearProyectos)
+            if (session.esAdministrador)
               BotonMarca(
                 texto: 'Crear proyecto',
                 icono: Icons.add_business_outlined,
@@ -56,6 +56,11 @@ class CalidadPage extends StatelessWidget {
                   '/calidad_casas',
                   arguments: 'crear_proyecto',
                 ),
+              )
+            else
+              const AvisoMarca(
+                'Como supervisor revisas y operas el módulo. Crear proyectos queda para el administrador.',
+                color: Marca.navy,
               ),
             const TituloSeccionMarca('Accesos'),
             if (session.esAdministrador)
@@ -88,6 +93,29 @@ class CalidadPage extends StatelessWidget {
               detalle: 'Partidas por trabajador, montos, extras y entregas.',
               color: const Color(0xFF1E9E63),
               onTap: () => Navigator.pushNamed(context, '/calidad_produccion'),
+            ),
+            FilaMarca(
+              icono: Icons.assignment_turned_in_outlined,
+              titulo: 'Entregas y manifiestos',
+              detalle:
+                  'Entregas con foto, manifiestos firmados y aprobaciones.',
+              color: Marca.navy,
+              onTap: () => Navigator.pushNamed(context, '/calidad_entregas'),
+            ),
+            FilaMarca(
+              icono: Icons.groups_2_outlined,
+              titulo: 'Cuadrillas',
+              detalle: 'Equipos, partidas por trabajador y reparto del monto.',
+              color: Marca.navyClaro,
+              onTap: () => Navigator.pushNamed(context, '/calidad_cuadrillas'),
+            ),
+            FilaMarca(
+              icono: Icons.insert_chart_outlined_rounded,
+              titulo: 'Informes y reportes',
+              detalle:
+                  'PDF de pago por cuadrilla o trabajador, extras con fotos y Excel.',
+              color: Marca.naranja,
+              onTap: () => Navigator.pushNamed(context, '/calidad_informes'),
             ),
           ],
         );

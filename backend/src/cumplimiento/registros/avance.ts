@@ -10,7 +10,7 @@ import { listar, push, subirArchivo, type ResultadoCambio } from "./registros";
 export type EstadoAvance = "sin_datos" | "por_hacer" | "en_proceso" | "realizado";
 const ESTADOS: EstadoAvance[] = ["sin_datos", "por_hacer", "en_proceso", "realizado"];
 
-type Datos = Record<string, any>;
+type Datos = Record<string, unknown> & { _version?: number };
 
 /** La app identifica cada avance con un entero; se deriva del par departamento/partida. */
 const idNumerico = (departamentoId: number, partidaId: number) => departamentoId * 1_000_000 + partidaId;
@@ -19,7 +19,11 @@ async function todos(actor: Actor, entidad: string): Promise<Datos[]> {
   return (await listar(actor, "avance", entidad)).map((r) => ({ ...(r.datos as Datos), _version: r.version }));
 }
 
-const limpiar = ({ _version, ...d }: Datos) => d;
+const limpiar = (datos: Datos): Record<string, unknown> => {
+  const copia = { ...datos };
+  delete copia._version;
+  return copia;
+};
 
 function exigirAceptado(r: ResultadoCambio) {
   if (r.estado === "aceptado") return r;
@@ -68,7 +72,7 @@ export async function subirImagenPlano(actor: Actor, planoId: number, nombre: st
   if (!plano) throw noEncontrado("Plano no encontrado");
   const a = await subirArchivo(actor, "avance", nombre, data);
   if (!a.tipoMime.startsWith("image/")) throw invalido("El plano debe ser una imagen");
-  return guardar(actor, "planos", String(planoId), plano._version, { ...limpiar(plano), imageUrl: `/api/cumplimiento/archivos/${a.id}` });
+  return guardar(actor, "planos", String(planoId), plano._version ?? 0, { ...limpiar(plano), imageUrl: `/api/cumplimiento/archivos/${a.id}` });
 }
 
 export async function listarDepartamentos(actor: Actor, planoId: number) {
@@ -81,7 +85,7 @@ export async function guardarDepartamento(actor: Actor, body: Datos) {
   const poligono = Array.isArray(body.poligono) ? body.poligono.map((p: Datos) => ({ x: Number(p?.x ?? 0), y: Number(p?.y ?? 0) })) : [];
   const existente = typeof body.id === "number" ? (await todos(actor, "departamentos")).find((d) => d.id === body.id) : undefined;
   if (existente) {
-    return guardar(actor, "departamentos", String(existente.id), existente._version, {
+    return guardar(actor, "departamentos", String(existente.id), existente._version ?? 0, {
       ...limpiar(existente),
       ...(body.numero !== undefined ? { numero: String(body.numero) } : {}),
       ...(body.piso !== undefined ? { piso: Number(body.piso) } : {}),
@@ -98,7 +102,7 @@ export async function guardarDepartamento(actor: Actor, body: Datos) {
 export async function eliminarDepartamento(actor: Actor, id: number, motivo?: string) {
   const d = (await todos(actor, "departamentos")).find((x) => x.id === id);
   if (!d) throw noEncontrado("Departamento no encontrado");
-  await anular(actor, "departamentos", String(id), d._version, motivo?.trim() || "Eliminado desde el plano de avance");
+  await anular(actor, "departamentos", String(id), d._version ?? 0, motivo?.trim() || "Eliminado desde el plano de avance");
   return { ok: true };
 }
 
@@ -110,7 +114,7 @@ export async function guardarPartida(actor: Actor, body: Datos) {
   const hoy = new Date().toISOString().slice(0, 10);
   const existente = typeof body.id === "number" ? (await todos(actor, "partidas")).find((p) => p.id === body.id) : undefined;
   if (existente) {
-    return guardar(actor, "partidas", String(existente.id), existente._version, {
+    return guardar(actor, "partidas", String(existente.id), existente._version ?? 0, {
       ...limpiar(existente),
       ...(body.nombre !== undefined ? { nombre: String(body.nombre) } : {}),
       ...(body.fechaInicio !== undefined ? { fechaInicio: String(body.fechaInicio) } : {}),
@@ -126,7 +130,7 @@ export async function guardarPartida(actor: Actor, body: Datos) {
 export async function eliminarPartida(actor: Actor, id: number, motivo?: string) {
   const p = (await todos(actor, "partidas")).find((x) => x.id === id);
   if (!p) throw noEncontrado("Partida no encontrada");
-  await anular(actor, "partidas", String(id), p._version, motivo?.trim() || "Eliminada desde el plano de avance");
+  await anular(actor, "partidas", String(id), p._version ?? 0, motivo?.trim() || "Eliminada desde el plano de avance");
   return { ok: true };
 }
 
@@ -134,10 +138,10 @@ export async function obtenerAvanceDepartamento(actor: Actor, departamentoId: nu
   const dep = (await todos(actor, "departamentos")).find((d) => d.id === departamentoId);
   if (!dep) throw noEncontrado("Departamento no encontrado");
   const avances = await todos(actor, "avances");
-  return (await listarPartidas(actor, dep.proyectoId)).map((p) => {
+  return (await listarPartidas(actor, Number(dep.proyectoId))).map((p) => {
     const a = avances.find((x) => x.departamentoId === departamentoId && x.partidaId === p.id);
     return a
-      ? { ...limpiar(a), id: idNumerico(departamentoId, p.id) }
+      ? { ...limpiar(a), id: idNumerico(departamentoId, Number(p.id)) }
       : { id: 0, departamentoId, partidaId: p.id, estado: "sin_datos", updatedAt: new Date().toISOString(), observacion: null };
   });
 }

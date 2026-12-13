@@ -1,5 +1,6 @@
 import '../../calidad/repositories/avances_repository.dart';
 import '../../calidad/repositories/casas_repository.dart';
+import '../../calidad/repositories/cuadrillas_repository.dart';
 import '../../calidad/repositories/espacios_calidad_repository.dart';
 import '../../calidad/repositories/equipos_produccion_repository.dart';
 import '../../calidad/repositories/observaciones_repository.dart';
@@ -33,6 +34,7 @@ Future<void> iniciarSincronizacion() async {
     PlanPartidasCasaRepository.instance,
     PlanillaProgramacionRepository.instance,
     ProduccionRepository.instance,
+    CuadrillasRepository.instance,
   ]) {
     r.hashCode; // Fuerza la creación del singleton (registra su adaptador).
   }

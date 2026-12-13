@@ -3,8 +3,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../data/contratos_data.dart';
+import '../data/documentos_trabajador_data.dart';
 import '../data/rrhh_obras_data.dart';
 import '../data/trabajadores_data.dart';
+import 'cedula/camara_cedula.dart';
+import 'cedula/datos_cedula.dart';
+import 'cedula/escaner_cedula_page.dart';
 import 'rrhh_ui.dart';
 
 class IngresarTrabajadorPage extends StatefulWidget {
@@ -35,6 +39,12 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
 
   DateTime? fechaInicio;
   DateTime? fechaTermino;
+  DateTime? fechaNacimiento;
+  String sexo = '';
+
+  /// Lectura de la cédula (si se escaneó) y los campos que vinieron de ella.
+  ResultadoEscaneoCedula? _cedula;
+  final Set<String> _desdeCedula = {};
   String? archivoContractualPath;
 
   bool _argumentosAplicados = false;
@@ -56,6 +66,12 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
 
     final args = ModalRoute.of(context)?.settings.arguments;
     if (args is! Map) return;
+
+    final cedula = args['cedula'];
+    if (cedula is ResultadoEscaneoCedula) {
+      _aplicarCedula(cedula);
+      return;
+    }
 
     final rut = args['rut'];
     final modo = args['modo'];
@@ -92,6 +108,9 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
     afpController.text = trabajador['afp'] ?? '';
     saludController.text = trabajador['salud'] ?? '';
     cargoController.text = trabajador['cargo'] ?? '';
+    fechaNacimiento =
+        DateTime.tryParse((trabajador['fecha_nacimiento'] ?? '').toString());
+    sexo = (trabajador['sexo'] ?? '').toString();
     obraSeleccionada = (trabajador['hito'] ?? '').toString().trim().isEmpty
         ? null
         : (trabajador['hito'] ?? '').toString().trim();
@@ -101,6 +120,61 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
     }
 
     setState(() {});
+  }
+
+  Future<void> _escanearCedula() async {
+    final r = await Navigator.push<ResultadoEscaneoCedula>(
+      context,
+      MaterialPageRoute(builder: (_) => const EscanerCedulaPage()),
+    );
+    if (r != null && mounted) _aplicarCedula(r);
+  }
+
+  /// Llena la ficha con lo leído. Si el RUT ya está en RR.HH., parte desde su ficha.
+  void _aplicarCedula(ResultadoEscaneoCedula r) {
+    final d = r.datos;
+    final existente = trabajadorPorRun(d.run);
+    final rut = existente != null ? (existente['rut'] ?? '').toString() : d.run;
+    documentoController.text = rut;
+    if (existente != null) _cargarDatosExistentes(rut);
+    void poner(TextEditingController c, String v, String etiqueta) {
+      if (v.trim().isEmpty) return;
+      c.text = v.trim();
+      _desdeCedula.add(etiqueta);
+    }
+
+    _desdeCedula.clear();
+    if (rut.isNotEmpty) _desdeCedula.add('Numero de documento / RUT');
+    poner(nombresController, d.nombres, 'Nombres');
+    poner(apellidosController, d.apellidos, 'Apellidos');
+    poner(nacionalidadController, d.nacionalidad, 'Nacionalidad');
+    if (d.fechaNacimiento != null) {
+      fechaNacimiento = d.fechaNacimiento;
+      _desdeCedula.add('Fecha de nacimiento');
+    }
+    if (d.sexo.isNotEmpty) {
+      sexo = d.sexo;
+      _desdeCedula.add('Sexo');
+    }
+    setState(() => _cedula = r);
+  }
+
+  void _guardarFotosCedula(String rut) {
+    final c = _cedula;
+    if (c == null) return;
+    for (final (lado, ruta) in [
+      ('frente', c.fotoFrentePath),
+      ('reverso', c.fotoReversoPath)
+    ]) {
+      if (ruta == null) continue;
+      DocumentosTrabajadorData.agregarDocumento(
+        rutTrabajador: rut,
+        tipoDocumento: 'Cédula de identidad',
+        nombreArchivo: 'cedula_$lado.jpg',
+        descripcion: 'Cédula de identidad ($lado), escaneada al ingresar',
+        archivoPath: ruta,
+      );
+    }
   }
 
   void _prepararRenovacion(String rut) {
@@ -250,6 +324,13 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
       'afp': afpController.text.trim(),
       'salud': saludController.text.trim(),
       'cargo': cargoController.text.trim(),
+      'fecha_nacimiento': fechaNacimiento?.toIso8601String(),
+      'sexo': sexo,
+      if (_cedula != null) ...{
+        'cedula_numero': _cedula!.datos.numeroDocumento,
+        'cedula_vencimiento': _cedula!.datos.vencimiento?.toIso8601String(),
+        'origen_datos': 'cedula',
+      },
     };
 
     if (rutExiste) {
@@ -260,6 +341,8 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
     } else {
       TrabajadoresData.agregarTrabajador(trabajador);
     }
+
+    _guardarFotosCedula(rut);
 
     ContratosData.agregarContrato(
       rut: rut,
@@ -321,6 +404,10 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (!esAnexo && (_cedula != null || escaneoDisponible)) ...[
+              _tarjetaCedula(),
+              const SizedBox(height: 20),
+            ],
             _sectionTitle('Datos basicos'),
             _sectionCard(
               children: [
@@ -335,6 +422,33 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
                   nacionalidadController,
                   'Nacionalidad',
                   camposFaltantes,
+                ),
+                _dateField(
+                  label: 'Fecha de nacimiento',
+                  value: fechaNacimiento,
+                  camposFaltantes: camposFaltantes,
+                  onTap: _elegirNacimiento,
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: DropdownButtonFormField<String>(
+                    key: ValueKey('sexo-$sexo'),
+                    initialValue: sexo.isEmpty ? null : sexo,
+                    decoration: RrhhUi.inputDecoration(
+                      'Sexo',
+                      icon: Icons.wc_outlined,
+                      helper: _desdeCedula.contains('Sexo')
+                          ? 'Tomado de la cédula'
+                          : null,
+                    ),
+                    items: const [
+                      DropdownMenuItem(
+                          value: 'Masculino', child: Text('Masculino')),
+                      DropdownMenuItem(
+                          value: 'Femenino', child: Text('Femenino')),
+                    ],
+                    onChanged: (v) => setState(() => sexo = v ?? ''),
+                  ),
                 ),
                 _input(emailController, 'Correo', camposFaltantes),
                 _input(direccionController, 'Direccion'),
@@ -549,7 +663,91 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
         decoration: RrhhUi.inputDecoration(
           label,
           icon: _iconForLabel(label),
+          helper: _desdeCedula.contains(label) ? 'Tomado de la cédula' : null,
         ).copyWith(errorText: _errorText(label, camposFaltantes)),
+      ),
+    );
+  }
+
+  Future<void> _elegirNacimiento() async {
+    final hoy = DateTime.now();
+    final r = await showDatePicker(
+      context: context,
+      initialDate: fechaNacimiento ?? DateTime(hoy.year - 30),
+      firstDate: DateTime(1920),
+      lastDate: hoy,
+    );
+    if (r != null) setState(() => fechaNacimiento = r);
+  }
+
+  /// Arriba del formulario: invita a escanear o muestra lo que se tomó de la cédula.
+  Widget _tarjetaCedula() {
+    final c = _cedula;
+    final leidos = c?.datos.cantidadDatos ?? 0;
+    return Container(
+      key: const ValueKey('tarjeta-cedula'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: RrhhUi.cardDecoration(
+        color: c == null ? RrhhUi.surface : const Color(0xFFF0FAF5),
+        highlighted: c != null,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color:
+                  c == null ? const Color(0xFFFFF1E6) : const Color(0xFFDDF3E8),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              c == null
+                  ? Icons.document_scanner_outlined
+                  : Icons.verified_outlined,
+              color:
+                  c == null ? const Color(0xFFF07A1A) : const Color(0xFF1E9E63),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  c == null
+                      ? 'Escanear cédula'
+                      : '$leidos datos tomados de la cédula',
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      color: RrhhUi.textPrimary),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  c == null
+                      ? 'Llena nombre, RUT, nacionalidad, nacimiento y sexo con la cámara.'
+                      : [
+                          if (c.fotoFrentePath != null ||
+                              c.fotoReversoPath != null)
+                            'La foto queda en Documentos.',
+                          'Revisa y completa el resto.',
+                        ].join(' '),
+                  style: const TextStyle(color: RrhhUi.textMuted, height: 1.3),
+                ),
+              ],
+            ),
+          ),
+          if (escaneoDisponible)
+            TextButton(
+              key: const ValueKey('boton-escanear-cedula'),
+              onPressed: _escanearCedula,
+              style: TextButton.styleFrom(
+                  foregroundColor: const Color(0xFFF07A1A)),
+              child: Text(c == null ? 'Escanear' : 'Repetir'),
+            ),
+        ],
       ),
     );
   }
@@ -570,7 +768,9 @@ class _IngresarTrabajadorPageState extends State<IngresarTrabajadorPage> {
     final tieneError = _mostrarErrores && camposFaltantes.contains(label);
     final textoFecha = value == null
         ? label
-        : '${label.replaceFirst('Fecha de ', '')}: ${value.toLocal().toString().split(' ')[0]}';
+        : label == 'Fecha de nacimiento'
+            ? fechaCorta(value)
+            : '${label.replaceFirst('Fecha de ', '')}: ${value.toLocal().toString().split(' ')[0]}';
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),

@@ -92,7 +92,20 @@ export interface RegistroDto {
   anulacion: { en: string; por: string; motivo: string } | null;
 }
 
-function aDto(r: Record<string, any>): RegistroDto {
+interface FilaRegistro {
+  modulo: string;
+  entidad: string;
+  id: string;
+  version: number;
+  datos: Record<string, unknown>;
+  seq: string | number | bigint;
+  actualizado_en: string | Date;
+  anulado_en: string | Date | null;
+  anulado_por: string | null;
+  motivo_anulacion: string | null;
+}
+
+function aDto(r: FilaRegistro): RegistroDto {
   return {
     modulo: r.modulo,
     entidad: r.entidad,
@@ -101,7 +114,13 @@ function aDto(r: Record<string, any>): RegistroDto {
     datos: r.datos,
     seq: String(r.seq),
     actualizadoEn: new Date(r.actualizado_en).toISOString(),
-    anulacion: r.anulado_en ? { en: new Date(r.anulado_en).toISOString(), por: r.anulado_por, motivo: r.motivo_anulacion } : null,
+    anulacion: r.anulado_en
+      ? {
+          en: new Date(r.anulado_en).toISOString(),
+          por: r.anulado_por ?? '',
+          motivo: r.motivo_anulacion ?? '',
+        }
+      : null,
   };
 }
 

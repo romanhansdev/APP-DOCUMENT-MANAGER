@@ -3,6 +3,7 @@ import 'package:document_manager/calidad/models/observacion_model.dart';
 import 'package:document_manager/calidad/models/produccion_model.dart';
 import 'package:document_manager/calidad/models/calidad_usuario_model.dart';
 import 'package:document_manager/calidad/pages/hoja_levantamiento_page.dart';
+import 'package:document_manager/calidad/pages/cuadrillas_page.dart';
 import 'package:document_manager/calidad/pages/panel_produccion_page.dart';
 import 'package:document_manager/calidad/repositories/observaciones_repository.dart';
 import 'package:document_manager/calidad/repositories/equipos_produccion_repository.dart';
@@ -194,20 +195,27 @@ void main() {
       expect(v.estadoEntrega, EstadoEntregaProduccion.entregado);
     });
 
-    testWidgets('el panel muestra totales y el detalle en teléfono y en tablet',
+    testWidgets(
+        'el panel muestra totales y abre la entrega, en escritorio y en teléfono',
         (tester) async {
       await _pintar(tester, const PanelProduccionPage(),
-          tamano: const Size(1280, 1600));
-      expect(find.text('Panel de avance y producción'), findsOneWidget);
+          tamano: const Size(1600, 1400));
+      expect(find.text('Avance y producción'), findsWidgets);
       expect(find.text(clp(195000)), findsWidgets);
+      expect(find.text('Cuadrillas'), findsWidgets,
+          reason: 'menú lateral en pantalla ancha');
       await tester.tap(find.text('D-301').first);
       await tester.pumpAndSettle();
-      expect(find.text('Detalle de la partida · D-301'), findsOneWidget);
-      expect(find.text('Evidencia del extra'), findsOneWidget);
+      expect(find.text('Entrega de partida D-301'), findsOneWidget);
+      expect(find.text('Respaldo del extra'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
 
+    testWidgets('en teléfono el panel ofrece el botón flotante',
+        (tester) async {
       await _pintar(tester, const PanelProduccionPage(),
-          tamano: const Size(390, 2400));
+          tamano: const Size(390, 2600));
+      expect(find.text('Nuevo registro'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -223,16 +231,17 @@ void main() {
       expect(equipos.porId(equipo.id)?.nombre, 'Terminaciones Torre C');
     });
 
-    testWidgets('el panel permite abrir la creación múltiple de equipos',
+    testWidgets('cuadrillas permite agrupar múltiples trabajadores',
         (tester) async {
-      await _pintar(tester, const PanelProduccionPage(),
+      await _pintar(tester, const CuadrillasPage(),
           tamano: const Size(1280, 1600));
-      expect(find.text('Equipo'), findsOneWidget);
-      expect(find.text('Crear equipo'), findsOneWidget);
+      expect(find.text('Control de cuadrillas'), findsOneWidget);
+      expect(find.text('Nueva cuadrilla'), findsOneWidget);
+      expect(tester.takeException(), isNull);
 
-      await tester.tap(find.text('Crear equipo'));
+      await tester.tap(find.text('Nueva cuadrilla'));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(AlertDialog, 'Crear equipo'), findsWidgets);
+      expect(find.widgetWithText(AlertDialog, 'Nueva cuadrilla'), findsWidgets);
       expect(find.byType(CheckboxListTile), findsWidgets);
       expect(tester.takeException(), isNull);
 
@@ -240,7 +249,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
       expect(tester.takeException(), isNull,
-          reason: 'cerrar el diálogo no debe reutilizar controladores eliminados');
+          reason:
+              'cerrar el diálogo no debe reutilizar controladores eliminados');
     });
   });
 }

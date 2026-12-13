@@ -30,7 +30,9 @@ class AdaptadorEntidad {
 
   /// Llamado al llegar un cambio del servidor. El repositorio actualiza su lista
   /// sin volver a publicar el cambio.
-  final void Function(String id, Map<String, dynamic> datos, AnulacionRemota? anulacion) aplicar;
+  final void Function(
+          String id, Map<String, dynamic> datos, AnulacionRemota? anulacion)
+      aplicar;
 
   /// Borra de la memoria los datos de ejemplo antes de la primera descarga, para
   /// que con sesión la app muestre solo lo que hay en el servidor.
@@ -68,6 +70,11 @@ class Sincronizador extends ChangeNotifier {
   final Map<String, AdaptadorEntidad> _adaptadores = {};
   final Map<String, int> _versiones = {};
   final List<Map<String, dynamic>> _cola = [];
+
+  /// Última copia conocida de cada registro (del servidor o hecha en el teléfono).
+  /// Se guarda en disco para que, al abrir la app sin señal, las pantallas
+  /// muestren lo mismo que antes de cerrarla.
+  final Map<String, Map<String, dynamic>> _espejo = {};
   // Los repositorios viven en memoria: en cada arranque se descarga todo desde 0.
   String _cursor = '0';
 
@@ -86,6 +93,40 @@ class Sincronizador extends ChangeNotifier {
   @visibleForTesting
   bool persistir = true;
 
+  /// Para tests: carpeta donde se guarda el estado en vez de la del sistema.
+  @visibleForTesting
+  Directory? carpetaPrueba;
+
+  /// Para tests: simula que la app se cerró (olvida todo lo que está en memoria).
+  @visibleForTesting
+  void simularCierre() {
+    _programado?.cancel();
+    _adaptadores.clear();
+    _versiones.clear();
+    _cola.clear();
+    _espejo.clear();
+    _cursor = '0';
+    _vinculado = false;
+    _cargado = false;
+    _errores.clear();
+    _conflictos = 0;
+  }
+
+  /// Para tests: deja el teléfono como vinculado a una empresa sin pasar por el servidor.
+  @visibleForTesting
+  Future<void> vincularParaPrueba() async {
+    await _cargar();
+    _vinculado = true;
+    await _guardarEstado();
+  }
+
+  /// Para tests: aplica un cambio como si viniera del servidor.
+  @visibleForTesting
+  Future<void> aplicarRemotoParaPrueba(Map<String, dynamic> cambio) async {
+    _aplicarRemoto(cambio);
+    await _guardarEstado();
+  }
+
   EstadoSincronizacion get estado => EstadoSincronizacion(
         pendientes: _cola.length,
         ultimaSincronizacion: _ultima,
@@ -98,18 +139,32 @@ class Sincronizador extends ChangeNotifier {
 
   void registrar(AdaptadorEntidad a) {
     _adaptadores[a.clave] = a;
-    if (_vinculado) a.limpiarLocal?.call();
+    if (!_vinculado) return;
+    a.limpiarLocal?.call();
+    // Restaura lo guardado en el teléfono antes de la primera descarga.
+    for (final r in _espejo.values
+        .where((r) => '${r['modulo']}/${r['entidad']}' == a.clave)
+        .toList()) {
+      _aplicarEnAdaptador(a, r);
+    }
   }
 
-  String _claveRegistro(String modulo, String entidad, String id) => '$modulo/$entidad/$id';
+  /// Cantidad de registros guardados en el teléfono (para la franja de estado y tests).
+  int get registrosLocales => _espejo.length;
+
+  String _claveRegistro(String modulo, String entidad, String id) =>
+      '$modulo/$entidad/$id';
 
   /// Publica un alta o edición hecha en la app.
-  Future<void> guardar(String modulo, String entidad, String id, Map<String, dynamic> datos) async {
+  Future<void> guardar(String modulo, String entidad, String id,
+      Map<String, dynamic> datos) async {
     await _cargar();
     if (!_vinculado) return; // Modo demostración: nada sale del teléfono.
     final clave = _claveRegistro(modulo, entidad, id);
     // Si ya hay una edición pendiente del mismo registro, basta con la última.
-    _cola.removeWhere((c) => c['operacion'] == 'guardar' && _claveRegistro(c['modulo'], c['entidad'], c['id']) == clave);
+    _cola.removeWhere((c) =>
+        c['operacion'] == 'guardar' &&
+        _claveRegistro(c['modulo'], c['entidad'], c['id']) == clave);
     _cola.add({
       'operacion': 'guardar',
       'modulo': modulo,
@@ -117,18 +172,39 @@ class Sincronizador extends ChangeNotifier {
       'id': id,
       'datos': _normalizar(datos),
     });
+    final previo = _espejo[clave];
+    _espejo[clave] = {
+      'modulo': modulo,
+      'entidad': entidad,
+      'id': id,
+      'datos': _normalizar(datos),
+      if (previo?['anulacion'] != null) 'anulacion': previo!['anulacion'],
+    };
     await _guardarEstado();
     _programar();
   }
 
   /// Publica una anulación con motivo (los registros no se borran).
-  Future<void> anular(String modulo, String entidad, String id, String motivo) async {
+  Future<void> anular(
+      String modulo, String entidad, String id, String motivo) async {
     await _cargar();
     if (!_vinculado) return;
     final clave = _claveRegistro(modulo, entidad, id);
+    final enEspejo = _espejo[clave];
+    if (enEspejo != null) {
+      _espejo[clave] = {
+        ...enEspejo,
+        'anulacion': {
+          'en': DateTime.now().toUtc().toIso8601String(),
+          'motivo': motivo
+        }
+      };
+    }
     if (!_versiones.containsKey(clave)) {
       // Nunca llegó al servidor: basta con no enviarlo.
-      _cola.removeWhere((c) => _claveRegistro(c['modulo'], c['entidad'], c['id']) == clave);
+      _espejo.remove(clave);
+      _cola.removeWhere(
+          (c) => _claveRegistro(c['modulo'], c['entidad'], c['id']) == clave);
       await _guardarEstado();
       notifyListeners();
       return;
@@ -147,7 +223,8 @@ class Sincronizador extends ChangeNotifier {
   void _programar() {
     notifyListeners();
     _programado?.cancel();
-    _programado = Timer(const Duration(seconds: 2), () => unawaited(sincronizar()));
+    _programado =
+        Timer(const Duration(seconds: 2), () => unawaited(sincronizar()));
   }
 
   /// Envía la cola y trae los cambios del resto. Sin sesión de empresa no hace nada:
@@ -166,7 +243,8 @@ class Sincronizador extends ChangeNotifier {
       sesion.manejarError(e);
       _anotarError(e.mensaje);
     } on SocketException {
-      _anotarError('Sin conexión: los cambios quedan guardados en el teléfono.');
+      _anotarError(
+          'Sin conexión: los cambios quedan guardados en el teléfono.');
     } catch (e) {
       _anotarError('No se pudo sincronizar: $e');
     } finally {
@@ -182,14 +260,19 @@ class Sincronizador extends ChangeNotifier {
       final vistos = <String>{};
       final lote = <Map<String, dynamic>>[];
       for (final c in _cola) {
-        if (lote.length == 200 || !vistos.add(_claveRegistro(c['modulo'], c['entidad'], c['id']))) break;
+        if (lote.length == 200 ||
+            !vistos.add(_claveRegistro(c['modulo'], c['entidad'], c['id']))) {
+          break;
+        }
         lote.add(c);
       }
       final cambios = lote.map((c) {
-        final v = _versiones[_claveRegistro(c['modulo'], c['entidad'], c['id'])] ?? 0;
+        final v =
+            _versiones[_claveRegistro(c['modulo'], c['entidad'], c['id'])] ?? 0;
         return {...c, 'version': v};
       }).toList();
-      final r = await api.post('sync/push', {'cambios': cambios}, token: token) as Map<String, dynamic>;
+      final r = await api.post('sync/push', {'cambios': cambios}, token: token)
+          as Map<String, dynamic>;
       final resultados = (r['resultados'] as List).cast<Map<String, dynamic>>();
       for (var i = 0; i < resultados.length; i++) {
         final res = resultados[i];
@@ -205,7 +288,8 @@ class Sincronizador extends ChangeNotifier {
             _aplicarRemoto(Map<String, dynamic>.from(res['servidor'] as Map));
             break;
           default:
-            _anotarError('${c['modulo']}/${c['entidad']} ${c['id']}: ${res['mensaje']}');
+            _anotarError(
+                '${c['modulo']}/${c['entidad']} ${c['id']}: ${res['mensaje']}');
         }
       }
       _cola.removeRange(0, lote.length);
@@ -224,7 +308,9 @@ class Sincronizador extends ChangeNotifier {
     }
     var hayMas = true;
     while (hayMas) {
-      final r = await api.get('sync/pull', token: token, query: {'cursor': _cursor, 'limite': '500'}) as Map<String, dynamic>;
+      final r = await api.get('sync/pull',
+          token: token,
+          query: {'cursor': _cursor, 'limite': '500'}) as Map<String, dynamic>;
       for (final c in (r['cambios'] as List).cast<Map>()) {
         _aplicarRemoto(Map<String, dynamic>.from(c));
       }
@@ -234,19 +320,39 @@ class Sincronizador extends ChangeNotifier {
   }
 
   void _aplicarRemoto(Map<String, dynamic> r) {
-    final modulo = r['modulo'] as String, entidad = r['entidad'] as String, id = r['id'].toString();
-    _versiones[_claveRegistro(modulo, entidad, id)] = (r['version'] as num).toInt();
+    final modulo = r['modulo'] as String,
+        entidad = r['entidad'] as String,
+        id = r['id'].toString();
+    final clave = _claveRegistro(modulo, entidad, id);
+    _versiones[clave] = (r['version'] as num).toInt();
+    _espejo[clave] = {
+      'modulo': modulo,
+      'entidad': entidad,
+      'id': id,
+      'datos': Map<String, dynamic>.from(r['datos'] as Map),
+      if (r['anulacion'] != null)
+        'anulacion': Map<String, dynamic>.from(r['anulacion'] as Map),
+    };
     final a = _adaptadores['$modulo/$entidad'];
     if (a == null) return;
+    _aplicarEnAdaptador(a, _espejo[clave]!);
+  }
+
+  void _aplicarEnAdaptador(AdaptadorEntidad a, Map<String, dynamic> r) {
+    final id = r['id'].toString();
     final an = r['anulacion'] as Map?;
     try {
       a.aplicar(
         id,
         Map<String, dynamic>.from(r['datos'] as Map),
-        an == null ? null : AnulacionRemota(en: DateTime.parse(an['en'] as String).toLocal(), motivo: an['motivo'].toString()),
+        an == null
+            ? null
+            : AnulacionRemota(
+                en: DateTime.parse(an['en'] as String).toLocal(),
+                motivo: an['motivo'].toString()),
       );
     } catch (e) {
-      _anotarError('No se pudo aplicar $modulo/$entidad $id: $e');
+      _anotarError('No se pudo aplicar ${a.clave} $id: $e');
     }
   }
 
@@ -259,6 +365,7 @@ class Sincronizador extends ChangeNotifier {
   Future<void> reiniciar() async {
     _cola.clear();
     _versiones.clear();
+    _espejo.clear();
     _cursor = '0';
     _vinculado = false;
     _errores.clear();
@@ -270,7 +377,9 @@ class Sincronizador extends ChangeNotifier {
   static dynamic _normalizar(dynamic v) {
     if (v is DateTime) return v.toIso8601String();
     if (v is Enum) return v.name;
-    if (v is Map) return v.map((k, x) => MapEntry(k.toString(), _normalizar(x)));
+    if (v is Map) {
+      return v.map((k, x) => MapEntry(k.toString(), _normalizar(x)));
+    }
     if (v is Iterable) return v.map(_normalizar).toList();
     if (v is double && (v.isNaN || v.isInfinite)) return null;
     return v;
@@ -281,7 +390,7 @@ class Sincronizador extends ChangeNotifier {
   Future<File?> _archivo() async {
     if (!persistir) return null;
     try {
-      final dir = await getApplicationSupportDirectory();
+      final dir = carpetaPrueba ?? await getApplicationSupportDirectory();
       return File('${dir.path}/sincronizacion.json');
     } catch (_) {
       return null;
@@ -295,9 +404,17 @@ class Sincronizador extends ChangeNotifier {
     if (f == null || !await f.exists()) return;
     try {
       final j = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
-      _versiones.addAll(Map<String, int>.from((j['versiones'] as Map?) ?? const {}));
+      _versiones
+          .addAll(Map<String, int>.from((j['versiones'] as Map?) ?? const {}));
       _vinculado = j['vinculado'] == true;
-      _cola.insertAll(0, ((j['cola'] as List?) ?? const []).cast<Map>().map((m) => Map<String, dynamic>.from(m)));
+      final espejo = (j['espejo'] as Map?) ?? const {};
+      espejo.forEach((k, v) =>
+          _espejo[k.toString()] = Map<String, dynamic>.from(v as Map));
+      _cola.insertAll(
+          0,
+          ((j['cola'] as List?) ?? const [])
+              .cast<Map>()
+              .map((m) => Map<String, dynamic>.from(m)));
     } catch (_) {
       // Archivo dañado: se parte de cero y el próximo pull trae todo.
     }
@@ -307,7 +424,12 @@ class Sincronizador extends ChangeNotifier {
     final f = await _archivo();
     if (f == null) return;
     final tmp = File('${f.path}.tmp');
-    await tmp.writeAsString(jsonEncode({'vinculado': _vinculado, 'versiones': _versiones, 'cola': _cola}));
+    await tmp.writeAsString(jsonEncode({
+      'vinculado': _vinculado,
+      'versiones': _versiones,
+      'cola': _cola,
+      'espejo': _espejo
+    }));
     await tmp.rename(f.path);
   }
 }

@@ -97,7 +97,7 @@ void main() {
       (tester) async {
     final session = CalidadSession.instance;
     final supervisor = session.usuariosDemo.firstWhere(
-      (usuario) => usuario.rol.name == 'supervisor',
+      (usuario) => usuario.rol == RolCalidad.supervisor,
     );
     session.seleccionarUsuario(supervisor);
 

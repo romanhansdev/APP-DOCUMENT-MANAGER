@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/config/edicion.dart';
 import '../core/marca/marca.dart';
 
 const Color _homePageBg = Color(0xFFF3F4F9);
@@ -89,6 +90,7 @@ class HomePage extends StatelessWidget {
                                       surface: const Color(0xFFE3F6EE),
                                       icon: Icons.verified_outlined,
                                       compact: compact,
+                                      disponible: !kEdicionMvp,
                                     ),
                                   ],
                                 )
@@ -130,6 +132,7 @@ class HomePage extends StatelessWidget {
                                         surface: const Color(0xFFE3F6EE),
                                         icon: Icons.verified_outlined,
                                         compact: compact,
+                                        disponible: !kEdicionMvp,
                                       ),
                                     ),
                                   ],
@@ -292,6 +295,7 @@ class _ModuleCard extends StatelessWidget {
   final Color surface;
   final IconData icon;
   final bool compact;
+  final bool disponible;
 
   const _ModuleCard({
     required this.title,
@@ -301,14 +305,16 @@ class _ModuleCard extends StatelessWidget {
     required this.surface,
     required this.icon,
     required this.compact,
+    this.disponible = true,
   });
 
   @override
   Widget build(BuildContext context) {
+    final abrir = disponible ? () => Navigator.pushNamed(context, route) : null;
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => Navigator.pushNamed(context, route),
+        onTap: abrir,
         borderRadius: BorderRadius.circular(28),
         child: Ink(
           padding: const EdgeInsets.all(20),
@@ -365,10 +371,12 @@ class _ModuleCard extends StatelessWidget {
               ),
               const SizedBox(height: 18),
               FilledButton.icon(
-                onPressed: () => Navigator.pushNamed(context, route),
+                onPressed: abrir,
                 style: FilledButton.styleFrom(
                   backgroundColor: accent.withValues(alpha: 0.14),
                   foregroundColor: accent,
+                  disabledBackgroundColor: _homeLine,
+                  disabledForegroundColor: _homeMuted,
                   elevation: 0,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
@@ -378,8 +386,15 @@ class _ModuleCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(16),
                   ),
                 ),
-                icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                label: Text(compact ? 'Entrar' : 'Abrir modulo'),
+                icon: Icon(
+                  disponible
+                      ? Icons.arrow_forward_rounded
+                      : Icons.schedule_rounded,
+                  size: 18,
+                ),
+                label: Text(!disponible
+                    ? 'Próximamente'
+                    : (compact ? 'Entrar' : 'Abrir modulo')),
               ),
             ],
           ),

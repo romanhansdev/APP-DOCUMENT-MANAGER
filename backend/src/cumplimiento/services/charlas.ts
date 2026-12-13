@@ -7,7 +7,6 @@ import { exigirLectorDocumentos, exigirTrabajador, exigirUsuario } from "../perm
 import { generarPdf, type DocumentoPdf } from "../pdf";
 import { enviarCorreo } from "../mail";
 import { formatearRut } from "../rut";
-import { config } from "../config";
 import { emitirDocumento, fechaChile, nuevoFolio, registrarFirma, seccionEvidencia, verificarClave, type ContextoRed } from "./firma";
 import { obtenerEmpresa } from "./empresas";
 

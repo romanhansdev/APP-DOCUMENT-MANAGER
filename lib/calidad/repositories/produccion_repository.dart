@@ -132,6 +132,84 @@ class ProduccionRepository extends ChangeNotifier with RepositorioSincronizado {
             ));
   }
 
+  void actualizarDescripcion(String id, String texto, {String? autor}) {
+    final r = porId(id);
+    if (r == null || (r.descripcion ?? '') == texto.trim()) return;
+    _exigirEditable(r);
+    _modificar(
+        id,
+        (r) => r.copyWith(
+            descripcion: texto.trim().isEmpty ? null : texto.trim(),
+            historial: _con(r, 'Observaciones actualizadas', autor)));
+  }
+
+  /// Asigna la cuadrilla que ejecutó la partida (null la quita).
+  void asignarCuadrilla(String id, String? cuadrillaId,
+      {String? nombre, String? autor}) {
+    final r = porId(id);
+    if (r == null || r.cuadrillaId == cuadrillaId) return;
+    _exigirEditable(r);
+    _modificar(
+        id,
+        (r) => r.copyWith(
+              cuadrillaId: cuadrillaId,
+              historial: _con(
+                  r,
+                  cuadrillaId == null
+                      ? 'Sin cuadrilla'
+                      : 'Cuadrilla: ${nombre ?? cuadrillaId}',
+                  autor),
+            ));
+  }
+
+  /// Reparte el monto entre trabajadores. Los porcentajes deben sumar 100.
+  /// Una lista vacía vuelve al 100% para el trabajador responsable.
+  void repartir(String id, List<RepartoMonto> reparto, {String? autor}) {
+    final r = porId(id);
+    if (r == null) return;
+    _exigirEditable(r);
+    final ids = <String>{};
+    for (final p in reparto) {
+      if (p.porcentaje <= 0 || p.porcentaje > 100) {
+        throw ReglaProduccion('Cada porcentaje debe estar entre 1 y 100.');
+      }
+      if (!ids.add(p.trabajadorId)) {
+        throw ReglaProduccion(
+            '${p.trabajadorNombre} aparece dos veces en el reparto.');
+      }
+    }
+    final suma = reparto.fold<int>(0, (s, p) => s + p.porcentaje);
+    if (reparto.isNotEmpty && suma != 100) {
+      throw ReglaProduccion('El reparto suma $suma%. Debe sumar 100%.');
+    }
+    _modificar(
+        id,
+        (r) => r.copyWith(
+              reparto: List.unmodifiable(reparto),
+              historial: _con(
+                r,
+                reparto.isEmpty
+                    ? 'Monto completo para ${r.trabajadorNombre}'
+                    : 'Reparto: ${reparto.map((p) => '${p.trabajadorNombre} ${p.porcentaje}%').join(', ')}',
+                autor,
+              ),
+            ));
+  }
+
+  /// Total por trabajador (con reparto) de los registros dados.
+  static Map<String, ({String nombre, int monto})> totalPorTrabajador(
+      Iterable<RegistroProduccion> l) {
+    final out = <String, ({String nombre, int monto})>{};
+    for (final r in l) {
+      for (final m in r.montosPorTrabajador) {
+        final a = out[m.trabajadorId];
+        out[m.trabajadorId] =
+            (nombre: m.nombre, monto: (a?.monto ?? 0) + m.monto);
+      }
+    }
+    return out;
+  }
+
   void adjuntarEvidenciaExtra(String id, AdjuntoProduccion a, {String? autor}) {
     final r = porId(id);
     if (r == null) return;
@@ -275,6 +353,7 @@ class ProduccionRepository extends ChangeNotifier with RepositorioSincronizado {
               ? hoy.subtract(Duration(days: dias))
               : null,
           registradoPor: 'Ejemplo',
+          cuadrillaId: tId == 'ejemplo-3' ? 'CU-sur-ejem' : 'CU-norte-ejem',
         );
     return [
       r(1, 'C', 'P2', 'C-201', 'Pulido general', 'ejemplo-1', 'Juan Pérez',

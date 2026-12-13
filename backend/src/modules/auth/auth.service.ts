@@ -13,11 +13,13 @@ export interface LoginRequest {
  */
 @Injectable()
 export class AuthService {
-  login(_body: LoginRequest): never {
+  login(body: LoginRequest): never {
+    void body;
     throw new GoneException('Usa POST /api/cumplimiento/auth/login');
   }
 
-  refresh(_refreshToken: string): never {
+  refresh(refreshToken: string): never {
+    void refreshToken;
     throw new GoneException('Usa POST /api/cumplimiento/auth/login');
   }
 }

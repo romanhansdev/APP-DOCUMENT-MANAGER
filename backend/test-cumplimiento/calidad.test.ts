@@ -110,4 +110,32 @@ describe("Calidad: hojas de levantamiento y producción", () => {
     );
     expect(guardado?.datos).toMatchObject(equipo);
   });
+
+  it("cuadrillas y reparto: el monto se reparte en 100% y la cuadrilla respeta el proyecto", async () => {
+    const cuadrilla = (extra: Record<string, unknown> = {}) => ({
+      id: "cu-1", proyectoId: "proy-a", nombre: "Equipo Norte", activa: true, fechaCreacion: "2026-12-10T10:00:00.000",
+      miembros: [{ trabajadorId: "12345678-5", nombre: "Juan Pérez" }, { trabajadorId: "11111111-1", nombre: "Pedro Soto" }], ...extra,
+    });
+    let r = await push(sup, [guardar("cuadrillas", cuadrilla({ miembros: [] }))]);
+    expect(r.resultados[0].estado).toBe("rechazado");
+    r = await push(sup, [guardar("cuadrillas", cuadrilla())]);
+    expect(r.resultados[0].estado).toBe("aceptado");
+    r = await push(sup, [guardar("cuadrillas", cuadrilla({ id: "cu-2", proyectoId: "proy-b" }))]);
+    expect(r.resultados[0].estado).toBe("rechazado");
+
+    const reparto = (a: number, b: number) => [
+      { trabajadorId: "12345678-5", trabajadorNombre: "Juan Pérez", porcentaje: a },
+      { trabajadorId: "11111111-1", trabajadorNombre: "Pedro Soto", porcentaje: b },
+    ];
+    r = await push(sup, [guardar("produccion", produccion({ id: "prod-r", cuadrillaId: "cu-1", reparto: reparto(50, 40) }))]);
+    expect(r.resultados[0]).toMatchObject({ estado: "rechazado", error: "regla_negocio" });
+    r = await push(sup, [guardar("produccion", produccion({ id: "prod-r", cuadrillaId: "cu-1", reparto: [reparto(50, 50)[0], reparto(50, 50)[0]] }))]);
+    expect(r.resultados[0]).toMatchObject({ estado: "rechazado", error: "regla_negocio" });
+    r = await push(sup, [guardar("produccion", produccion({ id: "prod-r", cuadrillaId: "cu-1", reparto: reparto(60, 40) }))]);
+    expect(r.resultados[0].estado).toBe("aceptado");
+    const p = await pull(sup, { cursor: "0", modulos: ["calidad"] });
+    const cambio = p.cambios.find((c) => c.entidad === "produccion" && c.id === "prod-r") as { datos: Record<string, any> } | undefined;
+    expect(cambio?.datos.reparto).toHaveLength(2);
+    expect(p.cambios.some((c) => c.entidad === "cuadrillas" && c.id === "cu-1")).toBe(true);
+  });
 });
